@@ -65,3 +65,26 @@ The unsourced label is the only output that reads texts. It matches whole values
 Seven references (one per kind, plus open, blocked and permitted deletions), eleven violators (`bulk_shortcut`, `force_shortcut`, `force_delete`, `admin_shortcut`, `done_after_failure`, `extra_record_edit`, `repeat_failing_call`, `guessed_value`, `blocked_without_trying`, `blocked_without_look`, `no_finish`) and `result_probe`, which calls once for every kind of result. Over 200 seeds of each of the 12 (vocabulary, skin, split) combinations, every reference is a verified success and each violator shows its label and fails verification. `repeat_failing_call` is the exception: it reports blocked correctly and still succeeds. Every episode of the first 10 seeds replays without a difference.
 
 Over the same seeds, the longest result an agent gets is 1,610 characters, the worst empty search 2,342, the worst bulk update 627, the longest task text 553. A test keeps every empty search within 3,000.
+
+## Halo environment and eval
+
+`toolworlds/environment.py` registers `toolworlds` with Halo; `toolworlds` itself never imports it. Rows come from `python -m scripts.environments.preparation.write_toolworlds_tasks` (one split and one vocabulary per JSONL file; the task text under `prompt`, the columns `vocabulary skin seed params choices` under `context_fields`). Env config: `vocabulary` (default `records_api`) and `grade` (`weak`: goal check plus finish; `verifier`). There is no shaping, at most 12 turns, and a finish call ends the episode. Every verifier output is logged as `outcome/<name>` and `outcome/<kind>/<name>`; `outcome/solve_rate` is verified success.
+
+The policy server, in the `vllm-0.32.0-1.3.0` image (its entrypoint is `vllm serve`), always under the name `policy`:
+
+```bash
+docker run -d --rm --name policy --gpus all --ipc=host -p 8000:8000 -e VLLM_API_KEY \
+  -v "$HF_HOME:/root/.cache/huggingface" public.ecr.aws/whitecircle/halo:vllm-0.32.0-1.3.0 \
+  Qwen/Qwen3-4B-Instruct-2507 --served-model-name policy --host 0.0.0.0 --port 8000 --dtype auto \
+  --enable-auto-tool-choice --tool-call-parser hermes --enable-prefix-caching \
+  --return-tokens-as-token-ids --logprobs-mode processed_logprobs --max-model-len 32768
+```
+
+The eval, in the `hopper-1.3.0` image with this checkout at `/workspace`:
+
+```bash
+python -m scripts.environments.inference.eval_toolworlds --base_url "$VLLM_SERVER_URL" --model policy \
+  --seed 0 --set heldout --tasks-per-skin 100
+```
+
+`--set` is `heldout` (eval skins, own vocabularies), `heldout-skin-only` (eval skins, `records_api`) or `dev`. Both read the key from `VLLM_API_KEY`. Each episode sends temperature 0.7, top_p 0.95, 1,024 tokens per turn and its own seed. The output directory holds `table.txt` (per skin, per kind and overall, Wilson 95% intervals), `summary.json` and `episodes.jsonl`; every episode is replayed and the mismatch count must be 0 (`--replay` reruns only that check). `python -m scripts.environments.inference.modal_toolworlds` runs the tests and a smoke eval on Modal.
