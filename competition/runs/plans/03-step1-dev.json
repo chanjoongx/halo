@@ -1,0 +1,7 @@
+{
+ "stage": "03",
+ "label": "step1-dev",
+ "jobs": [
+  {"name": "dev-s0", "args": ["--seed", "0", "--set", "dev", "--tasks-per-skin", "100", "--max-in-flight", "128"]}
+ ]
+}

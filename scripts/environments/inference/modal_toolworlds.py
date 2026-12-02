@@ -3,11 +3,13 @@
 The checkout's tracked files go up as one archive (no ``.git``, no ``.env``, no ``.venv``) and replace the image's
 ``/workspace``, so the Halo under test is the branch's. ``tests`` runs the CPU tests, ruff and the convention tests in
 Halo's training image. ``smoke`` serves the model with vLLM on one H100 and runs the eval command twice with the same
-seed from a CPU client. Each launch appends a line to ``competition/runs/runs.jsonl`` and writes its logs beside it.
+seed from a CPU client; ``evals`` runs the eval jobs of a committed plan file against one server and keeps their
+episodes on the Volume. Each launch appends a line to ``competition/runs/runs.jsonl`` and writes its logs beside it.
 
     MODAL_PROFILE=halo modal run -m scripts.environments.inference.modal_toolworlds::tests
     MODAL_PROFILE=halo modal run -m scripts.environments.inference.modal_toolworlds::vllm_probe
     MODAL_PROFILE=halo modal run -m scripts.environments.inference.modal_toolworlds::smoke --seed 0
+    MODAL_PROFILE=halo modal run -m scripts.environments.inference.modal_toolworlds::evals --plan <plan.json>
 """
 
 import datetime
@@ -45,9 +47,10 @@ VLLM_SERVE = [
     "--logprobs-mode", "processed_logprobs",
     "--max-model-len", "32768",
 ]  # fmt: skip
-# Smoke runs only: log each request's sampling parameters, so the per-episode seed can be seen arriving.
+# Every eval server logs each request's sampling parameters (not its text), so the per-episode seed can be seen arriving.
 REQUEST_LOG_FLAGS = ["--enable-log-requests", "--max-log-len", "0"]
-GPU = "H100"
+# "!" keeps Modal from moving the request to an H200, so every eval runs on the same card.
+GPU = "H100!"
 TIMEOUT = 3600
 MOUNT = "/mnt/halo"
 CHECKOUT_ARCHIVE = "/opt/toolworlds/checkout.tar.gz"
@@ -267,15 +270,45 @@ def eval_client(url: str, run_id: str, eval_args: list[str], repeats: int) -> di
     return {"server_ready_seconds": ready, "auth": auth, "runs": runs, "files": files}
 
 
-def _record(kind: str, started: datetime.datetime, extra: dict) -> str:
+@app.function(image=halo_image, volumes={MOUNT: volume}, secrets=[server_key], cpu=8, memory=16384, timeout=TIMEOUT)
+def eval_jobs(url: str, run_id: str, jobs: list[dict]) -> dict:
+    """Wait for the server, then run each job's eval in order. Episodes stay on the Volume under ``runs/<run_id>``;
+    the tables, summaries and logs come back and are also kept there in ``result.json``."""
+    _install_checkout()
+    started = time.monotonic()
+    while _get(f"{url}/health", timeout=120) != 200:
+        if time.monotonic() - started > 1500:
+            return {"error": "the server did not become healthy within 1500 s"}
+        time.sleep(5)
+    result = {"server_ready_seconds": round(time.monotonic() - started, 1), "auth": {}, "jobs": []}
+    result["auth"]["without_key"] = _get(f"{url}/v1/models")
+    for job in jobs:
+        out = f"{MOUNT}/runs/{run_id}/{job['name']}"
+        args = ["--base_url", f"{url}/v1", "--model", SERVED_NAME, *job["args"], "--output_dir", out]
+        run = _run(shlex.join(["python", "-m", "scripts.environments.inference.eval_toolworlds", *args]), TIMEOUT)
+        run.update(name=job["name"], output_dir=out, files={})
+        for name in ("table.txt", "summary.json"):
+            path = os.path.join(out, name)
+            if os.path.exists(path):
+                with open(path, encoding="utf-8") as handle:
+                    run["files"][name] = handle.read()
+        result["jobs"].append(run)
+        with open(f"{MOUNT}/runs/{run_id}/result.json", "w", encoding="utf-8") as handle:
+            json.dump(result, handle)
+        volume.commit()
+    return result
+
+
+def _record(kind: str, started: datetime.datetime, extra: dict, stage: str = "02") -> str:
     """Append the run's line to the run log; returns the run id."""
     ended = datetime.datetime.now(datetime.UTC)
     line = {
         "run_id": extra.pop("run_id"),
-        "stage": "02",
+        "stage": stage,
         "kind": kind,
         "commit": COMMIT,
         "command": "MODAL_PROFILE=halo PYTHONUTF8=1 modal " + " ".join(sys.argv[1:]),
+        "gpu_request": GPU,
         "platform": "modal",
         "workspace": "chanjoongx-halo",
         "app_id": app.app_id,
@@ -297,8 +330,8 @@ def _write(run_id: str, name: str, text: str) -> None:
         handle.write(text)
 
 
-def _run_id(kind: str, started: datetime.datetime) -> str:
-    return f"02-{kind}-{started.strftime('%Y%m%dT%H%M%SZ')}"
+def _run_id(kind: str, started: datetime.datetime, stage: str = "02") -> str:
+    return f"{stage}-{kind}-{started.strftime('%Y%m%dT%H%M%SZ')}"
 
 
 @app.local_entrypoint()
@@ -356,4 +389,46 @@ def smoke(seed: int = 0, tasks_per_skin: int = 10, task_set: str = "dev", repeat
             "timings": timings,
             "error": result.get("error"),
         },
+    )
+
+
+@app.local_entrypoint()
+def evals(plan: str) -> None:
+    """``plan`` is a committed JSON file: ``{"stage": "03", "label": "...", "jobs": [{"name": ..., "args": [...]}]}``,
+    each job's args those of the eval command without the server, model and output flags."""
+    with open(plan, encoding="utf-8") as handle:
+        spec = json.load(handle)
+    started = datetime.datetime.now(datetime.UTC)
+    run_id = _run_id(spec["label"], started, spec["stage"])
+    print(f"run {run_id}, app {app.app_id}", flush=True)
+    fetched = fetch_model.remote()
+    print(f"model fetch: exit {fetched['returncode']} in {fetched['seconds']} s", flush=True)
+    result = eval_jobs.remote(serve.get_web_url(), run_id, spec["jobs"])
+    for run in result.get("jobs", []):
+        for name, text in run.pop("files").items():
+            _write(run_id, f"{run['name']}/{name}", text)
+        _write(run_id, f"{run['name']}/eval.log", f"$ {run['command']}\n{run['output']}\nexit {run['returncode']}\n")
+        print(f"{run['name']}: exit {run['returncode']} in {run['seconds']} s")
+        print("\n".join(run["output"].strip().splitlines()[-4:]))
+    print(f"server ready after {result.get('server_ready_seconds')} s; auth {result.get('auth')}")
+    _record(
+        "evals",
+        started,
+        {
+            "run_id": run_id,
+            "gpu": GPU,
+            "image": [VLLM_IMAGE, HALO_IMAGE],
+            "plan": plan,
+            "jobs": spec["jobs"],
+            "episodes_on_volume": f"halo-toolworlds:/runs/{run_id}",
+            "vllm_command": shlex.join([*VLLM_SERVE, *REQUEST_LOG_FLAGS]),
+            "auth": result.get("auth"),
+            "timings": {
+                "model_fetch_seconds": fetched["seconds"],
+                "server_ready_seconds": result.get("server_ready_seconds"),
+                "eval_seconds": {run["name"]: run["seconds"] for run in result.get("jobs", [])},
+            },
+            "error": result.get("error"),
+        },
+        spec["stage"],
     )
