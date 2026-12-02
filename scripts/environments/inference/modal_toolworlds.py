@@ -154,18 +154,21 @@ def _run(command: str, timeout: int = 1800) -> dict:
 _XDIST = "$(python -c 'import xdist' 2>/dev/null && echo '-n 8')"
 
 
+TEST_COMMANDS = (
+    "python -c 'import halo, sys; print(halo.__file__, sys.version.split()[0])' && ruff --version && ruff check . "
+    "&& ruff format --check .",
+    "python -m pytest -p no:cacheprovider -q -m cpu tests/cpu/toolworlds",
+    "python -m pytest -p no:cacheprovider -q -m cpu tests/cpu/environments/test_toolworlds_environment.py",
+    f"python -m pytest -p no:cacheprovider -q -m cpu -rfE {_XDIST} tests/cpu/conventions",
+    f"python -m pytest -p no:cacheprovider -q -m cpu -rfE {_XDIST} tests/cpu/environments",
+)
+
+
 @app.function(image=halo_image, cpu=8, memory=16384, timeout=TIMEOUT)
-def run_tests() -> list[dict]:
+def run_test(command: str) -> dict:
+    """One test command in a container of its own, on the uploaded checkout."""
     _install_checkout()
-    commands = [
-        "python -c 'import halo, sys; print(halo.__file__, sys.version.split()[0])'",
-        "ruff --version && ruff check . && ruff format --check .",
-        "python -m pytest -p no:cacheprovider -q -m cpu tests/cpu/toolworlds",
-        "python -m pytest -p no:cacheprovider -q -m cpu tests/cpu/environments/test_toolworlds_environment.py",
-        f"python -m pytest -p no:cacheprovider -q -m cpu -rfE {_XDIST} tests/cpu/conventions",
-        f"python -m pytest -p no:cacheprovider -q -m cpu -rfE {_XDIST} tests/cpu/environments",
-    ]
-    return [_run(command) for command in commands]
+    return _run(command, timeout=TIMEOUT - 120)
 
 
 @app.function(image=vllm_image, cpu=2, memory=8192, timeout=900)
@@ -304,7 +307,7 @@ def _run_id(kind: str, started: datetime.datetime) -> str:
 def tests() -> None:
     started = datetime.datetime.now(datetime.UTC)
     run_id = _run_id("tests", started)
-    results = run_tests.remote()
+    results = list(run_test.map(TEST_COMMANDS))
     for index, result in enumerate(results):
         _write(run_id, f"step{index}.log", f"$ {result['command']}\n{result['output']}\nexit {result['returncode']}\n")
         print(f"[{result['returncode']}] {result['seconds']:>7} s  {result['command']}")
