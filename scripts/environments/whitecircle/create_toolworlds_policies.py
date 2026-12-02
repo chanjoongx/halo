@@ -4,7 +4,8 @@ environment through one condition of their own.
 Halo's ``create-whitecircle-policies`` passes no event selectors, so its policies judge assistant text only (issue #310),
 and it repoints the shared ``halo-grpo`` condition. Here every policy selects message content, message delta and tool
 arguments, for every role, with neither ``applies_to`` nor ``content_type`` (the API refuses both beside selectors). A
-policy whose name exists is updated in place, which keeps its id; nothing is ever deleted. The condition
+policy whose name, or whose ``previous_name`` in the file, exists is updated in place, which keeps its id; nothing is
+ever deleted. The condition
 ``toolworlds-policies`` selects exactly the file's policies for the environment. Prints the ``rewards:`` block and writes
 the ids to ``--ids-output``.
 
@@ -71,13 +72,14 @@ def plan(client, specs: list[dict], environment_id: str) -> dict:
     reuse, update, create = {}, {}, []
     wanted = sorted(SELECTORS)
     for spec in specs:
-        found = existing.get(spec["name"])
+        found = existing.get(spec["name"]) or existing.get(spec.get("previous_name", ""))
         if not found:
             create.append(spec["name"])
             continue
         current = client.policies.get(found[0].id)
         same = (
-            _rule_texts(current.rules) == _rule_texts(_spec_rules(spec))
+            current.name == spec["name"]
+            and _rule_texts(current.rules) == _rule_texts(_spec_rules(spec))
             and _selectors(current) == wanted
             and list(current.role_list) == []
         )
@@ -110,7 +112,7 @@ def apply(client, specs: list[dict], environment_id: str, steps: dict) -> list[s
             current = client.policies.get(steps["update"][name])
             # An update replaces the whole rule list; rules keep no ids across a rewrite.
             updated = client.policies.update(
-                current.id, rules=_spec_rules(spec), event_selector_list=selectors, role_list=[]
+                current.id, name=name, rules=_spec_rules(spec), event_selector_list=selectors, role_list=[]
             )
             ids[name] = updated.id
         elif name not in ids:
