@@ -170,16 +170,19 @@ def run_tests() -> list[dict]:
 
 @app.function(image=vllm_image, cpu=2, memory=8192, timeout=900)
 def probe_vllm_image() -> list[dict]:
-    """The engine build, the interpreter and the serve flags the launch relies on, read without a GPU."""
+    """The engine build, the interpreter and the serve options the launch relies on, read from the installed source:
+    the CLI needs a GPU to start."""
     env = _vllm_env()
+    vllm = '$(dirname "$(/usr/bin/python3 -c \'import importlib.util as u; print(u.find_spec("vllm").origin)\')")'
     return [
-        _run_plain('command -v vllm python python3; head -1 "$(command -v vllm)"; echo "PYTHONPATH=$PYTHONPATH"', env),
-        _run_plain("vllm --version 2>&1 | tail -1", env),
+        _run_plain('echo "PATH=$PATH PYTHONPATH=$PYTHONPATH"; ls -l /usr/bin/python3 /usr/local/bin/python', env),
+        _run_plain("ls -d /usr/local/lib/python3.12/dist-packages/vllm-*.dist-info", env),
         _run_plain(
-            "vllm serve --help=all 2>/dev/null | grep -E -- '--(enable-log-requests|max-log-len|logprobs-mode|"
-            "return-tokens-as-token-ids|generation-config|api-key)' | head -20",
+            f"grep -rhoE 'enable.log.requests|max.log.len|VLLM_API_KEY|logprobs.mode|return.tokens.as.token.ids' "
+            f"{vllm}/engine/arg_utils.py {vllm}/entrypoints | sort | uniq -c",
             env,
         ),
+        _run_plain(f"grep -rnE 'Default sampling parameters|generation_config: str = ' {vllm} | head -5", env),
     ]
 
 
