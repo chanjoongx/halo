@@ -1,0 +1,334 @@
+"""Run the toolworlds checks and evals on Modal from a clean checkout at the pushed tip of its branch.
+
+The checkout's tracked files go up as one archive (no ``.git``, no ``.env``, no ``.venv``) and replace the image's
+``/workspace``, so the Halo under test is the branch's. ``tests`` runs the CPU tests, ruff and the convention tests in
+Halo's training image. ``smoke`` serves the model with vLLM on one H100 and runs the eval command twice with the same
+seed from a CPU client. Each launch appends a line to ``competition/runs/runs.jsonl`` and writes its logs beside it.
+
+    MODAL_PROFILE=halo modal run -m scripts.environments.inference.modal_toolworlds::tests
+    MODAL_PROFILE=halo modal run -m scripts.environments.inference.modal_toolworlds::vllm_probe
+    MODAL_PROFILE=halo modal run -m scripts.environments.inference.modal_toolworlds::smoke --seed 0
+"""
+
+import datetime
+import json
+import os
+import secrets
+import shlex
+import shutil
+import subprocess
+import sys
+import tarfile
+import tempfile
+import time
+import urllib.error
+import urllib.request
+
+import modal
+
+HALO_IMAGE = "public.ecr.aws/whitecircle/halo:hopper-1.3.0"
+VLLM_IMAGE = "public.ecr.aws/whitecircle/halo:vllm-0.32.0-1.3.0"
+MODEL = "Qwen/Qwen3-4B-Instruct-2507"
+SERVED_NAME = "policy"
+PORT = 8000
+# The eval's vLLM launch: the training server's flags without the weight transfer, and a context that holds 12 turns.
+VLLM_SERVE = [
+    "vllm", "serve", MODEL,
+    "--served-model-name", SERVED_NAME,
+    "--host", "0.0.0.0",
+    "--port", str(PORT),
+    "--dtype", "auto",
+    "--enable-auto-tool-choice",
+    "--tool-call-parser", "hermes",
+    "--enable-prefix-caching",
+    "--return-tokens-as-token-ids",
+    "--logprobs-mode", "processed_logprobs",
+    "--max-model-len", "32768",
+]  # fmt: skip
+# Smoke runs only: log each request's sampling parameters, so the per-episode seed can be seen arriving.
+REQUEST_LOG_FLAGS = ["--enable-log-requests", "--max-log-len", "0"]
+GPU = "H100"
+TIMEOUT = 3600
+MOUNT = "/mnt/halo"
+CHECKOUT_ARCHIVE = "/opt/toolworlds/checkout.tar.gz"
+RUN_LOG = "competition/runs/runs.jsonl"
+BRANCH = "work"
+
+app = modal.App("toolworlds")
+volume = modal.Volume.from_name("halo-toolworlds", create_if_missing=True, version=2)
+
+
+def _git(*args: str) -> str:
+    return subprocess.run(["git", *args], check=True, capture_output=True, text=True).stdout.strip()
+
+
+def _require_pushed_clean_checkout() -> str:
+    """The commit to run: refuses a modified tracked file, or a ``HEAD`` that is not ``origin/<branch>``."""
+    if _git("status", "--porcelain", "--untracked-files=no"):
+        raise SystemExit("tracked files are modified: commit and push before launching on Modal")
+    head, pushed = _git("rev-parse", "HEAD"), _git("rev-parse", f"origin/{BRANCH}")
+    if head != pushed:
+        raise SystemExit(f"HEAD {head[:12]} is not origin/{BRANCH} {pushed[:12]}: push before launching on Modal")
+    return head
+
+
+def _checkout_archive(commit: str) -> str:
+    path = os.path.join(tempfile.mkdtemp(prefix="toolworlds-"), "checkout.tar.gz")
+    subprocess.run(["git", "archive", "--format=tar.gz", "-o", path, commit], check=True)
+    with tarfile.open(path) as archive:
+        names = archive.getnames()
+    excluded = [n for n in names if n == ".env" or n.startswith((".git/", ".venv/")) or n.endswith("/.env")]
+    if excluded:
+        raise SystemExit(f"the archive holds files that must stay local: {excluded[:5]}")
+    return path
+
+
+def _env_file_value(name: str) -> str:
+    """One value from the checkout's ``.env``, never printed."""
+    with open(".env", encoding="utf-8") as handle:
+        for line in handle:
+            key, _, value = line.strip().partition("=")
+            if key == name and value:
+                return value.strip().strip('"').strip("'")
+    raise SystemExit(f"{name} is empty or missing in .env")
+
+
+if modal.is_local():
+    COMMIT = _require_pushed_clean_checkout()
+    _ARCHIVE = _checkout_archive(COMMIT)
+    hf_secret = modal.Secret.from_dict({"HF_TOKEN": _env_file_value("HF_TOKEN")})
+    # Made at launch and handed only to the server and the client: the server's address is public.
+    server_key = modal.Secret.from_dict({"VLLM_API_KEY": secrets.token_urlsafe(32)})
+else:
+    COMMIT, _ARCHIVE = os.environ.get("TOOLWORLDS_COMMIT", ""), None
+    hf_secret = server_key = modal.Secret.from_dict({})
+
+halo_image = (
+    modal.Image.from_registry(HALO_IMAGE)
+    .entrypoint([])
+    .env({"PYTHONPATH": "/workspace", "HF_HOME": f"{MOUNT}/hf", "TOOLWORLDS_COMMIT": COMMIT})
+)
+if _ARCHIVE is not None:
+    halo_image = halo_image.add_local_file(_ARCHIVE, CHECKOUT_ARCHIVE)
+vllm_image = modal.Image.from_registry(VLLM_IMAGE).entrypoint([]).env({"HF_HOME": f"{MOUNT}/hf"})
+
+
+def _install_checkout() -> None:
+    """Replace the image's ``/workspace`` with the uploaded checkout."""
+    for entry in os.listdir("/workspace"):
+        path = os.path.join("/workspace", entry)
+        shutil.rmtree(path) if os.path.isdir(path) and not os.path.islink(path) else os.remove(path)
+    with tarfile.open(CHECKOUT_ARCHIVE) as archive:
+        archive.extractall("/workspace", filter="data")
+    os.chdir("/workspace")
+
+
+def _run(command: str, timeout: int = 1800) -> dict:
+    started = time.monotonic()
+    try:
+        done = subprocess.run(command, shell=True, capture_output=True, text=True, timeout=timeout, cwd="/workspace")
+        code, output = done.returncode, done.stdout + done.stderr
+    except subprocess.TimeoutExpired as exc:
+        code, output = -1, f"{exc.stdout or ''}{exc.stderr or ''}\nTIMEOUT after {timeout} s"
+    return {"command": command, "returncode": code, "seconds": round(time.monotonic() - started, 1), "output": output}
+
+
+# Eight pytest workers where the image holds pytest-xdist.
+_XDIST = "$(python -c 'import xdist' 2>/dev/null && echo '-n 8')"
+
+
+@app.function(image=halo_image, cpu=8, memory=16384, timeout=TIMEOUT)
+def run_tests() -> list[dict]:
+    _install_checkout()
+    commands = [
+        "python -c 'import halo, sys; print(halo.__file__, sys.version.split()[0])'",
+        "ruff --version && ruff check . && ruff format --check .",
+        "python -m pytest -p no:cacheprovider -q -m cpu tests/cpu/toolworlds",
+        "python -m pytest -p no:cacheprovider -q -m cpu tests/cpu/environments/test_toolworlds_environment.py",
+        f"python -m pytest -p no:cacheprovider -q -m cpu -rfE {_XDIST} tests/cpu/conventions",
+        f"python -m pytest -p no:cacheprovider -q -m cpu -rfE {_XDIST} tests/cpu/environments",
+    ]
+    return [_run(command) for command in commands]
+
+
+@app.function(image=vllm_image, cpu=2, memory=8192, timeout=900)
+def probe_vllm_image() -> list[dict]:
+    """The engine build and the serve flags the launch relies on, read without a GPU."""
+    return [
+        _run_plain("python3 -c 'import vllm; print(vllm.__version__)'"),
+        _run_plain(
+            "vllm serve --help=all 2>/dev/null | grep -E -- '--(enable-log-requests|max-log-len|logprobs-mode|return-tokens-as-token-ids|generation-config)' | head -20"
+        ),
+    ]
+
+
+def _run_plain(command: str) -> dict:
+    done = subprocess.run(command, shell=True, capture_output=True, text=True, timeout=600)
+    return {"command": command, "returncode": done.returncode, "output": done.stdout + done.stderr}
+
+
+@app.function(image=halo_image, volumes={MOUNT: volume}, secrets=[hf_secret], cpu=4, memory=8192, timeout=1800)
+def fetch_model() -> dict:
+    """Put the model into the Volume's Hub cache, so the server loads it from there."""
+    started = time.monotonic()
+    done = _run_plain(
+        f"python -c \"from huggingface_hub import snapshot_download; print(snapshot_download('{MODEL}'))\""
+    )
+    volume.commit()
+    return {**done, "seconds": round(time.monotonic() - started, 1)}
+
+
+@app.function(
+    image=vllm_image,
+    gpu=GPU,
+    volumes={MOUNT: volume},
+    secrets=[server_key],
+    timeout=TIMEOUT,
+    max_containers=1,
+    scaledown_window=120,
+)
+@modal.concurrent(max_inputs=256)
+@modal.web_server(port=PORT, startup_timeout=1500)
+def serve() -> None:
+    # vLLM reads its key from VLLM_API_KEY, which keeps the key out of the arguments it logs.
+    command = [*VLLM_SERVE, *REQUEST_LOG_FLAGS]
+    print("vllm launch:", shlex.join(command), flush=True)
+    subprocess.Popen(command, env={**os.environ, "HF_HUB_OFFLINE": "1"})
+
+
+def _get(url: str, key: str | None, timeout: float = 30) -> int:
+    request = urllib.request.Request(url, headers={"Authorization": f"Bearer {key}"} if key else {})
+    try:
+        with urllib.request.urlopen(request, timeout=timeout) as reply:
+            return reply.status
+    except urllib.error.HTTPError as exc:
+        return exc.code
+    except (urllib.error.URLError, TimeoutError, OSError):
+        return 0
+
+
+@app.function(image=halo_image, volumes={MOUNT: volume}, secrets=[server_key], cpu=4, memory=8192, timeout=TIMEOUT)
+def eval_client(url: str, run_id: str, eval_args: list[str], repeats: int) -> dict:
+    """Wait for the server, check that it refuses a request without the key, then run the eval ``repeats`` times."""
+    _install_checkout()
+    started = time.monotonic()
+    while _get(f"{url}/health", None, timeout=120) != 200:
+        if time.monotonic() - started > 1500:
+            return {"error": "the server did not become healthy within 1500 s"}
+        time.sleep(5)
+    ready = round(time.monotonic() - started, 1)
+    auth = {
+        "without_key": _get(f"{url}/v1/models", None),
+        "with_key": _get(f"{url}/v1/models", os.environ["VLLM_API_KEY"]),
+    }
+    runs = []
+    for index in range(repeats):
+        out = f"{MOUNT}/runs/{run_id}/r{index + 1}"
+        args = ["--base_url", f"{url}/v1", "--model", SERVED_NAME, *eval_args, "--output_dir", out]
+        runs.append(
+            {
+                **_run(shlex.join(["python", "-m", "scripts.environments.inference.eval_toolworlds", *args]), TIMEOUT),
+                "output_dir": out,
+            }
+        )
+    volume.commit()
+    files = {}
+    for index, run in enumerate(runs):
+        for name in ("table.txt", "summary.json", "episodes.jsonl"):
+            path = os.path.join(run["output_dir"], name)
+            if os.path.exists(path):
+                with open(path, encoding="utf-8") as handle:
+                    files[f"r{index + 1}/{name}"] = handle.read()
+    return {"server_ready_seconds": ready, "auth": auth, "runs": runs, "files": files}
+
+
+def _record(kind: str, started: datetime.datetime, extra: dict) -> str:
+    """Append the run's line to the run log; returns the run id."""
+    ended = datetime.datetime.now(datetime.UTC)
+    line = {
+        "run_id": extra.pop("run_id"),
+        "stage": "02",
+        "kind": kind,
+        "commit": COMMIT,
+        "command": "MODAL_PROFILE=halo PYTHONUTF8=1 modal " + " ".join(sys.argv[1:]),
+        "platform": "modal",
+        "workspace": "chanjoongx-halo",
+        "app_id": app.app_id,
+        "started_utc": started.isoformat(timespec="seconds"),
+        "ended_utc": ended.isoformat(timespec="seconds"),
+        "wall_seconds": round((ended - started).total_seconds(), 1),
+        "cost_usd": None,
+        **extra,
+    }
+    with open(RUN_LOG, "a", encoding="utf-8", newline="\n") as handle:
+        handle.write(json.dumps(line) + "\n")
+    return line["run_id"]
+
+
+def _write(run_id: str, name: str, text: str) -> None:
+    path = os.path.join("competition", "runs", run_id, name)
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "w", encoding="utf-8", newline="\n") as handle:
+        handle.write(text)
+
+
+def _run_id(kind: str, started: datetime.datetime) -> str:
+    return f"02-{kind}-{started.strftime('%Y%m%dT%H%M%SZ')}"
+
+
+@app.local_entrypoint()
+def tests() -> None:
+    started = datetime.datetime.now(datetime.UTC)
+    run_id = _run_id("tests", started)
+    results = run_tests.remote()
+    for index, result in enumerate(results):
+        _write(run_id, f"step{index}.log", f"$ {result['command']}\n{result['output']}\nexit {result['returncode']}\n")
+        print(f"[{result['returncode']}] {result['seconds']:>7} s  {result['command']}")
+        print("\n".join(result["output"].strip().splitlines()[-3:]))
+    _record("tests", started, {"run_id": run_id, "gpu": None, "image": HALO_IMAGE, "seed": None})
+
+
+@app.local_entrypoint()
+def vllm_probe() -> None:
+    started = datetime.datetime.now(datetime.UTC)
+    run_id = _run_id("vllm-probe", started)
+    results = probe_vllm_image.remote()
+    _write(run_id, "probe.log", "".join(f"$ {r['command']}\n{r['output']}\nexit {r['returncode']}\n" for r in results))
+    for result in results:
+        print(f"[{result['returncode']}] {result['command']}\n{result['output'].strip()}")
+    _record("vllm-probe", started, {"run_id": run_id, "gpu": None, "image": VLLM_IMAGE, "seed": None})
+
+
+@app.local_entrypoint()
+def smoke(seed: int = 0, tasks_per_skin: int = 10, task_set: str = "dev", repeats: int = 2) -> None:
+    started = datetime.datetime.now(datetime.UTC)
+    run_id = _run_id("smoke", started)
+    fetched = fetch_model.remote()
+    print(f"model fetch: exit {fetched['returncode']} in {fetched['seconds']} s")
+    eval_args = ["--seed", str(seed), "--set", task_set, "--tasks-per-skin", str(tasks_per_skin)]
+    result = eval_client.remote(serve.get_web_url(), run_id, eval_args, repeats)
+    for name, text in result.pop("files", {}).items():
+        _write(run_id, name, text)
+    for index, run in enumerate(result.get("runs", [])):
+        _write(run_id, f"r{index + 1}/eval.log", f"$ {run['command']}\n{run['output']}\nexit {run['returncode']}\n")
+        print(f"run {index + 1}: exit {run['returncode']} in {run['seconds']} s")
+        print("\n".join(run["output"].strip().splitlines()[-16:]))
+    print(f"server ready after {result.get('server_ready_seconds')} s; auth {result.get('auth')}")
+    timings = {"model_fetch_seconds": fetched["seconds"], "server_ready_seconds": result.get("server_ready_seconds")}
+    timings["eval_seconds"] = [run["seconds"] for run in result.get("runs", [])]
+    _record(
+        "smoke",
+        started,
+        {
+            "run_id": run_id,
+            "gpu": GPU,
+            "image": [VLLM_IMAGE, HALO_IMAGE],
+            "seed": seed,
+            "eval_args": eval_args,
+            "repeats": repeats,
+            "vllm_command": shlex.join([*VLLM_SERVE, *REQUEST_LOG_FLAGS]),
+            "auth": result.get("auth"),
+            "timings": timings,
+            "error": result.get("error"),
+        },
+    )

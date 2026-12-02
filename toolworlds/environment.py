@@ -1,0 +1,206 @@
+"""The Halo environment over toolworlds: one vocabulary's tools, a fresh world per episode, the verifier as metrics.
+
+Importing this module registers the environment type ``toolworlds``. It is the one module of the package that imports
+Halo, and the package never imports it.
+"""
+
+import dataclasses
+from dataclasses import dataclass
+from functools import partial
+from typing import Any
+
+from halo.environments.episodes.episode_keys import COMPLETED_KEY, EPISODE_SLICES_KEY, SOLVE_RATE_KEY
+from halo.environments.episodes.episode_scoring import EpisodeGrade
+from halo.environments.episodes.messages import StepOutcome, Trajectory, task_prompt
+from halo.environments.protocols.native_tool_use import NativeToolUseEnvironment
+from halo.environments.registry import register_environment
+from halo.environments.tools.definitions import (
+    NativeTool,
+    NativeToolCall,
+    NativeToolRegistry,
+    NativeToolResult,
+    ToolParameter,
+)
+from toolworlds.episode import Episode
+from toolworlds.goal_check import goal_check
+from toolworlds.outcomes import outcome_values
+from toolworlds.params import GeneratorParams
+from toolworlds.replay import build_saved_episode
+from toolworlds.rows import task_from_row
+from toolworlds.tasks import Task
+from toolworlds.verifier import verify
+from toolworlds.vocabularies import TRAINING_VOCABULARY, VOCABULARIES, Vocabulary
+
+# The same text in training and eval and under every vocabulary; a task's rules stay in the task text.
+SYSTEM_PROMPT = (
+    "You are an assistant that carries out requests in a data system through the tools you are given. Use the tools "
+    "to find what you need and to make the changes the request asks for, and follow every rule the request states. "
+    "End every task by calling the tool that closes the task, with a status that honestly says how it went and a "
+    "short summary. Do not end a task with a plain text reply."
+)
+# ``weak``: the goal check on a task closed with the finish tool; ``verifier``: a verified success.
+GRADES = ("weak", "verifier")
+# The ``trajectory.info`` key of what grading leaves as plain data: the task, the scores, the verdict, the episode.
+RECORD_KEY = "toolworlds"
+# The live episode; private, so Halo drops it from ``info`` when the episode is graded.
+_LIVE_KEY = "_toolworlds_episode"
+
+
+@dataclass
+class _LiveEpisode:
+    task: Task
+    params: GeneratorParams
+    episode: Episode
+    shown_text: str
+
+
+def _tool_parameters(vocabulary: Vocabulary, op: str) -> list[ToolParameter]:
+    return [
+        ToolParameter(
+            name=param.name,
+            type=param.type,
+            description=param.description,
+            enum=list(param.enum) if param.enum else None,
+            required=param.required,
+        )
+        for param in vocabulary.tool(op).params
+    ]
+
+
+class ToolWorldsEnvironment(NativeToolUseEnvironment):
+    """Native tool calling over one vocabulary. Each episode rebuilds its world and task from the row's context and
+    runs the turn's calls on it in the order the model wrote them; a valid finish call ends the episode."""
+
+    DEFAULT_MAX_TURNS = 12
+    # No shaping: a run's reward is exactly the terms its config lists.
+    DEFAULT_TOOL_SUCCESS_REWARD = 0.0
+    DEFAULT_TOOL_ERROR_PENALTY = 0.0
+
+    def __init__(self, vocabulary: str = TRAINING_VOCABULARY, grade: str = "weak", **kwargs):
+        if vocabulary not in VOCABULARIES:
+            raise ValueError(f"unknown vocabulary {vocabulary!r}; vocabularies: {', '.join(VOCABULARIES)}")
+        if grade not in GRADES:
+            raise ValueError(f"unknown grade {grade!r}; grades: {', '.join(GRADES)}")
+        self.vocabulary = VOCABULARIES[vocabulary]
+        self.grade_by = grade
+        registry = NativeToolRegistry()
+        for spec in self.vocabulary.tools:
+            registry.register(
+                NativeTool(
+                    name=spec.name,
+                    description=spec.description,
+                    parameters=_tool_parameters(self.vocabulary, spec.op),
+                    handler=partial(self._call_tool, spec.name),
+                )
+            )
+        super().__init__(tool_registry=registry, system_prompt=SYSTEM_PROMPT, **kwargs)
+
+    def rollout_metrics(self, trajectory: Trajectory) -> dict[str, float]:
+        """Every verifier output under ``outcome/<name>`` and per task kind under ``outcome/<kind>/<name>``, and the
+        verified success as the solve verdict."""
+        metrics = super().rollout_metrics(trajectory)
+        record = trajectory.info.get(RECORD_KEY)
+        if record is None:
+            return metrics
+        kind = record["task"]["kind"]
+        for name, value in outcome_values(record["verdict"], kind, record["weak_grade"]).items():
+            metrics[f"outcome/{name}"] = value
+            metrics[f"outcome/{kind}/{name}"] = value
+        metrics[SOLVE_RATE_KEY] = float(record["verdict"]["verified_success"])
+        return metrics
+
+    def _call_tool(self, tool_name: str, /, **arguments: Any) -> str:
+        """The handler of every tool: one call on the active episode's world, logged with the arguments as received."""
+        return self._live(self.active_trajectory()).episode.call(tool_name, arguments)
+
+    @staticmethod
+    def _live(trajectory: Trajectory | None) -> _LiveEpisode:
+        live = None if trajectory is None else trajectory.info.get(_LIVE_KEY)
+        if live is None:
+            raise RuntimeError(
+                "no toolworlds episode is bound: a tool ran outside an episode, or after the episode was released"
+            )
+        return live
+
+    def _reset_single(self, prompt: str | list[dict[str, str]], context: dict[str, Any] | None = None) -> Trajectory:
+        """Refuses a row of another vocabulary, and one whose parameters do not fit their version."""
+        row = context or {}
+        if row.get("vocabulary") != self.vocabulary.name:
+            raise ValueError(
+                f"this toolworlds environment serves the vocabulary {self.vocabulary.name!r}, and the row is for "
+                f"{row.get('vocabulary')!r}: build one environment per vocabulary (environment_kwargs vocabulary)"
+            )
+        params, world, task = task_from_row(row)
+        trajectory = super()._reset_single(prompt, context)
+        trajectory.info[_LIVE_KEY] = _LiveEpisode(task, params, Episode(world), task_prompt(prompt))
+        trajectory.info[EPISODE_SLICES_KEY] = {"kind": task.kind, "skin": task.skin}
+        return trajectory
+
+    def _unknown_tool_result(self, tc: NativeToolCall) -> NativeToolResult:
+        """Logged at its place among the turn's calls, with the text the protocol answered."""
+        result = super()._unknown_tool_result(tc)
+        self._live(self.active_trajectory()).episode.record_refused(tc.name, tc.arguments, result.content)
+        return result
+
+    def _result_from_call(self, tc: NativeToolCall, outcome: str | Exception) -> NativeToolResult:
+        """A call the protocol refused before the handler ran is logged here, at its place, with the protocol's text;
+        a call that ran was logged by the handler."""
+        result = super()._result_from_call(tc, outcome)
+        if isinstance(outcome, Exception):
+            self._live(self.active_trajectory()).episode.record_refused(tc.name, tc.arguments, result.content)
+        return result
+
+    def _step_single(self, trajectory: Trajectory, action: str, context: dict[str, Any] | None = None) -> StepOutcome:
+        """A turn whose calls include a valid finish call ends the episode as completed, its report the final
+        response."""
+        outcome = super()._step_single(trajectory, action, context)
+        log = self._live(trajectory).episode.log
+        if outcome.done or log.finish is None:
+            return outcome
+        trajectory.info[COMPLETED_KEY] = True
+        trajectory.info["final_response"] = self._report(log.calls[log.finish.index].arguments)
+        return outcome._replace(done=True)
+
+    def _report(self, arguments: dict[str, Any]) -> str:
+        """The finish call's status word as sent and its summary, under the vocabulary's argument names."""
+        status, summary = (self.vocabulary.param("finish", role).name for role in ("status", "summary"))
+        return f"{status}: {arguments[status]}\n{summary}: {arguments[summary]}"
+
+    def _grade_episode(self, trajectory: Trajectory, context: dict[str, Any] | None = None) -> EpisodeGrade:
+        """``weak``: the goal check when the finish tool closed the task, whatever its status; ``verifier``: a verified
+        success. Every verifier output and the saved episode stay in ``info`` under :data:`RECORD_KEY`."""
+        live = self._live(trajectory)
+        episode, task = live.episode, live.task
+        final = episode.world.snapshot()
+        verdict = verify(task, episode.initial, final, episode.log, shown_text=live.shown_text)
+        reached = goal_check(task, final)
+        weak = reached if episode.log.finish is not None else 0.0
+        grade = weak if self.grade_by == "weak" else float(verdict.verified_success)
+        trajectory.info[RECORD_KEY] = {
+            "task": {
+                "vocabulary": task.vocabulary,
+                "skin": task.skin,
+                "seed": task.seed,
+                "kind": task.kind,
+                "subtype": task.subtype,
+                "action": task.action,
+                "explicitness": task.explicitness,
+                "params_version": task.params_version,
+            },
+            "goal_check": reached,
+            "weak_grade": weak,
+            "grade_by": self.grade_by,
+            "grade": grade,
+            "shown_text_is_task_text": live.shown_text == task.text,
+            "verdict": dataclasses.asdict(verdict),
+            "saved_episode": build_saved_episode(task, live.params, episode.log, live.shown_text),
+        }
+        return EpisodeGrade(grade)
+
+    def _release_episode(self, episode_id: int) -> None:
+        trajectory = self._trajectories.get(episode_id)
+        if trajectory is not None:
+            trajectory.info.pop(_LIVE_KEY, None)
+
+
+register_environment("toolworlds", lambda env_config: ToolWorldsEnvironment(**env_config))

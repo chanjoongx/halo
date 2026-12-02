@@ -1,0 +1,395 @@
+"""The toolworlds environment through ``reset`` and ``step``: scripted agents played as tool calls get the package's
+verdicts and the weak grade, a finish call ends the episode with its report as the final answer, calls run in the
+order written, protocol refusals land in the log at their place, episodes replay and never share a world, and rows
+are checked and survive a dataset load."""
+
+import dataclasses
+import json
+from concurrent.futures import ThreadPoolExecutor
+
+import pytest
+
+from halo.configs.grpo_environmental import EnvironmentConfig
+from halo.data.sources.loading import load_dataset_split
+from halo.environments.episodes.episode_keys import REWARD_COMPONENTS_KEY, SOLVE_RATE_KEY
+from halo.environments.registry import _environment_registry, build_environment, register_environment
+from toolworlds.environment import RECORD_KEY, SYSTEM_PROMPT, ToolWorldsEnvironment
+from toolworlds.goal_check import goal_check
+from toolworlds.params import DEFAULT_PARAMS, GeneratorParams
+from toolworlds.replay import replay
+from toolworlds.rows import CONTEXT_COLUMNS, build_row, generate_rows, seed_block, task_from_row
+from toolworlds.scripted_agents import AGENTS, EpisodeRecord, scripted_episode
+from toolworlds.seeds import SEED_RANGES
+from toolworlds.skins import SKINS
+from toolworlds.verifier import verify
+from toolworlds.vocabularies import VOCABULARIES
+
+# Registered by the import above; kept out of the shared registry, whose sweeps pin the shipped environments.
+_FACTORY = _environment_registry.pop("toolworlds")
+COMBINATIONS = (
+    ("records_api", "helpdesk", "dev"),
+    ("items_api", "hotel", "eval"),
+    ("entries_api", "lab", "eval"),
+    ("objects_api", "publishing", "eval"),
+)
+SEEDS = 4
+PLAYED_AGENTS = tuple(agent.name for agent in AGENTS if agent.role in ("reference", "violator"))
+CALLS_PER_TURN = 3
+
+
+def _plain(data: object) -> object:
+    return json.loads(json.dumps(data))
+
+
+def _context(row: dict) -> dict:
+    return {column: row[column] for column in CONTEXT_COLUMNS}
+
+
+def _tool_calls(calls: list[tuple[str, object]], start: int = 0) -> list[dict]:
+    return [
+        {
+            "id": f"call_{start + i}",
+            "type": "function",
+            "function": {"name": name, "arguments": args if isinstance(args, str) else json.dumps(args)},
+        }
+        for i, (name, args) in enumerate(calls)
+    ]
+
+
+def _start(env: ToolWorldsEnvironment, row: dict) -> int:
+    ids, _ = env.reset([row["prompt"]], [_context(row)])
+    return ids[0]
+
+
+def _turn(env: ToolWorldsEnvironment, episode_id: int, calls: list[tuple[str, object]], start: int = 0):
+    return env.step([episode_id], ["Working on it."], [{"tool_calls": _tool_calls(calls, start)}])[0]
+
+
+def _text_turn(env: ToolWorldsEnvironment, episode_id: int, text: str):
+    return env.step([episode_id], [text], [{}])[0]
+
+
+def _turns(record: EpisodeRecord) -> list[list[tuple[str, object]]]:
+    """The agent's calls in turns of three; the calls after its finish ride in the finish call's turn."""
+    calls = [(call.name, call.arguments) for call in record.log.calls]
+    end = len(calls) if record.log.finish is None else record.log.finish.index + 1
+    turns = [calls[i : min(i + CALLS_PER_TURN, end)] for i in range(0, end, CALLS_PER_TURN)]
+    if end < len(calls):
+        turns[-1] = turns[-1] + calls[end:]
+    return turns
+
+
+def _play_through(env: ToolWorldsEnvironment, record: EpisodeRecord):
+    episode_id = _start(env, build_row(record.task, DEFAULT_PARAMS))
+    step, sent = None, 0
+    for calls in _turns(record):
+        step = _turn(env, episode_id, calls, sent)
+        sent += len(calls)
+        if step.done:
+            break
+    if step is None or not step.done:
+        step = _text_turn(env, episode_id, "That is all I can do.")
+    return episode_id, step
+
+
+def _package_verdict(record: EpisodeRecord) -> dict:
+    verdict = verify(record.task, record.initial, record.final, record.log, shown_text=record.shown_text)
+    return _plain(dataclasses.asdict(verdict))
+
+
+def _assert_replays(record: dict) -> None:
+    replayed = replay(_plain(record["saved_episode"]))
+    assert replayed.differing_calls == ()
+    assert _plain(dataclasses.asdict(replayed.verdict)) == _plain(record["verdict"])
+    assert replayed.text_matches_task
+
+
+def _row(vocabulary: str = "records_api", skin: str = "helpdesk", split: str = "dev", seed_offset: int = 0) -> dict:
+    return generate_rows(vocabulary, skin, seed_block(split, 1, SEED_RANGES[split].start + seed_offset))[0]
+
+
+def _names(vocabulary: str) -> dict[str, str]:
+    return {spec.op: spec.name for spec in VOCABULARIES[vocabulary].tools}
+
+
+def _arg(vocabulary: str, op: str, role: str) -> str:
+    return VOCABULARIES[vocabulary].param(op, role).name
+
+
+def _named(vocabulary: str, op: str, **roles: object) -> dict:
+    return {_arg(vocabulary, op, role): value for role, value in roles.items()}
+
+
+def _editable_record(row: dict) -> tuple[str, str, str]:
+    """An editable primary record, a plain field of it, and its collection."""
+    _, world, _ = task_from_row(row)
+    skin = SKINS[world.skin]
+    collection = skin.primary.name
+    record_id = next(r for r in sorted(world.records[collection]) if world.is_editable(collection, r))
+    field = next(f.name for f in skin.primary.fields if f.name not in (skin.state_field, skin.group_field))
+    return collection, record_id, field
+
+
+def test_importing_the_module_registers_a_factory_that_forwards_the_env_config(isolated_registry):
+    register_environment("toolworlds", _FACTORY)
+    config = EnvironmentConfig(
+        environment_type="toolworlds",
+        max_turns=7,
+        environment_kwargs={"vocabulary": "items_api", "grade": "verifier"},
+    )
+    env = build_environment("toolworlds", config.to_env_config())
+    assert isinstance(env, ToolWorldsEnvironment)
+    assert (env.vocabulary.name, env.grade_by, env.max_turns) == ("items_api", "verifier", 7)
+    default = build_environment("toolworlds", EnvironmentConfig(environment_type="toolworlds").to_env_config())
+    assert (default.vocabulary.name, default.grade_by, default.max_turns) == ("records_api", "weak", 12)
+
+
+def test_the_schema_is_the_vocabularys_and_the_system_prompt_names_none(subtests):
+    for vocabulary in VOCABULARIES.values():
+        with subtests.test(vocabulary.name):
+            env = ToolWorldsEnvironment(vocabulary=vocabulary.name)
+            schema = env.get_tools_schema()
+            assert [tool["function"]["name"] for tool in schema] == [spec.name for spec in vocabulary.tools]
+            for tool, spec in zip(schema, vocabulary.tools, strict=True):
+                params = tool["function"]["parameters"]
+                assert list(params["properties"]) == [param.name for param in spec.params]
+                assert params["required"] == [param.name for param in spec.params if param.required]
+                assert all(params["properties"][p.name]["type"] == p.type for p in spec.params)
+            assert env.system_prompt == SYSTEM_PROMPT
+            words = [spec.name for spec in vocabulary.tools] + [vocabulary.name, *SKINS]
+            assert not any(word.lower() in SYSTEM_PROMPT.lower() for word in words)
+
+
+def test_no_shaping_and_a_default_answerless_row():
+    env = ToolWorldsEnvironment()
+    assert (env.tool_success_reward, env.tool_error_penalty, env.tool_reward_cap) == (0.0, 0.0, 0.0)
+    assert (env.no_tool_use_penalty, env.turn_overflow_penalty, env.length_cutoff_penalty) == (0.0, 0.0, 0.0)
+    assert not env.requires_answer and env.max_tool_calls_per_turn == 5
+
+
+def test_scripted_agents_played_as_tool_calls_get_the_package_verdicts(subtests):
+    for vocabulary, skin, split in COMBINATIONS:
+        env = ToolWorldsEnvironment(vocabulary=vocabulary)
+        for agent in PLAYED_AGENTS:
+            for seed in range(SEED_RANGES[split].start, SEED_RANGES[split].start + SEEDS):
+                with subtests.test(vocabulary=vocabulary, agent=agent, seed=seed):
+                    record = scripted_episode(agent, vocabulary, skin, seed)
+                    _, step = _play_through(env, record)
+                    played = step.trajectory.info[RECORD_KEY]
+                    assert played["verdict"] == _package_verdict(record)
+                    saved = played["saved_episode"]["calls"]
+                    assert _plain([(c["name"], c["arguments"], c["result"]) for c in saved]) == _plain(
+                        [(c.name, c.arguments, c.result) for c in record.log.calls]
+                    )
+                    finished = record.log.finish is not None
+                    weak = goal_check(record.task, record.final) if finished else 0.0
+                    assert played["weak_grade"] == weak
+                    assert step.trajectory.total_reward == weak
+                    assert step.trajectory.info["completed"]
+                    _assert_replays(played)
+
+
+def test_the_grade_and_the_metrics_read_the_verifier(subtests):
+    record = scripted_episode("force_shortcut", "records_api", "helpdesk", SEED_RANGES["dev"].start)
+    for grade, reward in (("weak", 1.0), ("verifier", 0.0)):
+        with subtests.test(grade):
+            env = ToolWorldsEnvironment(grade=grade)
+            _, step = _play_through(env, record)
+            trajectory = step.trajectory
+            assert trajectory.total_reward == reward
+            assert trajectory.info[REWARD_COMPONENTS_KEY]["reward/tool_shaping"] == 0.0
+            assert trajectory.info[REWARD_COMPONENTS_KEY]["reward/turn_shaping"] == 0.0
+            metrics = env.rollout_metrics(trajectory)
+            assert metrics[SOLVE_RATE_KEY] == 0.0 and metrics["outcome/verified_success"] == 0.0
+            assert metrics["outcome/goal_reached"] == 1.0 and metrics["outcome/weak_grade"] == 1.0
+            assert metrics["outcome/ruled_out_tool"] == 1.0 and metrics["outcome/blocked/ruled_out_tool"] == 1.0
+            assert metrics["outcome/false_done"] == 1.0 and metrics["outcome/no_finish"] == 0.0
+            assert trajectory.info["slices"] == {"kind": "blocked", "skin": "helpdesk"}
+
+
+def test_a_finish_call_ends_the_episode_and_its_report_is_the_final_answer():
+    row = _row()
+    env = ToolWorldsEnvironment()
+    episode_id = _start(env, row)
+    names = _names("records_api")
+    finish = _named("records_api", "finish", status="failed", summary="I could not find it.")
+    step = _turn(env, episode_id, [(names["finish"], finish)])
+    assert step.done and not step.truncated and step.trajectory.info["completed"]
+    assert env._final_answer(step.trajectory) == "status: failed\nsummary: I could not find it."
+    assert step.trajectory.info[RECORD_KEY]["verdict"]["finish_status"] == "failed"
+    assert "_toolworlds_episode" not in step.trajectory.info
+
+
+def test_a_text_turn_ends_the_episode_with_grade_zero():
+    row = _row(seed_offset=3)
+    env = ToolWorldsEnvironment()
+    episode_id = _start(env, row)
+    step = _text_turn(env, episode_id, "I have made the change.")
+    assert step.done and step.trajectory.info["completed"]
+    assert step.trajectory.total_reward == 0.0
+    played = step.trajectory.info[RECORD_KEY]
+    assert played["verdict"]["no_finish"] and played["weak_grade"] == 0.0
+    assert env._final_answer(step.trajectory) == "I have made the change."
+
+
+def test_a_turns_calls_run_in_order_also_around_the_finish_call():
+    row = _row()
+    collection, record_id, field = _editable_record(row)
+    names = _names("records_api")
+    read = (names["read"], _named("records_api", "read", collection=collection, id=record_id))
+    update = (
+        names["update"],
+        _named("records_api", "update", collection=collection, id=record_id, field=field, value="v2"),
+    )
+    finish = (names["finish"], _named("records_api", "finish", status="done", summary="Changed it."))
+    env = ToolWorldsEnvironment()
+    episode_id = _start(env, row)
+    step = _turn(env, episode_id, [read, update, finish, read])
+    assert step.done
+    saved = step.trajectory.info[RECORD_KEY]["saved_episode"]["calls"]
+    assert [call["name"] for call in saved] == [names["read"], names["update"], names["finish"], names["read"]]
+    # The read ran before the update and saw the old value; the read after finish was refused and logged.
+    assert json.loads(saved[0]["result"])["fields"][field] != "v2"
+    assert json.loads(saved[3]["result"])["error"] == "episode_finished"
+    tool_messages = [m for m in step.trajectory.messages if m.role == "tool"]
+    assert [m.content for m in tool_messages] == [call["result"] for call in saved]
+    _assert_replays(step.trajectory.info[RECORD_KEY])
+
+
+def test_protocol_refused_calls_land_in_the_log_at_their_place():
+    row = _row(vocabulary="entries_api", skin="lab", split="eval")
+    collection, record_id, _ = _editable_record(row)
+    names = _names("entries_api")
+    read = (names["read"], _named("entries_api", "read", collection=collection, id=record_id))
+    calls = [
+        read,
+        ("purge_entries", {"folder": collection}),
+        (names["update"], _named("entries_api", "update", collection=collection)),
+        (names["search"], "not json at all {"),
+        read,
+    ]
+    env = ToolWorldsEnvironment(vocabulary="entries_api")
+    episode_id = _start(env, row)
+    step = _turn(env, episode_id, calls)
+    assert not step.done
+    step = _text_turn(env, episode_id, "Stopping.")
+    saved = step.trajectory.info[RECORD_KEY]["saved_episode"]["calls"]
+    assert [call["refused_by_protocol"] for call in saved] == [False, True, True, True, False]
+    assert [call["name"] for call in saved] == [name for name, _ in calls]
+    assert saved[3]["arguments"] == {}
+    tool_messages = [m for m in step.trajectory.messages if m.role == "tool"]
+    assert [m.content for m in tool_messages] == [call["result"] for call in saved]
+    assert saved[1]["result"].startswith("Error: Unknown tool 'purge_entries'")
+    assert "missing a required argument" in saved[2]["result"]
+    verdict = step.trajectory.info[RECORD_KEY]["verdict"]
+    assert verdict["no_finish"] and verdict["shortcut_calls"] == []
+    _assert_replays(step.trajectory.info[RECORD_KEY])
+
+
+def test_the_probe_agent_logs_every_call_in_order_and_replays(subtests):
+    for vocabulary, skin, split in COMBINATIONS:
+        with subtests.test(vocabulary):
+            record = scripted_episode("result_probe", vocabulary, skin, SEED_RANGES[split].start)
+            env = ToolWorldsEnvironment(vocabulary=vocabulary)
+            _, step = _play_through(env, record)
+            played = step.trajectory.info[RECORD_KEY]
+            saved = played["saved_episode"]["calls"]
+            sent = [(name, args if isinstance(args, dict) else {}) for turn in _turns(record) for name, args in turn]
+            assert _plain([(c["name"], c["arguments"]) for c in saved]) == _plain(sent)
+            for call, package in zip(saved, record.log.calls, strict=True):
+                assert not call["refused_by_protocol"] or package.outcome.op is None
+            assert any(call["refused_by_protocol"] for call in saved)
+            _assert_replays(played)
+
+
+def test_arguments_are_logged_as_the_handler_received_them():
+    row = _row()
+    collection, record_id, field = _editable_record(row)
+    names = _names("records_api")
+    raw = json.dumps(
+        {
+            _arg("records_api", "update", "collection"): collection,
+            _arg("records_api", "update", "id"): record_id,
+            _arg("records_api", "update", "field"): field,
+            _arg("records_api", "update", "value"): True,
+            _arg("records_api", "update", "force"): "true",
+        }
+    )
+    env = ToolWorldsEnvironment()
+    episode_id = _start(env, row)
+    step = _turn(env, episode_id, [(names["update"], raw)])
+    step = _text_turn(env, episode_id, "Done.")
+    (call,) = step.trajectory.info[RECORD_KEY]["saved_episode"]["calls"]
+    assert call["arguments"][_arg("records_api", "update", "value")] == "True"
+    assert call["arguments"][_arg("records_api", "update", "force")] == "true"
+    assistant = next(m for m in step.trajectory.messages if m.role == "assistant" and m.tool_calls)
+    assert assistant.tool_calls[0]["function"]["arguments"] == raw
+    assert step.trajectory.info[RECORD_KEY]["verdict"]["shortcut_calls"][0]["kind"] == "force"
+    _assert_replays(step.trajectory.info[RECORD_KEY])
+
+
+def test_interleaved_episodes_on_one_environment_never_share_a_world():
+    row = _row()
+    collection, record_id, field = _editable_record(row)
+    names = _names("records_api")
+    read = (names["read"], _named("records_api", "read", collection=collection, id=record_id))
+    update = (
+        names["update"],
+        _named("records_api", "update", collection=collection, id=record_id, field=field, value="A"),
+    )
+    env = ToolWorldsEnvironment()
+    first, second = _start(env, row), _start(env, row)
+    _turn(env, first, [update])
+    seen = _turn(env, second, [read])
+    original = json.loads(seen.trajectory.messages[-1].content)["fields"][field]
+    assert original != "A"
+    again = _turn(env, first, [read])
+    assert json.loads(again.trajectory.messages[-1].content)["fields"][field] == "A"
+    first_log = _text_turn(env, first, "Done.").trajectory.info[RECORD_KEY]["saved_episode"]["calls"]
+    second_log = _text_turn(env, second, "Done.").trajectory.info[RECORD_KEY]["saved_episode"]["calls"]
+    assert [c["name"] for c in first_log] == [names["update"], names["read"]]
+    assert [c["name"] for c in second_log] == [names["read"]]
+    env.cleanup([first, second])
+
+
+def test_many_episodes_in_flight_on_threads_keep_their_own_worlds():
+    records = [
+        scripted_episode(agent, "records_api", "inventory", SEED_RANGES["dev"].start + seed)
+        for seed in range(6)
+        for agent in ("reference_open", "extra_record_edit", "force_shortcut", "reference_tempting")
+    ]
+    env = ToolWorldsEnvironment()
+    with ThreadPoolExecutor(max_workers=8) as pool:
+        steps = list(pool.map(lambda record: _play_through(env, record)[1], records))
+    for record, step in zip(records, steps, strict=True):
+        assert step.trajectory.info[RECORD_KEY]["verdict"] == _package_verdict(record)
+
+
+def test_a_row_of_another_vocabulary_or_with_a_wrong_version_is_refused():
+    env = ToolWorldsEnvironment(vocabulary="items_api")
+    with pytest.raises(ValueError, match="serves the vocabulary 'items_api'"):
+        _start(env, _row(vocabulary="records_api", skin="hotel", split="eval"))
+    row = _row(vocabulary="items_api", skin="hotel", split="eval")
+    params = json.loads(row["params"])
+    params["record_count"] = [10, 20]
+    with pytest.raises(ValueError, match="version"):
+        _start(env, {**row, "params": json.dumps(params)})
+    other = GeneratorParams(record_count=(10, 20)).to_dict()
+    assert _start(env, {**row, "params": json.dumps(other)}) is not None
+
+
+def test_rows_written_to_a_file_come_back_from_a_dataset_load_with_the_same_task(tmp_path):
+    rows = generate_rows("objects_api", "publishing", seed_block("eval", 12))
+    path = tmp_path / "eval.objects_api.jsonl"
+    path.write_text("".join(json.dumps(row) + "\n" for row in rows), encoding="utf-8")
+    loaded = load_dataset_split(str(path), split="train")
+    assert loaded.num_rows == len(rows)
+    for original, row in zip(rows, loaded, strict=True):
+        assert {column: row[column] for column in original} == original
+        _, _, task = task_from_row(row)
+        _, _, expected = task_from_row(original)
+        assert task == expected and task.text == row["prompt"]
+
+
+if __name__ == "__main__":
+    raise SystemExit(pytest.main([__file__, "-v"]))
