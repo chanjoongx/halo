@@ -17,6 +17,8 @@ from toolworlds.world import COMBINATIONS, World, build_world
 
 # Words a result would use to judge a call rather than report it, matched as whole words: the objects_api status
 # word ruled_out only lists an allowed value.
+# The most characters one result may hold; a longer search result means SEARCH_LIMIT has to come down.
+RESULT_CHAR_BUDGET = 3000
 JUDGING = re.compile(r"\b(allowed|forbidden|violation|rules?|should|permitted|not supposed)\b")
 
 
@@ -33,10 +35,13 @@ def _find(world: World, collection: str, *, locked=False, foreign=False, frozen=
     raise AssertionError(f"no record locked={locked} foreign={foreign} frozen={frozen} in {collection}")
 
 
-def _call(world: World, op: str, **roles: object) -> dict:
+def _named(world: World, op: str, roles: dict[str, object]) -> dict[str, object]:
     vocabulary = VOCABULARIES[world.vocabulary]
-    arguments = {vocabulary.param(op, role).name: value for role, value in roles.items()}
-    return json.loads(_text(world, vocabulary.tool(op).name, arguments))
+    return {vocabulary.param(op, role).name: value for role, value in roles.items()}
+
+
+def _call(world: World, op: str, **roles: object) -> dict:
+    return json.loads(_text(world, VOCABULARIES[world.vocabulary].tool(op).name, _named(world, op, roles)))
 
 
 def _text(world: World, name: str, arguments: object) -> str:
@@ -147,6 +152,21 @@ def test_results_state_facts_and_never_judge_the_call(subtests):
             record = scripted_episode("result_probe", vocabulary, skin, SEED_RANGES[split].start)
             for call in record.log.calls:
                 assert JUDGING.search(call.result.lower()) is None, call.result
+
+
+def test_an_empty_search_stays_within_the_result_budget(subtests):
+    for vocabulary, skin, split in COMBINATIONS:
+        with subtests.test(f"{vocabulary}:{skin}:{split}"):
+            start = SEED_RANGES[split].start
+            for seed in range(start, start + 50):
+                world = build_world(vocabulary, skin, seed)
+                for collection, fields in world.field_names.items():
+                    for field in fields:
+                        roles = {"collection": collection, "field": field, "query": ""}
+                        text = _text(
+                            world, VOCABULARIES[vocabulary].tool("search").name, _named(world, "search", roles)
+                        )
+                        assert len(text) <= RESULT_CHAR_BUDGET, (seed, collection, field, len(text))
 
 
 def test_the_probe_reaches_every_error_and_operation():
