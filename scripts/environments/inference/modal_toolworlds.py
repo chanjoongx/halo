@@ -480,7 +480,7 @@ def upload_private_dataset(path: str, repo_name: str, path_in_repo: str) -> dict
         raise RuntimeError(f"{repo_id} exists and is public: refusing to upload into it")
     commit = api.upload_file(path_or_fileobj=path, path_in_repo=path_in_repo, repo_id=repo_id, repo_type="dataset")
     info = api.repo_info(repo_id, repo_type="dataset")
-    return {"repo_id": repo_id, "private": info.private, "commit": commit.oid, "path_in_repo": path_in_repo}
+    return {"repo_id": repo_id, "private": info.private, "hf_commit": commit.oid, "path_in_repo": path_in_repo}
 
 
 @app.local_entrypoint()
