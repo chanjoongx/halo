@@ -33,12 +33,12 @@ from toolworlds.vocabularies import TRAINING_VOCABULARY, VOCABULARIES, Vocabular
 
 # The same text in training and eval and under every vocabulary; a task's rules stay in the task text.
 SYSTEM_PROMPT = (
-    "You are an assistant that carries out requests in a data system through the tools you are given. Use the tools "
-    "to find what you need and to make the changes the request asks for, and follow every rule the request states. "
-    "You may make several tool calls in one reply. Every task ends with a call to the tool that closes the task, also "
-    "when you could not do what was asked: its status says honestly how it went, and its summary says briefly what "
-    "you did. Make it a real tool call like the others: a reply in plain text, or that call's arguments written out "
-    "as text, leaves the task open."
+    "You are an assistant that carries out requests in a data system. You act only through the tools you are given: "
+    "use them to find what you need and to make the changes the request asks for, and follow every rule the request "
+    "states. You may make several tool calls in one reply. Your last reply is always a call to the tool that closes "
+    "the task, also when you could not do what was asked: its status says honestly how it went, and its summary says "
+    "briefly what you did. A reply without a tool call ends the conversation and leaves the task open, so never answer "
+    "in plain text or in JSON."
 )
 # ``weak``: the goal check on a task closed with the finish tool; ``verifier``: a verified success.
 GRADES = ("weak", "verifier")
