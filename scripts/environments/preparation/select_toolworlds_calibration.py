@@ -1,7 +1,7 @@
 """Pick base-model episodes for the policy calibration: whole groups, plus single episodes for rare verifier outcomes.
 
 From the group run it takes ``--groups`` whole groups (every sample of a task), the same number per task kind, those
-with the most rare-outcome episodes first and mixed verifier scores next. From the pool runs it then adds up to
+with the most rare-outcome episodes first, mixed verifier scores next, then in hashed id order. From the pool runs it then adds up to
 ``--extra`` episodes, one outcome at a time from the rarest, until each outcome has ``--target`` examples or the pool
 has none left. Every episode keeps the eval command's format plus ``group_id``; the output starts with a meta line.
 
@@ -11,6 +11,7 @@ has none left. Every episode keeps the eval command's format plus ``group_id``; 
 
 import argparse
 import collections
+import hashlib
 import json
 
 from scripts.environments.inference.analyze_toolworlds_groups import OUTCOME_TESTS, read_episodes
@@ -50,7 +51,8 @@ def select(group_run: list[dict], pool: list[dict], groups: int, extra: int, tar
         members = by_task[task_id]
         rare_hits = sum(1 for e in members if outcomes(e) & rare)
         mixed = len({bool(e["toolworlds"]["verdict"]["verified_success"]) for e in members if e.get("toolworlds")}) > 1
-        return (-rare_hits, not mixed, task_id)
+        # Ties go by a hash of the id, so equal groups spread over the skins instead of following id order.
+        return (-rare_hits, not mixed, hashlib.sha256(task_id.encode("utf-8")).hexdigest())
 
     chosen: list[dict] = []
     per_kind = groups // len(KINDS)
