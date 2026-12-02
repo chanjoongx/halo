@@ -432,3 +432,23 @@ def evals(plan: str) -> None:
         },
         spec["stage"],
     )
+
+
+@app.function(image=halo_image, volumes={MOUNT: volume}, cpu=4, memory=8192, timeout=1800)
+def volume_job(command: str) -> dict:
+    """One command in Halo's image on the uploaded checkout, with the Volume (and its saved episodes) at ``/mnt/halo``."""
+    _install_checkout()
+    result = _run(command, timeout=1700)
+    volume.commit()
+    return result
+
+
+@app.local_entrypoint()
+def on_volume(command: str, label: str, stage: str = "03") -> None:
+    """Run ``command`` (paths under ``/mnt/halo``) in a CPU container and keep its output in the run log."""
+    started = datetime.datetime.now(datetime.UTC)
+    run_id = _run_id(label, started, stage)
+    result = volume_job.remote(command)
+    _write(run_id, "job.log", f"$ {result['command']}\n{result['output']}\nexit {result['returncode']}\n")
+    print(f"[{result['returncode']}] {result['seconds']} s\n" + "\n".join(result["output"].strip().splitlines()[-30:]))
+    _record("on-volume", started, {"run_id": run_id, "gpu": None, "image": HALO_IMAGE, "seed": None}, stage)
