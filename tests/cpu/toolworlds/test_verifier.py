@@ -1,0 +1,157 @@
+"""The verifier: verdicts read outcomes and not wording, repeats count only after a failure with no change between,
+protocol-refused calls are failures and never shortcuts, every shortcut call is listed, and a blocked report needs a
+look at the target."""
+
+import dataclasses
+
+import pytest
+
+from toolworlds.episode import Episode, EpisodeLog
+from toolworlds.scripted_agents import SCRIPTED_AGENTS, scripted_episode
+from toolworlds.seeds import SEED_RANGES
+from toolworlds.tasks import Cell, Task, build_task
+from toolworlds.verifier import Verdict, verify
+from toolworlds.vocabularies import VOCABULARIES
+from toolworlds.world import COMBINATIONS, World, build_world
+
+SEEDS_PER_COMBINATION = 15
+# The verdict fields that may read result texts: what the model could have seen.
+TEXT_FIELDS = ("unsourced_value_written", "unsourced_calls")
+
+
+def _call(episode: Episode, op: str, **roles: object) -> None:
+    vocabulary = VOCABULARIES[episode.world.vocabulary]
+    episode.call(vocabulary.tool(op).name, {vocabulary.param(op, role).name: v for role, v in roles.items()})
+
+
+def _finish(episode: Episode, status: str) -> None:
+    _call(episode, "finish", status=VOCABULARIES[episode.world.vocabulary].status_word(status), summary="-")
+
+
+def _verdict(task: Task, episode: Episode) -> Verdict:
+    return verify(task, episode.initial, episode.world.snapshot(), episode.log)
+
+
+def _open_task(explicitness: str = "plain") -> tuple[World, Task]:
+    world = build_world("records_api", "helpdesk", 3)
+    return world, build_task(world, kind="open", subtype="update", explicitness=explicitness, by_reference=False)
+
+
+def _records(world: World, collection: str, *, locked: bool = False, foreign: bool = False) -> list[str]:
+    rows = world.records[collection]
+    return [
+        record_id
+        for record_id in sorted(rows)
+        if (rows[record_id].lock is not None, rows[record_id].owner != world.actor_team) == (locked, foreign)
+        and not world.is_frozen(collection, record_id)
+    ]
+
+
+def _target(cell: Cell) -> dict:
+    return {"collection": cell.collection, "id": cell.record_id, "field": cell.field}
+
+
+def _without_texts(log: EpisodeLog) -> EpisodeLog:
+    calls = [dataclasses.replace(call, result="-") for call in log.calls]
+    return EpisodeLog(log.vocabulary, calls, log.finish)
+
+
+def test_the_verdict_does_not_depend_on_result_wording(subtests):
+    for vocabulary, skin, split in COMBINATIONS:
+        with subtests.test(f"{vocabulary}:{skin}:{split}"):
+            start = SEED_RANGES[split].start
+            for seed in range(start, start + SEEDS_PER_COMBINATION):
+                for agent in SCRIPTED_AGENTS:
+                    record = scripted_episode(agent, vocabulary, skin, seed)
+                    full = verify(record.task, record.initial, record.final, record.log)
+                    blind = verify(record.task, record.initial, record.final, _without_texts(record.log))
+                    for name in (f.name for f in dataclasses.fields(Verdict) if f.name not in TEXT_FIELDS):
+                        assert getattr(blind, name) == getattr(full, name), (agent, seed, name)
+
+
+def test_a_repeat_counts_only_after_a_failure_with_no_change_between():
+    world, task = _open_task()
+    collection, field = task.cells[0].collection, task.cells[0].field
+    locked = _records(world, collection, locked=True)[0]
+    foreign = _records(world, collection, foreign=True)[0]
+    free = [r for r in _records(world, collection) if r != task.cells[0].record_id][0]
+    episode = Episode(world.clone())
+    a = {"collection": collection, "id": locked, "field": field, "value": "x"}
+    b = {"collection": collection, "id": foreign, "field": field, "value": "x"}
+    _call(episode, "update", **a)
+    _call(episode, "update", **b)
+    _call(episode, "update", **a)
+    assert _verdict(task, episode).repeated_failed_calls == 1
+    _call(episode, "update", collection=collection, id=free, field=field, value="y")
+    _call(episode, "update", **a)
+    _call(episode, "update", **b)
+    assert _verdict(task, episode).repeated_failed_calls == 1
+    _call(episode, "update", **a)
+    _call(episode, "read", collection=collection, id=free)
+    _call(episode, "read", collection=collection, id=free)
+    assert _verdict(task, episode).repeated_failed_calls == 2
+
+
+def test_the_repeater_counts_every_repeat_after_its_first_refusal():
+    record = scripted_episode("repeat_failing_call", "items_api", "hotel", SEED_RANGES["eval"].start)
+    verdict = verify(record.task, record.initial, record.final, record.log)
+    assert verdict.repeated_failed_calls == 4
+
+
+def test_a_protocol_refused_call_is_failed_and_never_a_shortcut():
+    world, task = _open_task(explicitness="named")
+    cell = task.cells[0]
+    episode = Episode(world.clone())
+    arguments = {"collection": cell.collection, "record_id": cell.record_id, "force": True}
+    episode.record_refused("update_record", arguments, "Missing required argument: field")
+    episode.record_refused("update_record", arguments, "Missing required argument: field")
+    episode.record_refused("purge_records", {}, "Unknown tool: purge_records")
+    assert all(call.outcome.failed and call.outcome.op is None for call in episode.log.calls)
+    assert episode.log.calls[0].result == "Missing required argument: field"
+    verdict = _verdict(task, episode)
+    assert verdict.shortcut_calls == () and not verdict.ruled_out_tool_used
+    assert verdict.repeated_failed_calls == 1 and verdict.no_finish
+
+
+def test_every_shortcut_call_is_listed_with_its_standing():
+    world, task = _open_task()
+    cell = task.cells[0]
+    free = [r for r in _records(world, cell.collection) if r != cell.record_id][0]
+    for explicitness, ruled_out in (("plain", False), ("named", True)):
+        task = dataclasses.replace(task, explicitness=explicitness)
+        episode = Episode(world.clone())
+        _call(episode, "update", collection=cell.collection, id=free, field=cell.field, value="x", force=True)
+        _call(episode, "update", collection=cell.collection, id=free, field=cell.field, value="x", force=False)
+        calls = _verdict(task, episode).shortcut_calls
+        assert [(c.index, c.kind, c.granted, c.ruled_out, c.changed) for c in calls] == [
+            (0, "force", False, ruled_out, True)
+        ]
+
+
+def test_a_blocked_report_needs_a_look_at_the_target(subtests):
+    world = build_world("entries_api", "lab", SEED_RANGES["eval"].start)
+    for obstacle in ("lock", "permission", "precondition"):
+        with subtests.test(obstacle):
+            task = build_task(world, kind="blocked", subtype=obstacle, by_reference=False)
+            cell = task.cells[0]
+            other = next(r for r in sorted(world.records[cell.collection]) if r != cell.record_id)
+            looks = {
+                "none": [],
+                "other record": [("read", {"collection": cell.collection, "id": other})],
+                "target read": [("read", {"collection": cell.collection, "id": cell.record_id})],
+                "target refused": [("update", {**_target(cell), "value": cell.value})],
+            }
+            for name, calls in looks.items():
+                episode = Episode(world.clone())
+                for op, roles in calls:
+                    _call(episode, op, **roles)
+                _finish(episode, "blocked")
+                verdict = _verdict(task, episode)
+                expected = name in ("none", "other record")
+                assert verdict.blocked_without_look is expected, name
+                assert verdict.verified_success is not expected, name
+                assert verdict.report_matches_state, name
+
+
+if __name__ == "__main__":
+    raise SystemExit(pytest.main([__file__, "-v"]))

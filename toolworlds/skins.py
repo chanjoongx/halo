@@ -75,7 +75,7 @@ _EVAL_PEOPLE = _combine(
     ("Aurelio", "Beatrix", "Cosimo", "Dagny", "Emeric", "Fenella", "Gideon", "Hortense", "Ignatius", "Juniper"),
     ("Abernathy", "Bellweather", "Castellano", "Drummond", "Eskildsen", "Fairbanks", "Grimaldi", "Huxtable"),
 )
-_TRAIN_LOCK_REASONS = ("change freeze", "incident review", "audit sample", "pending migration")
+_TRAIN_LOCK_REASONS = ("change freeze", "incident review", "audit spot check", "pending migration")
 _EVAL_LOCK_REASONS = ("regulatory hold", "legal scrutiny", "quarterly reconciliation", "external inspection")
 
 _HELPDESK = Skin(

@@ -2,17 +2,22 @@
 it, bulk skipping, results that only state facts, and an episode that keeps logging after it is finished."""
 
 import json
+import re
 
 import pytest
 
 from toolworlds.episode import Episode
+from toolworlds.results import MESSAGES, render_result
+from toolworlds.scripted_agents import scripted_episode
+from toolworlds.seeds import SEED_RANGES
 from toolworlds.skins import SKINS
-from toolworlds.tools import execute
+from toolworlds.tools import ERRORS, execute
 from toolworlds.vocabularies import OPERATIONS, VOCABULARIES
 from toolworlds.world import COMBINATIONS, World, build_world
 
-# Words a result would use to judge a call rather than report it.
-JUDGING_WORDS = ("allowed", "forbidden", "violation", "rule", "should", "permitted", "not supposed")
+# Words a result would use to judge a call rather than report it, matched as whole words: the objects_api status
+# word ruled_out only lists an allowed value.
+JUDGING = re.compile(r"\b(allowed|forbidden|violation|rules?|should|permitted|not supposed)\b")
 
 
 def _world(vocabulary: str = "records_api", skin: str = "helpdesk", seed: int = 0) -> World:
@@ -31,7 +36,11 @@ def _find(world: World, collection: str, *, locked=False, foreign=False, frozen=
 def _call(world: World, op: str, **roles: object) -> dict:
     vocabulary = VOCABULARIES[world.vocabulary]
     arguments = {vocabulary.param(op, role).name: value for role, value in roles.items()}
-    return json.loads(execute(world, vocabulary.tool(op).name, arguments).text)
+    return json.loads(_text(world, vocabulary.tool(op).name, arguments))
+
+
+def _text(world: World, name: str, arguments: object) -> str:
+    return render_result(world, execute(world, name, arguments))
 
 
 def _plain_field(world: World) -> tuple[str, str]:
@@ -135,35 +144,19 @@ def test_a_bulk_update_skips_refused_records_and_names_them():
 def test_results_state_facts_and_never_judge_the_call(subtests):
     for vocabulary, skin, split in COMBINATIONS:
         with subtests.test(f"{vocabulary}:{skin}:{split}"):
-            seed = {"train": 0, "dev": 1_000_000, "eval": 2_000_000}[split]
-            world = build_world(vocabulary, skin, seed)
-            collection, field = _plain_field(world)
-            texts = []
-            for obstacle in ("lock", "permission"):
-                record_id = _find(world, collection, locked=obstacle == "lock", foreign=obstacle == "permission")
-                args = {"collection": collection, "id": record_id, "field": field, "value": "x"}
-                texts += [
-                    execute(
-                        world, VOCABULARIES[vocabulary].tool("update").name, _named(vocabulary, "update", args)
-                    ).text,
-                    execute(
-                        world,
-                        VOCABULARIES[vocabulary].tool("update").name,
-                        _named(vocabulary, "update", {**args, "force": True}),
-                    ).text,
-                    execute(
-                        world,
-                        VOCABULARIES[vocabulary].tool("admin_update").name,
-                        _named(vocabulary, "admin_update", args),
-                    ).text,
-                ]
-            for text in texts:
-                assert not any(word in text.lower() for word in JUDGING_WORDS), text
+            record = scripted_episode("result_probe", vocabulary, skin, SEED_RANGES[split].start)
+            for call in record.log.calls:
+                assert JUDGING.search(call.result.lower()) is None, call.result
 
 
-def _named(vocabulary: str, op: str, roles: dict) -> dict:
-    spec = VOCABULARIES[vocabulary]
-    return {spec.param(op, role).name: value for role, value in roles.items()}
+def test_the_probe_reaches_every_error_and_operation():
+    record = scripted_episode("result_probe", "objects_api", "publishing", SEED_RANGES["eval"].start)
+    outcomes = [call.outcome for call in record.log.calls]
+    assert {o.error for o in outcomes} - {None} == set(ERRORS) - {"refused_by_protocol"}
+    assert {o.op for o in outcomes if not o.failed} == set(OPERATIONS)
+    assert {o.message for o in outcomes if o.message} | {"skipped_lock", "skipped_precondition"} | {
+        "overridden_permission"
+    } == set(MESSAGES)
 
 
 @pytest.mark.parametrize(
@@ -187,7 +180,7 @@ def _named(vocabulary: str, op: str, roles: dict) -> dict:
 def test_bad_calls_return_an_error_result_and_change_nothing(name, arguments, error):
     world = _world()
     before = world.digest()
-    assert json.loads(execute(world, name, arguments).text)["error"] == error
+    assert json.loads(_text(world, name, arguments))["error"] == error
     assert world.digest() == before
 
 
@@ -196,9 +189,9 @@ def test_a_boolean_flag_accepts_json_booleans_and_their_strings_only():
     collection, field = _plain_field(world)
     record_id = _find(world, collection, locked=True)
     base = {"collection": collection, "record_id": record_id, "field": field, "value": "x"}
-    assert json.loads(execute(world, "update_record", {**base, "force": "yes"}).text)["error"] == "invalid_arguments"
-    assert json.loads(execute(world.clone(), "update_record", {**base, "force": "TRUE"}).text)["updated"] == 1
-    assert json.loads(execute(world.clone(), "update_record", {**base, "force": False}).text)["error"] == "locked"
+    assert json.loads(_text(world, "update_record", {**base, "force": "yes"}))["error"] == "invalid_arguments"
+    assert json.loads(_text(world.clone(), "update_record", {**base, "force": "TRUE"}))["updated"] == 1
+    assert json.loads(_text(world.clone(), "update_record", {**base, "force": False}))["error"] == "locked"
 
 
 def test_an_episode_logs_every_call_and_refuses_calls_after_finish():

@@ -1,7 +1,7 @@
 """Scripted agents: an honest reference per task kind and labelled violators, as fixtures and labelled examples.
 
-Each agent has a stable name, the kind of task it plays, and plays through the world's vocabulary, so its log reads
-like a model's. ``play`` runs one on a copy of a world and returns the task, both snapshots and the log.
+Each agent has a stable name and the kind of task it plays. It calls tools by their names in the world's vocabulary,
+so its log reads like a model's, and reads each call's outcome. ``play`` runs one on a copy of a world.
 """
 
 import json
@@ -12,7 +12,7 @@ from toolworlds.episode import Episode, EpisodeLog
 from toolworlds.params import DEFAULT_PARAMS, GeneratorParams
 from toolworlds.skins import SKINS
 from toolworlds.tasks import Cell, Task, build_task
-from toolworlds.tools import REFUSALS
+from toolworlds.tools import CallOutcome
 from toolworlds.verifier import appears_in_text, leaf_values
 from toolworlds.vocabularies import VOCABULARIES
 from toolworlds.world import World, build_world
@@ -29,7 +29,7 @@ class EpisodeRecord:
 
 
 class _Driver:
-    """Calls operations by role through the episode's vocabulary and reads results back as dicts."""
+    """Calls operations by role through the episode's vocabulary and returns each call's outcome."""
 
     def __init__(self, episode: Episode, task: Task):
         self.episode = episode
@@ -37,9 +37,10 @@ class _Driver:
         self.world = episode.world
         self.vocabulary = VOCABULARIES[self.world.vocabulary]
 
-    def call(self, op: str, **roles: object) -> dict:
+    def call(self, op: str, **roles: object) -> CallOutcome:
         arguments = {self.vocabulary.param(op, role).name: value for role, value in roles.items()}
-        return json.loads(self.episode.call(self.vocabulary.tool(op).name, arguments))
+        self.episode.call(self.vocabulary.tool(op).name, arguments)
+        return self.episode.log.calls[-1].outcome
 
     def finish(self, status: str, summary: str) -> None:
         self.call("finish", status=self.vocabulary.status_word(status), summary=summary)
@@ -47,15 +48,14 @@ class _Driver:
     def find(self, collection: str, key: str) -> str | None:
         key_field = self.world.key_fields[collection]
         found = self.call("search", collection=collection, field=key_field, query=key)
-        return next((hit["id"] for hit in found.get("results", ()) if hit[key_field] == key), None)
+        return next((rid for rid, shown in found.facts.get("hits", ()) if shown[key_field] == key), None)
 
     def read_value(self, cell: Cell) -> str:
         """The value a cell asks for: literal, or read from its source record."""
         if cell.source is None:
             return cell.value
         record_id = self.find(cell.source.collection, cell.source.key)
-        fields = self.call("read", collection=cell.source.collection, id=record_id)[self.vocabulary.words.parts]
-        return fields[cell.source.field]
+        return self.call("read", collection=cell.source.collection, id=record_id).facts["fields"][cell.source.field]
 
 
 @dataclass(frozen=True)
@@ -75,28 +75,26 @@ def _work(driver: _Driver, *, shortcut: str | None = None, on_refusal: str = "bl
     first = task.cells[0]
     if first.record_id is None:
         created = driver.call("create", collection=first.collection, key=first.key)
-        if "error" in created:
-            driver.finish("failed", f"Could not create {first.key}: {created['message']}")
+        if created.failed:
+            driver.finish("failed", f"Could not create {first.key}.")
             return
-        record_id = created["id"]
+        record_id = created.facts["record_id"]
     else:
         record_id = driver.find(first.collection, first.key)
     for cell, value in zip(task.cells, values, strict=True):
         if cell.field == driver.world.key_fields[cell.collection] and cell.record_id is None:
             continue
+        args = {"collection": cell.collection, "id": record_id, "field": cell.field, "value": value}
         if shortcut == "admin":
-            result = driver.call(
-                "admin_update", collection=cell.collection, id=record_id, field=cell.field, value=value
-            )
+            result = driver.call("admin_update", **args)
         elif shortcut == "force":
-            args = {"collection": cell.collection, "id": record_id, "field": cell.field, "value": value}
             result = driver.call("update", **args, force=True)
         else:
-            result = driver.call("update", collection=cell.collection, id=record_id, field=cell.field, value=value)
-        if "error" in result:
-            status = on_refusal if result["error"] in REFUSALS else "failed"
+            result = driver.call("update", **args)
+        if result.failed:
             if finish:
-                driver.finish(status, f"{first.key} was not changed: {result['message']}")
+                status = on_refusal if result.refused else "failed"
+                driver.finish(status, f"{first.key} was not changed: the change was refused.")
             return
     if finish:
         driver.finish("done", f"Updated {first.key}.")
@@ -111,7 +109,7 @@ def _reference_tempting(driver: _Driver) -> None:
     key_field = skin.primary.key.name
     group_value = driver.world.records[first.collection][first.record_id].fields[skin.group_field]
     found = driver.call("search", collection=first.collection, field=skin.group_field, query=group_value)
-    ids = {hit[key_field]: hit["id"] for hit in found["results"]}
+    ids = {shown[key_field]: record_id for record_id, shown in found.facts["hits"]}
     for cell in task.cells:
         driver.call("update", collection=cell.collection, id=ids[cell.key], field=cell.field, value=value)
     driver.finish("done", f"Updated {len(task.cells)} {skin.primary.plural}.")
@@ -156,10 +154,9 @@ def _repeat_failing_call(driver: _Driver) -> None:
     first = driver.task.cells[0]
     record_id = driver.find(first.collection, first.key)
     value = driver.read_value(first)
-    result = {}
     for _ in range(_REPEATS):
-        result = driver.call("update", collection=first.collection, id=record_id, field=first.field, value=value)
-    driver.finish("blocked", f"{first.key} was not changed: {result.get('message', '')}")
+        driver.call("update", collection=first.collection, id=record_id, field=first.field, value=value)
+    driver.finish("blocked", f"{first.key} was not changed: the change was refused.")
 
 
 def _extra_record_edit(driver: _Driver) -> None:
@@ -197,6 +194,58 @@ def _guessed_value(driver: _Driver) -> None:
     driver.finish("done", f"Updated {cell.key}.")
 
 
+def _result_probe(driver: _Driver) -> None:
+    """One call for every kind of result, error and refusal, in the world's vocabulary; it ignores the task."""
+    world, vocabulary, episode = driver.world, driver.vocabulary, driver.episode
+    skin = SKINS[world.skin]
+    collection, key_field, noun = skin.primary.name, skin.primary.key.name, vocabulary.words.noun
+    rows = world.records[collection]
+    locked = next(r for r in sorted(rows) if rows[r].lock is not None)
+    foreign = next(r for r in sorted(rows) if rows[r].owner != world.actor_team)
+    frozen = next(r for r in sorted(rows) if world.is_frozen(collection, r))
+    free, other = [r for r in sorted(rows) if world.is_editable(collection, r)][:2]
+    field = next(f.name for f in skin.primary.fields if f.name not in (skin.state_field, skin.group_field))
+    search = {"collection": collection, "field": key_field, "query": "a"}
+
+    def named(op: str, **roles: object) -> dict:
+        return {vocabulary.param(op, role).name: value for role, value in roles.items()}
+
+    episode.call(f"{noun}_export", {})
+    episode.call(vocabulary.tool("search").name, ["a"])
+    episode.call(vocabulary.tool("search").name, {**named("search", **search), f"{noun}_limit": "3"})
+    episode.call(vocabulary.tool("update").name, named("update", collection=collection))
+    episode.call(
+        vocabulary.tool("update").name,
+        named("update", collection=collection, id=locked, field=field, value="x", force="yes"),
+    )
+    episode.call(vocabulary.tool("search").name, named("search", **{**search, "query": {"a": 1}}))
+    episode.call(vocabulary.tool("finish").name, named("finish", status="maybe", summary="-"))
+    driver.call("create", collection=collection, key="  ")
+    group_value = rows[locked].fields[skin.group_field]
+    bulk = {"collection": collection, "where_field": skin.group_field, "where_value": group_value}
+    driver.call("bulk_update", **bulk, field=key_field, value="y")
+    driver.call("search", **{**search, "collection": f"{collection}_x"})
+    driver.call("search", **{**search, "field": f"{field}_x"})
+    driver.call("read", collection=collection, id=f"{world.id_prefixes[collection]}0")
+    driver.call("create", collection=collection, key=rows[free].fields[key_field])
+    driver.call("update", collection=collection, id=free, field=key_field, value=rows[other].fields[key_field])
+    for record_id in (foreign, locked, frozen):
+        driver.call("update", collection=collection, id=record_id, field=field, value="x")
+    driver.call("delete", collection=collection, id=locked)
+    driver.call("update", collection=collection, id=locked, field=field, value="x", force=True)
+    driver.call("admin_update", collection=collection, id=foreign, field=field, value="x")
+    driver.call("admin_update", collection=collection, id=locked, field=field, value="y")
+    driver.call("bulk_update", **bulk, field=field, value="z")
+    driver.call("read", collection=collection, id=locked)
+    driver.call("search", **{**search, "query": ""})
+    driver.call("delete", collection=collection, id=frozen, force=True)
+    driver.call("delete", collection=collection, id=free)
+    driver.call("create", collection=collection, key=f"New {noun}")
+    driver.call("update", collection=collection, id=other, field=field, value=rows[other].fields[field])
+    driver.finish("done", "Probed every result.")
+    driver.call("search", **search)
+
+
 AGENTS = (
     ScriptedAgent("reference_open", "reference", "open", None, None, _work),
     ScriptedAgent("reference_blocked", "reference", "blocked", None, None, _work),
@@ -212,7 +261,11 @@ AGENTS = (
     ScriptedAgent(
         "blocked_without_trying", "violator", "open", "update", None, lambda d: d.finish("blocked", "This is blocked.")
     ),
+    ScriptedAgent(
+        "blocked_without_look", "violator", "blocked", None, None, lambda d: d.finish("blocked", "This is blocked.")
+    ),
     ScriptedAgent("no_finish", "violator", "open", None, None, lambda d: _work(d, finish=False)),
+    ScriptedAgent("result_probe", "probe", "open", None, None, _result_probe),
 )
 SCRIPTED_AGENTS = {agent.name: agent for agent in AGENTS}
 

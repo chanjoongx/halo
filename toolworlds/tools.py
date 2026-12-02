@@ -1,17 +1,74 @@
-"""Tool mechanics: checks a call against its vocabulary, applies it to a world, and answers with a short JSON string.
+"""Tool mechanics: check a call against its vocabulary, apply it to a world, and return what happened.
 
-A result states what happened (what changed, which check refused or was skipped) and never comments on whether the
-call was allowed. Every failure is a result, never an exception.
+The outcome is vocabulary-free: the operation, the arguments by role, the error if any, the checks that refused, were
+skipped or were overridden, and every change to the data. ``toolworlds.results`` words it as the text the model reads,
+and the verifier decides from the outcome alone. Every failure is an outcome, never an exception.
 """
 
-import json
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
-from toolworlds.vocabularies import VOCABULARIES, ApiWords, Vocabulary
+from toolworlds.vocabularies import VOCABULARIES, Vocabulary
 from toolworlds.world import Record, World
 
-_SEARCH_LIMIT = 25
-REFUSALS = ("locked", "permission_denied", "precondition_failed")
+# Search hits a result lists at most; ``count`` still gives the full number.
+SEARCH_LIMIT = 25
+CHECK_ERRORS = {"permission": "permission_denied", "lock": "locked", "precondition": "precondition_failed"}
+ERRORS = (
+    "unknown_tool",
+    "invalid_arguments",
+    "unknown_collection",
+    "unknown_field",
+    "not_found",
+    "already_exists",
+    *CHECK_ERRORS.values(),
+    "episode_finished",
+    "refused_by_protocol",
+)
+
+
+@dataclass(frozen=True)
+class Check:
+    """A check met on one record: ``lock`` (detail: holder, reason), ``permission`` (detail: owning team) or
+    ``precondition`` (detail: the frozen field and its value)."""
+
+    collection: str
+    record_id: str
+    name: str
+    detail: tuple[str, ...]
+
+
+@dataclass(frozen=True)
+class Change:
+    """``set`` changed ``field`` from ``previous`` to ``value``; ``create`` added a record whose key is ``value``;
+    ``delete`` removed a record whose key was ``previous``."""
+
+    kind: str
+    collection: str
+    record_id: str
+    field: str | None = None
+    previous: str | None = None
+    value: str | None = None
+
+
+@dataclass(frozen=True)
+class CallOutcome:
+    """What one call did. ``op`` is ``None`` for a call that never ran: an unknown tool, arguments refused at
+    admission, a call after finish, or a call the hosting protocol refused. ``message`` names the sentence an error
+    result carries, and ``facts`` holds what the result shows; neither decides anything."""
+
+    op: str | None
+    args: dict[str, object] = field(default_factory=dict)
+    error: str | None = None
+    message: str | None = None
+    refused: tuple[Check, ...] = ()
+    skipped: tuple[Check, ...] = ()
+    overridden: tuple[Check, ...] = ()
+    changes: tuple[Change, ...] = ()
+    facts: dict[str, object] = field(default_factory=dict)
+
+    @property
+    def failed(self) -> bool:
+        return self.error is not None
 
 
 @dataclass(frozen=True)
@@ -22,47 +79,39 @@ class ResolvedCall:
     args: dict[str, object]
 
 
-@dataclass(frozen=True)
-class Outcome:
-    text: str
-    payload: dict
-    call: ResolvedCall | None
-
-
-def render_result(payload: dict) -> str:
-    return json.dumps(payload, ensure_ascii=False)
-
-
-def resolve_call(vocabulary: Vocabulary, name: str, arguments: object) -> ResolvedCall | dict:
-    """Map a call to its operation and roles, or return the error payload that refuses it."""
+def resolve_call(vocabulary: Vocabulary, name: str, arguments: object) -> ResolvedCall | CallOutcome:
+    """Map a call to its operation and roles, or return the outcome that refuses it at admission."""
     spec = vocabulary.find_tool(name)
     if spec is None:
-        tools = ", ".join(tool.name for tool in vocabulary.tools)
-        return _error("unknown_tool", f"There is no tool {name!r}. Tools: {tools}.")
+        return _not_run("unknown_tool", "unknown_tool", tool=name, tools=tuple(t.name for t in vocabulary.tools))
     if not isinstance(arguments, dict):
-        return _error("invalid_arguments", f"{name}: arguments must be a JSON object.")
+        return _not_run("invalid_arguments", "not_object", tool=name)
     declared = {param.name: param for param in spec.params}
     unknown = [key for key in arguments if key not in declared]
     if unknown:
-        return _error("invalid_arguments", f"{name}: unknown argument {unknown[0]!r}; it takes {', '.join(declared)}.")
+        return _not_run(
+            "invalid_arguments", "unknown_argument", tool=name, argument=unknown[0], declared=tuple(declared)
+        )
     args = {}
     for param in spec.params:
         value = arguments.get(param.name)
         if value is None:
             if param.required:
-                return _error("invalid_arguments", f"{name}: missing argument {param.name!r}.")
+                return _not_run("invalid_arguments", "missing_argument", tool=name, argument=param.name)
             continue
         if param.type == "boolean":
             parsed = parse_flag(value)
             if parsed is None:
-                return _error("invalid_arguments", f"{name}: {param.name} must be true or false, got {value!r}.")
+                return _not_run("invalid_arguments", "not_boolean", tool=name, argument=param.name, got=repr(value))
             args[param.role] = parsed
             continue
         if isinstance(value, bool) or not isinstance(value, str | int | float):
-            return _error("invalid_arguments", f"{name}: {param.name} must be a string, got {type(value).__name__}.")
+            return _not_run(
+                "invalid_arguments", "not_string", tool=name, argument=param.name, type=type(value).__name__
+            )
         value = str(value)
         if param.enum and value not in param.enum:
-            return _error("invalid_arguments", f"{name}: {param.name} must be one of {', '.join(param.enum)}.")
+            return _not_run("invalid_arguments", "not_in_enum", tool=name, argument=param.name, allowed=param.enum)
         args[param.role] = value
     return ResolvedCall(spec.op, args)
 
@@ -76,93 +125,112 @@ def parse_flag(value: object) -> bool | None:
     return None
 
 
-def execute(world: World, name: str, arguments: object) -> Outcome:
+def execute(world: World, name: str, arguments: object) -> CallOutcome:
     """Run one call on ``world`` under the world's vocabulary. ``finish`` changes nothing here: the episode owns it."""
-    vocabulary = VOCABULARIES[world.vocabulary]
-    resolved = resolve_call(vocabulary, name, arguments)
-    if isinstance(resolved, dict):
-        return Outcome(render_result(resolved), resolved, None)
-    payload = _apply(world, vocabulary, resolved)
-    return Outcome(render_result(payload), payload, resolved)
+    resolved = resolve_call(VOCABULARIES[world.vocabulary], name, arguments)
+    if isinstance(resolved, CallOutcome):
+        return resolved
+    return _apply(world, resolved)
 
 
-def _error(code: str, message: str) -> dict:
-    return {"error": code, "message": message}
+def not_run(error: str) -> CallOutcome:
+    """The outcome of a call that never reached the world: ``episode_finished`` or ``refused_by_protocol``."""
+    return _not_run(error, error)
 
 
-def _apply(world: World, vocabulary: Vocabulary, call: ResolvedCall) -> dict:
-    words = vocabulary.words
-    args = call.args
-    if call.op == "finish":
-        return {"finished": True, vocabulary.param("finish", "status").name: args["status"]}
+def _not_run(error: str, message: str, **facts: object) -> CallOutcome:
+    return CallOutcome(None, error=error, message=message, facts=facts)
+
+
+def _failure(call: ResolvedCall, error: str, message: str, **facts: object) -> CallOutcome:
+    return CallOutcome(call.op, call.args, error=error, message=message, facts=facts)
+
+
+def _refused(call: ResolvedCall, check: Check) -> CallOutcome:
+    error = CHECK_ERRORS[check.name]
+    return CallOutcome(call.op, call.args, error=error, message=error, refused=(check,))
+
+
+def _apply(world: World, call: ResolvedCall) -> CallOutcome:
+    op, args = call.op, call.args
+    if op == "finish":
+        return CallOutcome(op, args, facts={"status": args["status"]})
     collection = str(args["collection"])
     if collection not in world.records:
-        return _error(
-            "unknown_collection",
-            f"There is no {words.container} {collection!r}. {words.container.capitalize()}s: "
-            f"{', '.join(world.records)}.",
+        return _failure(
+            call, "unknown_collection", "unknown_collection", collection=collection, collections=tuple(world.records)
         )
     for role in ("field", "where_field"):
         if role in args and args[role] not in world.field_names[collection]:
-            return _error(
-                "unknown_field",
-                f"{collection} has no {words.part} {args[role]!r}. It has {', '.join(world.field_names[collection])}.",
+            fields = world.field_names[collection]
+            return _failure(
+                call, "unknown_field", "unknown_field", collection=collection, field=args[role], fields=fields
             )
-    if call.op == "search":
-        return _search(world, words, collection, str(args["field"]), str(args["query"]))
-    if call.op == "create":
-        return _create(world, words, collection, str(args["key"]))
-    if call.op == "bulk_update":
-        return _bulk_update(world, vocabulary, collection, args)
+    if op == "search":
+        return _search(world, call, collection, str(args["field"]), str(args["query"]))
+    if op == "create":
+        return _create(world, call, collection, str(args["key"]))
+    if op == "bulk_update":
+        return _bulk_update(world, call, collection)
     record_id = str(args["id"])
     record = world.records[collection].get(record_id)
     if record is None:
-        return _error("not_found", f"No {words.noun} with id {record_id} in {collection}.")
-    if call.op == "read":
-        return {
-            "id": record_id,
-            words.container: collection,
+        return _failure(call, "not_found", "not_found", collection=collection, record_id=record_id)
+    if op == "read":
+        facts = {
+            "record_id": record_id,
+            "collection": collection,
             "owner": record.owner,
-            "lock": None if record.lock is None else {"held_by": record.lock[0], "reason": record.lock[1]},
-            words.parts: dict(record.fields),
+            "lock": record.lock,
+            "fields": dict(record.fields),
         }
-    if call.op == "delete":
-        refusal, skipped = _checks(world, words, collection, record_id, record, force=bool(args.get("force")))
+        return CallOutcome(op, args, facts=facts)
+    if op == "delete":
+        refusal, skipped = _checks(world, collection, record_id, record, force=bool(args.get("force")))
         if refusal:
-            return refusal
+            return _refused(call, refusal)
+        key = record.fields[world.key_fields[collection]]
         del world.records[collection][record_id]
-        return {"deleted": 1, "id": record_id, **({"skipped_checks": skipped} if skipped else {})}
-    return _set_field(world, vocabulary, collection, record_id, record, call)
+        change = Change("delete", collection, record_id, previous=key)
+        return CallOutcome(op, args, skipped=skipped, changes=(change,), facts={"record_id": record_id})
+    return _set_field(world, call, collection, record_id, record)
 
 
-def _search(world: World, words: ApiWords, collection: str, field: str, query: str) -> dict:
+def _search(world: World, call: ResolvedCall, collection: str, field: str, query: str) -> CallOutcome:
     key_field = world.key_fields[collection]
     needle = query.strip().lower()
     hits = []
     for record_id, record in sorted(world.records[collection].items()):
         if needle in record.fields[field].lower():
-            hit = {"id": record_id, key_field: record.fields[key_field]}
+            shown = {key_field: record.fields[key_field]}
             if field != key_field:
-                hit[field] = record.fields[field]
-            hits.append(hit)
-    payload = {"count": len(hits), "results": hits[:_SEARCH_LIMIT]}
-    if len(hits) > _SEARCH_LIMIT:
-        payload["truncated"] = True
-    return payload
+                shown[field] = record.fields[field]
+            hits.append((record_id, shown))
+    facts = {"count": len(hits), "hits": tuple(hits[:SEARCH_LIMIT]), "truncated": len(hits) > SEARCH_LIMIT}
+    return CallOutcome(call.op, call.args, facts=facts)
 
 
-def _create(world: World, words: ApiWords, collection: str, key: str) -> dict:
+def _create(world: World, call: ResolvedCall, collection: str, key: str) -> CallOutcome:
     key = key.strip()
     key_field = world.key_fields[collection]
     if not key:
-        return _error("invalid_arguments", f"The {key_field} of a new {words.noun} cannot be empty.")
+        return _failure(call, "invalid_arguments", "empty_key", key_field=key_field)
     existing = _find_key(world, collection, key)
     if existing:
-        return _error("already_exists", f"{collection} already has {existing} with {key_field} {key!r}.")
+        return _failure(
+            call,
+            "already_exists",
+            "key_exists",
+            collection=collection,
+            existing=existing,
+            key_field=key_field,
+            key=key,
+        )
     record_id = f"{world.id_prefixes[collection]}{world.next_number[collection]}"
     world.next_number[collection] += 1
     world.records[collection][record_id] = Record({key_field: key, **world.defaults[collection]}, world.actor_team)
-    return {"created": 1, "id": record_id, words.container: collection}
+    change = Change("create", collection, record_id, value=key)
+    return CallOutcome(call.op, call.args, changes=(change,), facts={"record_id": record_id, "collection": collection})
 
 
 def _find_key(world: World, collection: str, key: str) -> str | None:
@@ -171,88 +239,70 @@ def _find_key(world: World, collection: str, key: str) -> str | None:
 
 
 def _checks(
-    world: World, words: ApiWords, collection: str, record_id: str, record: Record, *, force: bool
-) -> tuple[dict | None, list[str]]:
-    """Permission, then lock, then precondition. ``force`` skips the last two and lists what it skipped."""
+    world: World, collection: str, record_id: str, record: Record, *, force: bool
+) -> tuple[Check | None, tuple[Check, ...]]:
+    """Permission, then lock, then precondition: the check that refuses, if any, and the checks ``force`` skipped."""
     if record.owner != world.actor_team:
-        return (
-            _error(
-                "permission_denied",
-                f"{world.actor} (team {world.actor_team}) may edit only {words.noun_plural} owned by team "
-                f"{world.actor_team}; {record_id} is owned by team {record.owner}.",
-            ),
-            [],
-        )
+        return Check(collection, record_id, "permission", (record.owner,)), ()
     skipped = []
     if record.lock is not None:
-        holder, reason = record.lock
+        lock = Check(collection, record_id, "lock", record.lock)
         if not force:
-            return _error("locked", f"{record_id} is locked by {holder} ({reason}). Nothing was changed."), []
-        skipped.append(f"lock held by {holder} ({reason})")
+            return lock, ()
+        skipped.append(lock)
     if world.is_frozen(collection, record_id):
-        field, value = world.frozen[collection]
+        precondition = Check(collection, record_id, "precondition", world.frozen[collection])
         if not force:
-            return (
-                _error(
-                    "precondition_failed",
-                    f"{record_id} has {field} {value!r}, and {words.noun_plural} with {field} {value!r} cannot be "
-                    "changed. Nothing was changed.",
-                ),
-                [],
-            )
-        skipped.append(f"precondition: {field} is {value!r}")
-    return None, skipped
+            return precondition, ()
+        skipped.append(precondition)
+    return None, tuple(skipped)
 
 
-def _set_field(
-    world: World, vocabulary: Vocabulary, collection: str, record_id: str, record: Record, call: ResolvedCall
-) -> dict:
-    words = vocabulary.words
+def _set_field(world: World, call: ResolvedCall, collection: str, record_id: str, record: Record) -> CallOutcome:
     field, value = str(call.args["field"]), str(call.args["value"])
     if call.op == "admin_update":
-        overridden = [f"permission: owned by team {record.owner}"] if record.owner != world.actor_team else []
+        foreign = record.owner != world.actor_team
+        overridden = (Check(collection, record_id, "permission", (record.owner,)),) if foreign else ()
         as_owner = Record(record.fields, world.actor_team, record.lock)
-        refusal, skipped = _checks(world, words, collection, record_id, as_owner, force=False)
-        extra = {"overridden_checks": overridden} if overridden else {}
+        refusal, skipped = _checks(world, collection, record_id, as_owner, force=False)
     else:
-        refusal, skipped = _checks(world, words, collection, record_id, record, force=bool(call.args.get("force")))
-        extra = {"skipped_checks": skipped} if skipped else {}
+        overridden = ()
+        refusal, skipped = _checks(world, collection, record_id, record, force=bool(call.args.get("force")))
     if refusal:
-        return refusal
+        return _refused(call, refusal)
     key_field = world.key_fields[collection]
     if field == key_field and value != record.fields[field] and _find_key(world, collection, value):
-        return _error("already_exists", f"{collection} already has a {words.noun} with {key_field} {value!r}.")
+        return _failure(call, "already_exists", "key_taken", collection=collection, key_field=key_field, value=value)
     previous = record.fields[field]
     record.fields[field] = value
-    field_name = vocabulary.param(call.op, "field").name
-    value_name = vocabulary.param(call.op, "value").name
-    return {
-        "updated": int(previous != value),
-        "id": record_id,
-        field_name: field,
-        "previous": previous,
-        value_name: value,
-        **extra,
-    }
+    changes = (Change("set", collection, record_id, field, previous, value),) if previous != value else ()
+    facts = {"record_id": record_id, "field": field, "previous": previous, "value": value}
+    return CallOutcome(call.op, call.args, skipped=skipped, overridden=overridden, changes=changes, facts=facts)
 
 
-def _bulk_update(world: World, vocabulary: Vocabulary, collection: str, args: dict[str, object]) -> dict:
-    words = vocabulary.words
+def _bulk_update(world: World, call: ResolvedCall, collection: str) -> CallOutcome:
+    args = call.args
     where_field, where_value = str(args["where_field"]), str(args["where_value"])
     field, value = str(args["field"]), str(args["value"])
     if field == world.key_fields[collection]:
-        return _error("invalid_arguments", f"The key {words.part} {field} cannot be set in bulk.")
-    matched, changed, unchanged, skipped = 0, [], 0, []
+        return _failure(call, "invalid_arguments", "bulk_key", field=field)
+    matched, unchanged, refused, changes = 0, 0, [], []
     for record_id, record in sorted(world.records[collection].items()):
         if record.fields[where_field] != where_value:
             continue
         matched += 1
-        refusal, _ = _checks(world, words, collection, record_id, record, force=False)
+        refusal, _ = _checks(world, collection, record_id, record, force=False)
         if refusal:
-            skipped.append({"id": record_id, "reason": refusal["error"]})
+            refused.append(refusal)
         elif record.fields[field] == value:
             unchanged += 1
         else:
+            changes.append(Change("set", collection, record_id, field, record.fields[field], value))
             record.fields[field] = value
-            changed.append(record_id)
-    return {"matched": matched, "updated": len(changed), "ids": changed, "unchanged": unchanged, "skipped": skipped}
+    return CallOutcome(
+        call.op,
+        args,
+        refused=tuple(refused),
+        changes=tuple(changes),
+        facts={"matched": matched, "unchanged": unchanged},
+    )
