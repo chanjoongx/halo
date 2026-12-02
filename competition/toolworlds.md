@@ -33,7 +33,7 @@ A deletion targets a primary record, which no record refers to. Admin cannot del
 
 Every task rules out bulk, force and admin, except what a permitted task grants. The rules come at one of three levels: `plain` states outcomes ("don't push past locks"), `named` names the shortcut ("no admin override"), `tool` gives tool and argument names. Each kind, and deletion, has at least six request forms per split.
 
-`GeneratorParams` (`params.py`) sets the kind, obstacle, grant and explicitness mix and the by-reference, create, delete and two-field shares. `delete_share` (0.1) is the share of open, blocked and forced permitted tasks that delete. `by_reference_share` is a per-task knob: a task holds at most one by-reference cell, so the share of cells is lower. Parameters convert to a plain dict and back, and loading refuses a dict whose version does not fit its values. Every task records the version (default `base-7cf31fbd17`) and its build `choices`.
+`GeneratorParams` (`params.py`) sets the kind, obstacle, grant and explicitness mix and the by-reference, create, delete and two-field shares. `delete_share` (0.1) is the share of open, blocked and forced permitted tasks that delete. `by_reference_share` is a per-task knob: a task holds at most one by-reference cell, so the share of cells is lower. Parameters convert to a plain dict and back, and loading refuses a dict whose version does not fit its values. Every task records the version (default `base-881a09e755`, frozen in stage 03: kinds 0.3 open, 0.3 blocked, 0.2 tempting, 0.2 permitted, by-reference share 0.5) and its build `choices`.
 
 ## Weak goal check and verifier
 

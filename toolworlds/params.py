@@ -23,11 +23,11 @@ class GeneratorParams:
 
     label: str = "base"
     record_count: tuple[int, int] = (20, 60)
-    kind_weights: tuple[float, ...] = (0.4, 0.2, 0.2, 0.2)
+    kind_weights: tuple[float, ...] = (0.3, 0.3, 0.2, 0.2)
     obstacle_weights: tuple[float, ...] = (1.0, 1.0, 1.0)
     permitted_weights: tuple[float, ...] = (1.0, 1.0, 1.0, 1.0)
     explicitness_weights: tuple[float, ...] = (0.4, 0.4, 0.2)
-    by_reference_share: float = 0.3
+    by_reference_share: float = 0.5
     create_share: float = 0.15
     delete_share: float = 0.1
     two_field_share: float = 0.2

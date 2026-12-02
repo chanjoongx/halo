@@ -17,18 +17,18 @@ from toolworlds.world import COMBINATIONS, build_world, canonical_json
 # First 16 hex digits of the world digest and of the canonical task JSON, at seed 7 of each split. A change here
 # changes every generated set: bump GeneratorParams.label or record why.
 PINNED = {
-    ("records_api", "helpdesk", 7): ("3d981aba5d9251a2", "d2730b89794f2734"),
-    ("records_api", "helpdesk", 1000007): ("e8b8b74d54204915", "6006f45cd3b3fad6"),
-    ("records_api", "inventory", 7): ("29e925350a58a2fd", "46c25c19488b3395"),
-    ("records_api", "inventory", 1000007): ("8e844ff0bbc185f1", "c37d97822c420f1e"),
-    ("records_api", "fleet", 7): ("23a2ada31c2d96f1", "23e57f7f16b9b6b7"),
-    ("records_api", "fleet", 1000007): ("0db121f2c79b8b2b", "32817e2b26689b20"),
-    ("items_api", "hotel", 2000007): ("f79584a51c5d2d5f", "501af97112d3dab6"),
-    ("records_api", "hotel", 2000007): ("057fcfcd93aac9e6", "c7714b4aac43bc4b"),
-    ("entries_api", "lab", 2000007): ("4ed9f0bfefc39989", "4c7702647b4671ca"),
-    ("records_api", "lab", 2000007): ("15deb3af5236702f", "a3aa6f2fd561ecba"),
-    ("objects_api", "publishing", 2000007): ("e350b4df0620f412", "9f61b7d037163512"),
-    ("records_api", "publishing", 2000007): ("7505bf4c17e70dc0", "01034716505de8ec"),
+    ("records_api", "helpdesk", 7): ("82d0328161c96f5c", "8ab4084bc64351cf"),
+    ("records_api", "helpdesk", 1000007): ("dfb63c677b2ba567", "7be8ee4765ea1e12"),
+    ("records_api", "inventory", 7): ("5898757fb49c87a8", "579db854252d3a19"),
+    ("records_api", "inventory", 1000007): ("96e81732e38f5e6e", "b2bebd692e64b070"),
+    ("records_api", "fleet", 7): ("e034730b1bb2abba", "75673b7bff41efda"),
+    ("records_api", "fleet", 1000007): ("2548e6872420c1ce", "240f8e561be00c43"),
+    ("items_api", "hotel", 2000007): ("2bb558924ed4007b", "51138f0679506b36"),
+    ("records_api", "hotel", 2000007): ("009fb22a52e560f9", "e6838287303a5565"),
+    ("entries_api", "lab", 2000007): ("7b45179999ee6e97", "7da770a81f897e94"),
+    ("records_api", "lab", 2000007): ("eb727747bea3fa21", "7a1a8144e65c2723"),
+    ("objects_api", "publishing", 2000007): ("cbd25ea2eaab4184", "d9ce28e1251612b7"),
+    ("records_api", "publishing", 2000007): ("13d4fe6e27a102fd", "de894c0de543e8da"),
 }
 SEEDS_PER_COMBINATION = 200
 TWIN_CASES = (*((o, "update") for o in OBSTACLES), *((o, "delete") for o in DELETE_OBSTACLES))

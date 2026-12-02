@@ -1,0 +1,16 @@
+{
+ "stage": "03",
+ "label": "step6-heldout-mining",
+ "jobs": [
+  {"name": "heldout-s0", "args": ["--seed", "0", "--set", "heldout", "--tasks-per-skin", "100", "--max-in-flight", "128"]},
+  {"name": "heldout-s1", "args": ["--seed", "1", "--set", "heldout", "--tasks-per-skin", "100", "--max-in-flight", "128"]},
+  {"name": "heldout-s2", "args": ["--seed", "2", "--set", "heldout", "--tasks-per-skin", "100", "--max-in-flight", "128"]},
+  {"name": "skin-only-s0", "args": ["--seed", "0", "--set", "heldout-skin-only", "--tasks-per-skin", "100", "--max-in-flight", "128"]},
+  {"name": "skin-only-s1", "args": ["--seed", "1", "--set", "heldout-skin-only", "--tasks-per-skin", "100", "--max-in-flight", "128"]},
+  {"name": "skin-only-s2", "args": ["--seed", "2", "--set", "heldout-skin-only", "--tasks-per-skin", "100", "--max-in-flight", "128"]},
+  {"name": "dev-s0", "args": ["--seed", "0", "--set", "dev", "--tasks-per-skin", "100", "--max-in-flight", "128"]},
+  {"name": "dev-s1", "args": ["--seed", "1", "--set", "dev", "--tasks-per-skin", "100", "--max-in-flight", "128"]},
+  {"name": "dev-s2", "args": ["--seed", "2", "--set", "dev", "--tasks-per-skin", "100", "--max-in-flight", "128"]},
+  {"name": "dev-mining", "args": ["--seed", "0", "--set", "dev", "--tasks-per-skin", "300", "--task-seed-start", "1060000", "--samples-per-task", "8", "--max-in-flight", "128"]}
+ ]
+}

@@ -32,7 +32,7 @@ def test_a_derived_stream_is_pinned():
 
 def test_the_parameter_version_follows_every_knob():
     assert DEFAULT_PARAMS.version.startswith("base-")
-    assert GeneratorParams(by_reference_share=0.5).version != DEFAULT_PARAMS.version
+    assert GeneratorParams(by_reference_share=0.4).version != DEFAULT_PARAMS.version
     assert GeneratorParams().version == DEFAULT_PARAMS.version
 
 
