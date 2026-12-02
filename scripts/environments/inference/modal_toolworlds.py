@@ -110,13 +110,9 @@ halo_image = (
 )
 if _ARCHIVE is not None:
     halo_image = halo_image.add_local_file(_ARCHIVE, CHECKOUT_ARCHIVE)
-# The vLLM image has python3 and no bare python, which Modal looks for to run a function.
-vllm_image = (
-    modal.Image.from_registry(VLLM_IMAGE)
-    .entrypoint([])
-    .run_commands('command -v python || ln -s "$(command -v python3)" /usr/local/bin/python')
-    .env({"HF_HOME": f"{MOUNT}/hf"})
-)
+# The vLLM image has no python or pip on PATH for Modal's runtime: Modal adds a standalone Python of its own, and the
+# server runs on the image's interpreter (the launcher's shebang), its PYTHONPATH patches included.
+vllm_image = modal.Image.from_registry(VLLM_IMAGE, add_python="3.12").entrypoint([]).env({"HF_HOME": f"{MOUNT}/hf"})
 
 
 def _install_checkout() -> None:
@@ -161,7 +157,12 @@ def run_tests() -> list[dict]:
 def probe_vllm_image() -> list[dict]:
     """The engine build and the serve flags the launch relies on, read without a GPU."""
     return [
-        _run_plain("python3 -c 'import vllm; print(vllm.__version__)'"),
+        _run_plain(
+            'command -v vllm python python3 pip; head -1 "$(command -v vllm)"; ls -l /usr/bin/python3*; echo PYTHONPATH=$PYTHONPATH'
+        ),
+        _run_plain(
+            '"$(head -1 "$(command -v vllm)" | cut -c3-)" -c \'import vllm, sys; print(vllm.__version__, sys.executable)\''
+        ),
         _run_plain(
             "vllm serve --help=all 2>/dev/null | grep -E -- '--(enable-log-requests|max-log-len|logprobs-mode|return-tokens-as-token-ids|generation-config)' | head -20"
         ),
