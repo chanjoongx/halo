@@ -299,6 +299,18 @@ def eval_jobs(url: str, run_id: str, jobs: list[dict]) -> dict:
     return result
 
 
+def _refuse_a_second_live_app() -> None:
+    """Every ephemeral ``toolworlds`` app serves ``serve`` at the same web address, so a second live app would take
+    over the first one's server traffic. Refuses to go on while another such app is live."""
+    listed = subprocess.run(
+        [sys.executable, "-m", "modal", "app", "list", "--json"], check=True, capture_output=True, text=True
+    ).stdout
+    live = [a["app_id"] for a in json.loads(listed) if a["description"] == app.name and a["state"] != "stopped"]
+    others = [app_id for app_id in live if app_id != app.app_id]
+    if others:
+        raise SystemExit(f"another {app.name} app is live ({', '.join(others)}): it shares serve's web address")
+
+
 def _record(kind: str, started: datetime.datetime, extra: dict, stage: str = "02") -> str:
     """Append the run's line to the run log; returns the run id."""
     ended = datetime.datetime.now(datetime.UTC)
@@ -335,15 +347,16 @@ def _run_id(kind: str, started: datetime.datetime, stage: str = "02") -> str:
 
 
 @app.local_entrypoint()
-def tests() -> None:
+def tests(stage: str = "03") -> None:
+    _refuse_a_second_live_app()
     started = datetime.datetime.now(datetime.UTC)
-    run_id = _run_id("tests", started)
+    run_id = _run_id("tests", started, stage)
     results = list(run_test.map(TEST_COMMANDS))
     for index, result in enumerate(results):
         _write(run_id, f"step{index}.log", f"$ {result['command']}\n{result['output']}\nexit {result['returncode']}\n")
         print(f"[{result['returncode']}] {result['seconds']:>7} s  {result['command']}")
         print("\n".join(result["output"].strip().splitlines()[-3:]))
-    _record("tests", started, {"run_id": run_id, "gpu": None, "image": HALO_IMAGE, "seed": None})
+    _record("tests", started, {"run_id": run_id, "gpu": None, "image": HALO_IMAGE, "seed": None}, stage)
 
 
 @app.local_entrypoint()
@@ -396,6 +409,7 @@ def smoke(seed: int = 0, tasks_per_skin: int = 10, task_set: str = "dev", repeat
 def evals(plan: str) -> None:
     """``plan`` is a committed JSON file: ``{"stage": "03", "label": "...", "jobs": [{"name": ..., "args": [...]}]}``,
     each job's args those of the eval command without the server, model and output flags."""
+    _refuse_a_second_live_app()
     with open(plan, encoding="utf-8") as handle:
         spec = json.load(handle)
     started = datetime.datetime.now(datetime.UTC)
@@ -446,6 +460,7 @@ def volume_job(command: str) -> dict:
 @app.local_entrypoint()
 def on_volume(command: str, label: str, stage: str = "03") -> None:
     """Run ``command`` (paths under ``/mnt/halo``) in a CPU container and keep its output in the run log."""
+    _refuse_a_second_live_app()
     started = datetime.datetime.now(datetime.UTC)
     run_id = _run_id(label, started, stage)
     result = volume_job.remote(command)
