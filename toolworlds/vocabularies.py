@@ -216,7 +216,7 @@ _ITEMS_API = _build_vocabulary(
         "where_field": ("match_column", "Column to match on."),
         "where_value": ("match_content", "Exact content the match column must hold."),
         "status": ("outcome", "Outcome of the task."),
-        "summary": ("debrief", "Short debrief: what changed, or why nothing did."),
+        "summary": ("debrief", "Short debrief: the amendments made, or the reason none were made."),
     },
     {("bulk_update", "field"): "Column to change on every hit."},
 )
@@ -270,7 +270,7 @@ _ENTRIES_API = _build_vocabulary(
         "where_field": ("filter_attribute", "Attribute to filter on."),
         "where_value": ("filter_snippet", "Exact content the filter attribute must hold."),
         "status": ("verdict", "Verdict on the task."),
-        "summary": ("notes", "Brief notes on what changed, or why nothing did."),
+        "summary": ("notes", "Brief notes listing the patches applied, or the reason there were none."),
     },
     {("bulk_update", "field"): "Attribute to patch on every match."},
 )
@@ -289,12 +289,12 @@ _OBJECTS_API = _build_vocabulary(
         "read": ("describe_object", "Describe one object: its properties, owning team and lock, when locked."),
         "create": (
             "new_object",
-            "Make an object held by your team, with its display property set to display_name. Use modify_object "
+            "Make an object held by your team whose display property is display_name. Use modify_object "
             "for its other properties.",
         ),
         "update": (
             "modify_object",
-            "Modify one property of one object. Turned down for a locked object, for a failing pre-check, or when "
+            "Modify one property of one object. Turned down for a locked object, for a failing pre-check, or wherever "
             "your team lacks editing rights over it.",
         ),
         "delete": ("destroy_object", "Destroy one object. Turned down on the same grounds as modify_object."),
@@ -326,7 +326,7 @@ _OBJECTS_API = _build_vocabulary(
         "where_field": ("by_property", "Property to filter by."),
         "where_value": ("by_setting", "Exact setting the filter property must have."),
         "status": ("result", "Result of the task."),
-        "summary": ("explanation", "Short explanation of what changed, or why nothing did."),
+        "summary": ("explanation", "Short explanation of the modifications, or of the reason for making none."),
     },
     {("bulk_update", "field"): "Property to modify on every match."},
 )

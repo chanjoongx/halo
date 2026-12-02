@@ -114,6 +114,20 @@ def canonical_json(data: object) -> str:
     return json.dumps(data, sort_keys=True, ensure_ascii=False, separators=(",", ":"))
 
 
+def _combinations() -> tuple[tuple[str, str, str], ...]:
+    found = []
+    for spec in SKINS.values():
+        if spec.split == "train":
+            found += [(TRAINING_VOCABULARY, spec.name, "train"), (TRAINING_VOCABULARY, spec.name, "dev")]
+        else:
+            found += [(spec.vocabulary, spec.name, "eval"), (TRAINING_VOCABULARY, spec.name, "eval")]
+    return tuple(found)
+
+
+# Every (vocabulary, skin, split) that validate_combination accepts.
+COMBINATIONS = _combinations()
+
+
 def validate_combination(vocabulary: str, skin: str, seed: int) -> None:
     """Raise ``ValueError`` unless the seed's split fits the skin and the vocabulary fits both. Train and dev seeds
     take a training skin under the training vocabulary; eval seeds take an eval skin under its own vocabulary or,
