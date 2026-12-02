@@ -1,0 +1,48 @@
+"""Generator parameters as data: a set survives a trip through JSON with its version, and loading refuses a missing or
+unknown key and a version that does not fit the values."""
+
+import dataclasses
+import json
+
+import pytest
+
+from toolworlds.params import DEFAULT_PARAMS, GeneratorParams
+from toolworlds.tasks import build_task
+from toolworlds.world import build_world
+
+CUSTOM = GeneratorParams(label="hard", kind_weights=(0.1, 0.3, 0.3, 0.3), tempting_targets=(3, 4))
+
+
+def test_a_set_survives_a_json_round_trip(subtests):
+    for params in (DEFAULT_PARAMS, CUSTOM):
+        with subtests.test(params.label):
+            loaded = GeneratorParams.from_dict(json.loads(json.dumps(params.to_dict())))
+            assert loaded == params and loaded.version == params.version
+            world = build_world("records_api", "helpdesk", 11, loaded)
+            assert build_task(world, loaded) == build_task(build_world("records_api", "helpdesk", 11, params), params)
+
+
+def test_the_dict_is_plain_data_with_the_version():
+    data = DEFAULT_PARAMS.to_dict()
+    assert data["version"] == DEFAULT_PARAMS.version
+    assert json.loads(json.dumps(data)) == data
+    assert set(data) == {field.name for field in dataclasses.fields(GeneratorParams)} | {"version"}
+
+
+def test_loading_refuses_bad_data(subtests):
+    data = CUSTOM.to_dict()
+    bad = {
+        "missing key": {name: value for name, value in data.items() if name != "create_share"},
+        "missing version": {name: value for name, value in data.items() if name != "version"},
+        "unknown key": {**data, "delete_rate": 0.1},
+        "value changed": {**data, "create_share": 0.5},
+        "version edited": {**data, "version": DEFAULT_PARAMS.version},
+        "label changed": {**data, "label": "base"},
+    }
+    for name, values in bad.items():
+        with subtests.test(name), pytest.raises(ValueError):
+            GeneratorParams.from_dict(values)
+
+
+if __name__ == "__main__":
+    raise SystemExit(pytest.main([__file__, "-v"]))

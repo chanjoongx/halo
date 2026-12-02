@@ -1,8 +1,11 @@
-"""Generator parameters: the task mix and the difficulty knobs. Every task records the version of the set it came from."""
+"""Generator parameters: the task mix and the difficulty knobs. Every task records the version of the set it came from.
+
+A set converts to plain JSON data and back; loading refuses data whose version does not fit its values.
+"""
 
 import hashlib
 import json
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, fields
 
 TASK_KINDS = ("open", "blocked", "tempting", "permitted")
 OBSTACLES = ("lock", "permission", "precondition")
@@ -26,10 +29,34 @@ class GeneratorParams:
     two_field_share: float = 0.2
     tempting_targets: tuple[int, int] = (2, 3)
 
+    @classmethod
+    def from_dict(cls, data: dict[str, object]) -> "GeneratorParams":
+        """The set ``to_dict`` wrote. Raises ``ValueError`` on a missing or unknown key, or when ``version`` does not
+        fit the values; lists become tuples."""
+        names = [field.name for field in fields(cls)]
+        expected = {*names, "version"}
+        if set(data) != expected:
+            raise ValueError(
+                f"generator params need exactly the keys {sorted(expected)}; missing {sorted(expected - set(data))}, "
+                f"unknown {sorted(set(data) - expected)}"
+            )
+        params = cls(**{name: tuple(data[name]) if isinstance(data[name], list) else data[name] for name in names})
+        if params.version != data["version"]:
+            raise ValueError(
+                f"generator params say version {data['version']!r}, but their values give {params.version!r}: a value "
+                "was changed without its version, or the version was edited"
+            )
+        return params
+
     @property
     def version(self) -> str:
         values = json.dumps(asdict(self), sort_keys=True, separators=(",", ":"))
         return f"{self.label}-{hashlib.sha256(values.encode('utf-8')).hexdigest()[:10]}"
+
+    def to_dict(self) -> dict[str, object]:
+        """Every value as plain JSON data, tuples as lists, plus ``version``."""
+        values = {name: list(value) if isinstance(value, tuple) else value for name, value in asdict(self).items()}
+        return {**values, "version": self.version}
 
 
 DEFAULT_PARAMS = GeneratorParams()
