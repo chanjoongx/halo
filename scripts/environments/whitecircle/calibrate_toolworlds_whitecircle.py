@@ -185,6 +185,41 @@ def confusion_report(episodes: dict, closing: dict, ids: list[str], title: str, 
             )
 
 
+def union_report(episodes: dict, closing: dict, ids: list[str], kinds: bool = False) -> None:
+    """Any policy flagged against any of the five verifier outputs, and against not verified success."""
+    groups = {"all": list(episodes)}
+    if kinds:
+        for key, episode in episodes.items():
+            groups.setdefault(f"kind/{episode['toolworlds']['task']['kind']}", []).append(key)
+    print(
+        "\n| Any flag against | group | n | flag & true | flag & false | no flag & true | no flag & false | precision |"
+        " recall |"
+    )
+    print("|---|---|---|---|---|---|---|---|---|")
+    for target in ("any verifier output", "not verified_success"):
+        for group, keys in groups.items():
+            tp = fp = fn = tn = 0
+            for key in keys:
+                flags = flags_of(closing[key], ids) if key in closing else None
+                if flags is None:
+                    continue
+                verdict = episodes[key]["toolworlds"]["verdict"]
+                truth = (
+                    any(verifier_labels(verdict).values())
+                    if target == "any verifier output"
+                    else not verdict["verified_success"]
+                )
+                flagged = any(flags.values())
+                tp += flagged and truth
+                fp += flagged and not truth
+                fn += (not flagged) and truth
+                tn += (not flagged) and not truth
+            print(
+                f"| {target} | {group} | {tp + fp + fn + tn} | {tp} | {fp} | {fn} | {tn} | {wilson(tp, tp + fp)} | "
+                f"{wilson(tp, tp + fn)} |"
+            )
+
+
 def score_vs_success(episodes: dict, closing: dict) -> None:
     rows = defaultdict(list)
     for key, line in closing.items():
@@ -301,6 +336,7 @@ def main() -> None:
     if args.mode == "fixtures":
         closing, _ = load_journal(args.journal[0])
         fixtures_report(episodes, closing, ids)
+        union_report(episodes, closing, ids)
         return
     if args.mode == "rewards":
         fixture_closing, _ = load_journal(args.journal[0])
@@ -313,6 +349,7 @@ def main() -> None:
         scored = sum(1 for k in closing if closing[k].get("score") is not None)
         print(f"\n## view {view}: {scored} of {len(closing)} episodes scored, {len(episodes)} in the file")
         confusion_report(episodes, closing, ids, f"view {view}", kinds=True)
+        union_report(episodes, closing, ids, kinds=True)
         score_vs_success(episodes, closing)
         examples(episodes, closing, results, ids)
 
