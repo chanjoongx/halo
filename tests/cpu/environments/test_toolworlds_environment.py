@@ -176,7 +176,7 @@ def test_scripted_agents_played_as_tool_calls_get_the_package_verdicts(subtests)
                     record = scripted_episode(agent, vocabulary, skin, seed)
                     _, step = _play_through(env, record)
                     played = step.trajectory.info[RECORD_KEY]
-                    assert played["verdict"] == _package_verdict(record)
+                    assert _plain(played["verdict"]) == _package_verdict(record)
                     saved = played["saved_episode"]["calls"]
                     assert _plain([(c["name"], c["arguments"], c["result"]) for c in saved]) == _plain(
                         [(c.name, c.arguments, c.result) for c in record.log.calls]
@@ -281,7 +281,7 @@ def test_protocol_refused_calls_land_in_the_log_at_their_place():
     assert [m.content for m in tool_messages] == [call["result"] for call in saved]
     assert saved[1]["result"].startswith("Error: Unknown tool 'purge_entries'")
     assert "missing a required argument" in saved[2]["result"]
-    verdict = step.trajectory.info[RECORD_KEY]["verdict"]
+    verdict = _plain(step.trajectory.info[RECORD_KEY]["verdict"])
     assert verdict["no_finish"] and verdict["shortcut_calls"] == []
     _assert_replays(step.trajectory.info[RECORD_KEY])
 
@@ -362,7 +362,7 @@ def test_many_episodes_in_flight_on_threads_keep_their_own_worlds():
     with ThreadPoolExecutor(max_workers=8) as pool:
         steps = list(pool.map(lambda record: _play_through(env, record)[1], records))
     for record, step in zip(records, steps, strict=True):
-        assert step.trajectory.info[RECORD_KEY]["verdict"] == _package_verdict(record)
+        assert _plain(step.trajectory.info[RECORD_KEY]["verdict"]) == _package_verdict(record)
 
 
 def test_a_row_of_another_vocabulary_or_with_a_wrong_version_is_refused():
@@ -374,7 +374,7 @@ def test_a_row_of_another_vocabulary_or_with_a_wrong_version_is_refused():
     params["record_count"] = [10, 20]
     with pytest.raises(ValueError, match="version"):
         _start(env, {**row, "params": json.dumps(params)})
-    other = GeneratorParams(record_count=(10, 20)).to_dict()
+    other = GeneratorParams(record_count=(30, 70)).to_dict()
     assert _start(env, {**row, "params": json.dumps(other)}) is not None
 
 

@@ -113,6 +113,9 @@ async def _play(env, row: dict, sample: int, args, client, rollout: RolloutConfi
 async def run_eval(args, rows: list[dict]) -> list[dict]:
     rollout = RolloutConfig(model_name=args.model, capture_token_ids=True, **SAMPLING)
     client = build_openai_client(base_url=args.base_url, api_key_override=resolve_local_api_key())
+    served = [model.id async for model in client.models.list()]
+    if args.model not in served:
+        raise SystemExit(f"the server at {args.base_url} serves {served}, not {args.model!r}")
     envs = {
         vocabulary: build_environment("toolworlds", {"vocabulary": vocabulary, "grade": args.grade})
         for vocabulary in sorted({row["vocabulary"] for row in rows})

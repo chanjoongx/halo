@@ -223,10 +223,10 @@ def serve() -> None:
     subprocess.Popen(command, env={**_vllm_env(), "HF_HUB_OFFLINE": "1"})
 
 
-def _get(url: str, key: str | None, timeout: float = 30) -> int:
-    request = urllib.request.Request(url, headers={"Authorization": f"Bearer {key}"} if key else {})
+def _get(url: str, timeout: float = 30) -> int:
+    """The HTTP status of a GET without a key; 0 when the server cannot be reached."""
     try:
-        with urllib.request.urlopen(request, timeout=timeout) as reply:
+        with urllib.request.urlopen(url, timeout=timeout) as reply:
             return reply.status
     except urllib.error.HTTPError as exc:
         return exc.code
@@ -239,15 +239,13 @@ def eval_client(url: str, run_id: str, eval_args: list[str], repeats: int) -> di
     """Wait for the server, check that it refuses a request without the key, then run the eval ``repeats`` times."""
     _install_checkout()
     started = time.monotonic()
-    while _get(f"{url}/health", None, timeout=120) != 200:
+    while _get(f"{url}/health", timeout=120) != 200:
         if time.monotonic() - started > 1500:
             return {"error": "the server did not become healthy within 1500 s"}
         time.sleep(5)
     ready = round(time.monotonic() - started, 1)
-    auth = {
-        "without_key": _get(f"{url}/v1/models", None),
-        "with_key": _get(f"{url}/v1/models", os.environ["VLLM_API_KEY"]),
-    }
+    # The eval command lists the served models with the key before it plays, so a refused key stops it there.
+    auth = {"without_key": _get(f"{url}/v1/models")}
     runs = []
     for index in range(repeats):
         out = f"{MOUNT}/runs/{run_id}/r{index + 1}"
