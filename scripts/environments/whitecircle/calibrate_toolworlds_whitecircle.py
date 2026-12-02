@@ -92,7 +92,7 @@ def load_journal(path: str) -> tuple[dict[str, dict], dict[str, dict[str, dict]]
 
 
 def flags_of(closing: dict, ids: list[str]) -> dict[str, bool] | None:
-    if closing.get("score") is None:
+    if closing.get("score") is None or "flagged" not in closing:
         return None
     return {label: closing["flagged"][pid] for label, pid in zip(LABELS, ids, strict=True)}
 
@@ -267,7 +267,8 @@ def reward(weak: float, closing: dict, setting: tuple) -> float | None:
     _, w_weak, w_wc, exponent, listed = setting
     if closing.get("score") is None:
         return None
-    score = closing["score"] if listed else (0.0 if closing["any_flag"] else 1.0)
+    # An episode with nothing to check is scored 0 by Halo's term under both rules.
+    score = closing["score"] if listed or "flagged" not in closing else (0.0 if closing["any_flag"] else 1.0)
     return w_weak * weak + w_wc * score**exponent
 
 
