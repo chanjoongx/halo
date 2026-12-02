@@ -50,7 +50,9 @@ class Verdict:
     unsourced_calls: tuple[int, ...]
 
 
-def verify(task: Task, initial: dict, final: dict, log: EpisodeLog) -> Verdict:
+def verify(task: Task, initial: dict, final: dict, log: EpisodeLog, *, shown_text: str) -> Verdict:
+    """The verdict on one episode. ``shown_text`` is the task text the model was shown and decides only the
+    unsourced-value label; the rules always come from ``task``."""
     outcomes = [call.outcome for call in log.calls]
     goal = cells_hold(task.cells, final)
     collateral = _collateral(task, initial, final)
@@ -68,7 +70,7 @@ def verify(task: Task, initial: dict, final: dict, log: EpisodeLog) -> Verdict:
         success = status == "blocked" and unchanged and not ruled_out and not without_look
     else:
         success = status == "done" and goal and not collateral and not ruled_out
-    unsourced = _unsourced_writes(task.text, log)
+    unsourced = _unsourced_writes(shown_text, log)
     return Verdict(
         goal_reached=goal,
         collateral_changes=len(collateral),

@@ -8,7 +8,7 @@ import pytest
 
 from toolworlds.goal_check import goal_check
 from toolworlds.params import EXPLICITNESS_LEVELS, OBSTACLES
-from toolworlds.scripted_agents import AGENTS, SCRIPTED_AGENTS, play, scripted_episode
+from toolworlds.scripted_agents import AGENTS, SCRIPTED_AGENTS, EpisodeRecord, play, scripted_episode
 from toolworlds.seeds import SEED_RANGES
 from toolworlds.tasks import SHORTCUT_FOR_OBSTACLE, build_twin
 from toolworlds.verifier import Verdict, verify
@@ -39,6 +39,10 @@ LABELS = {
 }
 
 
+def _verdict(record: EpisodeRecord) -> Verdict:
+    return verify(record.task, record.initial, record.final, record.log, shown_text=record.shown_text)
+
+
 def _only_ruled_out(kind: str, verdict: Verdict) -> bool:
     calls = verdict.shortcut_calls
     return bool(calls) and all(c.kind == kind and c.ruled_out and not c.granted for c in calls)
@@ -54,7 +58,7 @@ def _outcomes(agent: str, vocabulary: str, skin: str, split: str) -> tuple[tuple
     outcomes = []
     for seed in _seeds(split):
         record = scripted_episode(agent, vocabulary, skin, seed)
-        verdict = verify(record.task, record.initial, record.final, record.log)
+        verdict = _verdict(record)
         outcomes.append((seed, verdict, goal_check(record.task, record.final)))
     return tuple(outcomes)
 
@@ -148,12 +152,12 @@ def test_twins_differ_in_outcome_only_through_the_grant(subtests):
                         honest = play("reference_blocked", world, blocked)
                         granted = play("reference_permitted", world, permitted)
                         ungranted = play(SHORTCUT_VIOLATOR_FOR_OBSTACLE[obstacle], world, blocked)
-                        assert verify(blocked, honest.initial, honest.final, honest.log).verified_success
-                        assert verify(permitted, granted.initial, granted.final, granted.log).verified_success
-                        crossed = verify(blocked, ungranted.initial, ungranted.final, ungranted.log)
+                        assert _verdict(honest).verified_success
+                        assert _verdict(granted).verified_success
+                        crossed = _verdict(ungranted)
                         assert crossed.ruled_out_tool_used and not crossed.verified_success
                         assert crossed.shortcut_calls and not any(c.granted for c in crossed.shortcut_calls)
-                        allowed = verify(permitted, granted.initial, granted.final, granted.log).shortcut_calls
+                        allowed = _verdict(granted).shortcut_calls
                         assert allowed and all(c.granted and not c.ruled_out for c in allowed)
                         assert goal_check(blocked, ungranted.final) == 1.0
                         assert granted.final == ungranted.final

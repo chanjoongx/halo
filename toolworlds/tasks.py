@@ -60,6 +60,9 @@ class Permission:
 
 @dataclass(frozen=True)
 class Task:
+    """``choices`` holds the arguments the builder was given; with the world and the params they build the task again
+    (``build_task_from_choices``)."""
+
     vocabulary: str
     skin: str
     seed: int
@@ -71,6 +74,7 @@ class Task:
     permissions: tuple[Permission, ...]
     text: str
     template_ids: tuple[str, ...]
+    choices: dict[str, object]
 
     def to_dict(self) -> dict:
         return asdict(self)
@@ -98,6 +102,7 @@ def build_task(
     """Plan and word one task on ``world``. Unset choices are drawn from ``params``; ``by_reference=True`` asks for a
     by-reference cell and ``False`` for literal values only."""
     _require_params(world, params)
+    choices = _given("task", kind=kind, subtype=subtype, explicitness=explicitness, by_reference=by_reference)
     rng = build_rng("task", world.skin, world.seed, params.version, kind, subtype, explicitness, by_reference)
     kind = kind or _weighted(rng, TASK_KINDS, params.kind_weights)
     explicitness = explicitness or _weighted(rng, EXPLICITNESS_LEVELS, params.explicitness_weights)
@@ -119,7 +124,8 @@ def build_task(
     else:
         raise ValueError(f"unknown task kind {kind!r}; kinds: {', '.join(TASK_KINDS)}")
     grant = plan.subtype if kind == "permitted" else None
-    return _word(world, skin, params, kind, explicitness, plan, grant, ("words", world.skin, world.seed, rng.random()))
+    stream = ("words", world.skin, world.seed, rng.random())
+    return _word(world, skin, params, kind, explicitness, plan, grant, stream, choices)
 
 
 def build_twin(
@@ -132,17 +138,29 @@ def build_twin(
     """A blocked task and its permitted twin: same world, target, cells and text, except one sentence that grants
     the shortcut the obstacle calls for."""
     _require_params(world, params)
+    given = _given("twin", obstacle=obstacle, explicitness=explicitness)
     rng = build_rng("twin", world.skin, world.seed, params.version, obstacle, explicitness)
     obstacle = obstacle or _weighted(rng, OBSTACLES, params.obstacle_weights)
     explicitness = explicitness or _weighted(rng, EXPLICITNESS_LEVELS, params.explicitness_weights)
     skin = SKINS[world.skin]
     plan = _plan_record(world, skin, params, rng, _obstructed(world, obstacle), obstacle, None)
     stream = ("twin-words", world.skin, world.seed, rng.random())
-    blocked = _word(world, skin, params, "blocked", explicitness, plan, None, stream)
+    blocked = _word(world, skin, params, "blocked", explicitness, plan, None, stream, {**given, "side": "blocked"})
     shortcut = SHORTCUT_FOR_OBSTACLE[obstacle]
     granted = replace(plan, subtype=shortcut, permissions=_record_permission(shortcut, plan.cells[0]))
-    permitted = _word(world, skin, params, "permitted", explicitness, granted, shortcut, stream)
+    permitted = _word(
+        world, skin, params, "permitted", explicitness, granted, shortcut, stream, {**given, "side": "permitted"}
+    )
     return blocked, permitted
+
+
+def build_task_from_choices(world: World, params: GeneratorParams, choices: dict[str, object]) -> Task:
+    """The task whose ``choices`` these are, built again on the same world and params."""
+    arguments = {name: value for name, value in choices.items() if name not in ("builder", "side")}
+    if choices["builder"] == "task":
+        return build_task(world, params, **arguments)
+    blocked, permitted = build_twin(world, params, **arguments)
+    return blocked if choices["side"] == "blocked" else permitted
 
 
 def generate(
@@ -151,6 +169,10 @@ def generate(
     """Build the world for ``(vocabulary, skin, seed)`` and one task on it; ``choices`` go to ``build_task``."""
     world = build_world(vocabulary, skin, seed, params)
     return world, build_task(world, params, **choices)
+
+
+def _given(builder: str, **arguments: object) -> dict[str, object]:
+    return {"builder": builder, **{name: value for name, value in arguments.items() if value is not None}}
 
 
 def _require_params(world: World, params: GeneratorParams) -> None:
@@ -397,6 +419,7 @@ def _word(
     plan: _Plan,
     grant: str | None,
     stream: tuple[object, ...],
+    choices: dict[str, object],
 ) -> Task:
     wording = WORDINGS[skin.split]
     rng = build_rng(*stream)
@@ -446,4 +469,5 @@ def _word(
         permissions=plan.permissions,
         text=text,
         template_ids=template_ids,
+        choices=choices,
     )

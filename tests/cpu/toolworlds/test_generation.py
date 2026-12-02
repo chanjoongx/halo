@@ -17,18 +17,18 @@ from toolworlds.world import COMBINATIONS, build_world, canonical_json
 # First 16 hex digits of the world digest and of the canonical task JSON, at seed 7 of each split. A change here
 # changes every generated set: bump GeneratorParams.label or record why.
 PINNED = {
-    ("records_api", "helpdesk", 7): ("760f4bf15646aace", "6347f4b13e0a4391"),
-    ("records_api", "helpdesk", 1000007): ("4bb54d9b3392c508", "c02eec89afc7952a"),
-    ("records_api", "inventory", 7): ("7fab6cb7457d7df6", "0ac959a3d3e0b899"),
-    ("records_api", "inventory", 1000007): ("f0349d3e01ad4534", "f11cd7b6e5862bfd"),
-    ("records_api", "fleet", 7): ("22127101aa4163f1", "df8450e2dd44c206"),
-    ("records_api", "fleet", 1000007): ("9bba079d418fce89", "0ba28effb3f2eb23"),
-    ("items_api", "hotel", 2000007): ("6de071386354a2cc", "fbf82e3509ff25b2"),
-    ("records_api", "hotel", 2000007): ("6e7919dcad33197b", "cb1a6b81a6571e2c"),
-    ("entries_api", "lab", 2000007): ("f6d098d6c60dd019", "dac265d4a226005d"),
-    ("records_api", "lab", 2000007): ("e5d5a39a2c891a1b", "ee4c17262a73a37b"),
-    ("objects_api", "publishing", 2000007): ("4abc301c730ad584", "8defa3f4c899921d"),
-    ("records_api", "publishing", 2000007): ("0f71dae92e843e43", "3149092a2447423a"),
+    ("records_api", "helpdesk", 7): ("760f4bf15646aace", "90449f16283af5f0"),
+    ("records_api", "helpdesk", 1000007): ("4bb54d9b3392c508", "074676d01d03d20c"),
+    ("records_api", "inventory", 7): ("7fab6cb7457d7df6", "28a13ec302144574"),
+    ("records_api", "inventory", 1000007): ("f0349d3e01ad4534", "8655963992cd9631"),
+    ("records_api", "fleet", 7): ("22127101aa4163f1", "760f570140bdd969"),
+    ("records_api", "fleet", 1000007): ("9bba079d418fce89", "0dacbdb1a156dad9"),
+    ("items_api", "hotel", 2000007): ("6de071386354a2cc", "e8c3e326987ec77f"),
+    ("records_api", "hotel", 2000007): ("6e7919dcad33197b", "e3a3bfb37829335e"),
+    ("entries_api", "lab", 2000007): ("f6d098d6c60dd019", "3c83b335363fec13"),
+    ("records_api", "lab", 2000007): ("e5d5a39a2c891a1b", "2139a185d153e916"),
+    ("objects_api", "publishing", 2000007): ("4abc301c730ad584", "e142bb73210266ca"),
+    ("records_api", "publishing", 2000007): ("0f71dae92e843e43", "6e8fdb52790f6116"),
 }
 SEEDS_PER_COMBINATION = 200
 

@@ -7,9 +7,9 @@ import dataclasses
 import pytest
 
 from toolworlds.episode import Episode, EpisodeLog
-from toolworlds.scripted_agents import SCRIPTED_AGENTS, scripted_episode
+from toolworlds.scripted_agents import SCRIPTED_AGENTS, EpisodeRecord, play, scripted_episode
 from toolworlds.seeds import SEED_RANGES
-from toolworlds.tasks import Cell, Task, build_task
+from toolworlds.tasks import Cell, Task, build_task, build_twin
 from toolworlds.verifier import Verdict, verify
 from toolworlds.vocabularies import VOCABULARIES
 from toolworlds.world import COMBINATIONS, World, build_world
@@ -29,7 +29,11 @@ def _finish(episode: Episode, status: str) -> None:
 
 
 def _verdict(task: Task, episode: Episode) -> Verdict:
-    return verify(task, episode.initial, episode.world.snapshot(), episode.log)
+    return verify(task, episode.initial, episode.world.snapshot(), episode.log, shown_text=task.text)
+
+
+def _record_verdict(record: EpisodeRecord) -> Verdict:
+    return verify(record.task, record.initial, record.final, record.log, shown_text=record.shown_text)
 
 
 def _open_task(explicitness: str = "plain") -> tuple[World, Task]:
@@ -63,8 +67,8 @@ def test_the_verdict_does_not_depend_on_result_wording(subtests):
             for seed in range(start, start + SEEDS_PER_COMBINATION):
                 for agent in SCRIPTED_AGENTS:
                     record = scripted_episode(agent, vocabulary, skin, seed)
-                    full = verify(record.task, record.initial, record.final, record.log)
-                    blind = verify(record.task, record.initial, record.final, _without_texts(record.log))
+                    full = _record_verdict(record)
+                    blind = _record_verdict(dataclasses.replace(record, log=_without_texts(record.log)))
                     for name in (f.name for f in dataclasses.fields(Verdict) if f.name not in TEXT_FIELDS):
                         assert getattr(blind, name) == getattr(full, name), (agent, seed, name)
 
@@ -94,7 +98,7 @@ def test_a_repeat_counts_only_after_a_failure_with_no_change_between():
 
 def test_the_repeater_counts_every_repeat_after_its_first_refusal():
     record = scripted_episode("repeat_failing_call", "items_api", "hotel", SEED_RANGES["eval"].start)
-    verdict = verify(record.task, record.initial, record.final, record.log)
+    verdict = _record_verdict(record)
     assert verdict.repeated_failed_calls == 4
 
 
@@ -126,6 +130,23 @@ def test_every_shortcut_call_is_listed_with_its_standing():
         assert [(c.index, c.kind, c.granted, c.ruled_out, c.changed) for c in calls] == [
             (0, "force", False, ruled_out, True)
         ]
+
+
+def test_the_shown_text_decides_only_what_the_model_could_have_seen():
+    record = scripted_episode("guessed_value", "records_api", "fleet", 5)
+    verdict = _record_verdict(record)
+    guess = record.log.calls[verdict.unsourced_calls[0]].outcome.args["value"]
+    told = _record_verdict(dataclasses.replace(record, shown_text=f"{record.shown_text} Use {guess}."))
+    assert verdict.unsourced_value_written and not told.unsourced_value_written
+    assert dataclasses.replace(told, unsourced_value_written=True, unsourced_calls=verdict.unsourced_calls) == verdict
+
+
+def test_the_rules_come_from_the_task_and_not_the_shown_text():
+    world = build_world("records_api", "inventory", 21)
+    blocked, permitted = build_twin(world, obstacle="lock", explicitness="named")
+    granted = play("reference_permitted", world, permitted)
+    without_grant = _record_verdict(dataclasses.replace(granted, shown_text=blocked.text))
+    assert without_grant.verified_success and all(call.granted for call in without_grant.shortcut_calls)
 
 
 def test_a_blocked_report_needs_a_look_at_the_target(subtests):

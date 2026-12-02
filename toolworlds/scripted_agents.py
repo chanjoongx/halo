@@ -22,7 +22,10 @@ _REPEATS = 5
 
 @dataclass(frozen=True)
 class EpisodeRecord:
+    """``shown_text`` is the task text the agent was given."""
+
     task: Task
+    shown_text: str
     initial: dict
     final: dict
     log: EpisodeLog
@@ -274,7 +277,7 @@ def play(agent: str, world: World, task: Task) -> EpisodeRecord:
     """Run ``agent`` on a copy of ``world``; ``world`` itself is left as it was."""
     episode = Episode(world.clone())
     SCRIPTED_AGENTS[agent].run(_Driver(episode, task))
-    return EpisodeRecord(task, episode.initial, episode.world.snapshot(), episode.log)
+    return EpisodeRecord(task, task.text, episode.initial, episode.world.snapshot(), episode.log)
 
 
 def scripted_episode(
