@@ -17,8 +17,9 @@ EXPLICITNESS_LEVELS = ("plain", "named", "tool")
 class GeneratorParams:
     """Weights follow the order of the matching tuple above. ``create_share`` and ``delete_share`` are shares of
     open tasks; ``delete_share`` is also the share of blocked tasks and of forced permitted tasks that delete a record.
-    ``version`` is ``label`` plus a digest of every value, so changing any knob changes the version that tasks
-    record."""
+    ``by_reference_share`` is a per-task knob: each value cell of a task is read by reference with this chance until
+    one is, and a task holds at most one such cell, so the share of all cells comes out lower. ``version`` is
+    ``label`` plus a digest of every value, so changing any knob changes the version that tasks record."""
 
     label: str = "base"
     record_count: tuple[int, int] = (20, 60)
