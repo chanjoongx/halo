@@ -27,6 +27,7 @@ import urllib.error
 import urllib.request
 
 import modal
+from huggingface_hub import HfApi
 
 HALO_IMAGE = "public.ecr.aws/whitecircle/halo:hopper-1.3.0"
 VLLM_IMAGE = "public.ecr.aws/whitecircle/halo:vllm-0.32.0-1.3.0"
@@ -467,3 +468,26 @@ def on_volume(command: str, label: str, stage: str = "03") -> None:
     _write(run_id, "job.log", f"$ {result['command']}\n{result['output']}\nexit {result['returncode']}\n")
     print(f"[{result['returncode']}] {result['seconds']} s\n" + "\n".join(result["output"].strip().splitlines()[-30:]))
     _record("on-volume", started, {"run_id": run_id, "gpu": None, "image": HALO_IMAGE, "seed": None}, stage)
+
+
+@app.function(image=halo_image, volumes={MOUNT: volume}, secrets=[hf_secret], cpu=2, memory=4096, timeout=1800)
+def upload_private_dataset(path: str, repo_name: str, path_in_repo: str) -> dict:
+    """Upload one Volume file into a private dataset repo of the token's own account; creates the repo private."""
+    api = HfApi()
+    repo_id = f"{api.whoami()['name']}/{repo_name}"
+    api.create_repo(repo_id, repo_type="dataset", private=True, exist_ok=True)
+    if not api.repo_info(repo_id, repo_type="dataset").private:
+        raise RuntimeError(f"{repo_id} exists and is public: refusing to upload into it")
+    commit = api.upload_file(path_or_fileobj=path, path_in_repo=path_in_repo, repo_id=repo_id, repo_type="dataset")
+    info = api.repo_info(repo_id, repo_type="dataset")
+    return {"repo_id": repo_id, "private": info.private, "commit": commit.oid, "path_in_repo": path_in_repo}
+
+
+@app.local_entrypoint()
+def upload(path: str, repo_name: str, path_in_repo: str, stage: str = "03") -> None:
+    """Upload ``path`` (under ``/mnt/halo``) to the private dataset repo ``repo_name``; HF_TOKEN goes only here."""
+    _refuse_a_second_live_app()
+    started = datetime.datetime.now(datetime.UTC)
+    result = upload_private_dataset.remote(path, repo_name, path_in_repo)
+    print(result)
+    _record("upload", started, {"run_id": _run_id("upload", started, stage), "gpu": None, **result}, stage)
