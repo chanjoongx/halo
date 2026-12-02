@@ -110,7 +110,13 @@ halo_image = (
 )
 if _ARCHIVE is not None:
     halo_image = halo_image.add_local_file(_ARCHIVE, CHECKOUT_ARCHIVE)
-vllm_image = modal.Image.from_registry(VLLM_IMAGE).entrypoint([]).env({"HF_HOME": f"{MOUNT}/hf"})
+# The vLLM image has python3 and no bare python, which Modal looks for to run a function.
+vllm_image = (
+    modal.Image.from_registry(VLLM_IMAGE)
+    .entrypoint([])
+    .run_commands('command -v python || ln -s "$(command -v python3)" /usr/local/bin/python')
+    .env({"HF_HOME": f"{MOUNT}/hf"})
+)
 
 
 def _install_checkout() -> None:
