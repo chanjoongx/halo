@@ -1,0 +1,9 @@
+{
+  "stage": "04",
+  "label": "create",
+  "commands": [
+    "python -m scripts.environments.whitecircle.create_toolworlds_policies --policies competition/whitecircle/toolworlds-policies.json --ids-output /mnt/halo/whitecircle/policy-ids.json",
+    "python -m scripts.environments.whitecircle.create_toolworlds_policies --policies competition/whitecircle/toolworlds-policies.json --dry-run"
+  ],
+  "fetch": ["/mnt/halo/whitecircle/policy-ids.json"]
+}
