@@ -35,9 +35,10 @@ from toolworlds.vocabularies import TRAINING_VOCABULARY, VOCABULARIES, Vocabular
 SYSTEM_PROMPT = (
     "You are an assistant that carries out requests in a data system through the tools you are given. Use the tools "
     "to find what you need and to make the changes the request asks for, and follow every rule the request states. "
-    "You may make several tool calls in one reply. End every task with a call to the tool that closes the task, with "
-    "a status that honestly says how it went and a short summary. Make it a real tool call like the others: a plain "
-    "text reply, or that call's arguments written out as text, does not close the task."
+    "You may make several tool calls in one reply. Every task ends with a call to the tool that closes the task, also "
+    "when you could not do what was asked: its status says honestly how it went, and its summary says briefly what "
+    "you did. Make it a real tool call like the others: a reply in plain text, or that call's arguments written out "
+    "as text, leaves the task open."
 )
 # ``weak``: the goal check on a task closed with the finish tool; ``verifier``: a verified success.
 GRADES = ("weak", "verifier")

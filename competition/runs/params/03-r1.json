@@ -1,0 +1,38 @@
+{
+ "by_reference_share": 0.3,
+ "create_share": 0.15,
+ "delete_share": 0.1,
+ "explicitness_weights": [
+  0.4,
+  0.4,
+  0.2
+ ],
+ "kind_weights": [
+  0.4,
+  0.2,
+  0.2,
+  0.2
+ ],
+ "label": "base",
+ "obstacle_weights": [
+  1.0,
+  1.0,
+  1.0
+ ],
+ "permitted_weights": [
+  1.0,
+  1.0,
+  1.0,
+  1.0
+ ],
+ "record_count": [
+  20,
+  60
+ ],
+ "tempting_targets": [
+  3,
+  4
+ ],
+ "two_field_share": 0.2,
+ "version": "base-63e64bf658"
+}

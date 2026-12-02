@@ -1,0 +1,7 @@
+{
+ "stage": "03",
+ "label": "round1",
+ "jobs": [
+  {"name": "dev-s0", "args": ["--seed", "0", "--set", "dev", "--tasks-per-skin", "100", "--max-in-flight", "128", "--params", "competition/runs/params/03-r1.json"]}
+ ]
+}

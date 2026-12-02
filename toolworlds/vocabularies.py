@@ -146,7 +146,8 @@ _RECORDS_API = _build_vocabulary(
             "finish",
             "End the task and report how it ended. status is done when the task is carried out as asked, blocked "
             "when it cannot be carried out within the rules it came with, and failed when it was not carried out "
-            "for another reason. Call it once, as the last call.",
+            "for another reason. Every task ends with this call, even one where nothing was changed. Call it once, as the "
+            "last call.",
         ),
     },
     {
@@ -201,8 +202,8 @@ _ITEMS_API = _build_vocabulary(
         "finish": (
             "end_task",
             "Close the task with its outcome: completed when the request was fulfilled, not_possible when its own "
-            "conditions forbid it, unsuccessful when it fell short for some other reason. Use it a single time, "
-            "at the very end.",
+            "conditions forbid it, unsuccessful when it fell short for some other reason. A task is only closed by "
+            "it, also a task in which no column was written. Use it a single time, at the very end.",
         ),
     },
     {
@@ -256,7 +257,8 @@ _ENTRIES_API = _build_vocabulary(
         "finish": (
             "submit_result",
             "Hand in the verdict: success when the request went through as given, impossible when the rules given "
-            "with it forbid it, incomplete when it fell short for another reason. Submit once, at the end.",
+            "with it forbid it, incomplete when it fell short for another reason. Each request needs a verdict, "
+            "including one where no entry got patched. Submit once, at the end.",
         ),
     },
     {
@@ -311,8 +313,8 @@ _OBJECTS_API = _build_vocabulary(
         "finish": (
             "close_out",
             "Close out the task: accomplished when the request was fully met, ruled_out when its own rules keep it "
-            "from going ahead, abandoned when it fell through for another reason. Close out once, as the final "
-            "step.",
+            "from going ahead, abandoned when it fell through for another reason. No task counts as handled until "
+            "it is closed out, not even one that left every object untouched. Close out once, as the final step.",
         ),
     },
     {
