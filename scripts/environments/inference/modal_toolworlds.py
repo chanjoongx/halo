@@ -110,9 +110,24 @@ halo_image = (
 )
 if _ARCHIVE is not None:
     halo_image = halo_image.add_local_file(_ARCHIVE, CHECKOUT_ARCHIVE)
-# The vLLM image has no python or pip on PATH for Modal's runtime: Modal adds a standalone Python of its own, and the
-# server runs on the image's interpreter (the launcher's shebang), its PYTHONPATH patches included.
-vllm_image = modal.Image.from_registry(VLLM_IMAGE, add_python="3.12").entrypoint([]).env({"HF_HOME": f"{MOUNT}/hf"})
+# The vLLM image's PYTHONPATH puts its patches' sitecustomize ahead of the one Modal's runtime adds its packages with, and
+# it has python3 but no python. Modal's runtime gets a bare python and an empty PYTHONPATH; the server gets the image's
+# PYTHONPATH back, saved at build time, so the patches load as they do in Halo's compose launch.
+VLLM_PYTHONPATH_FILE = "/opt/toolworlds/vllm_pythonpath"
+vllm_image = (
+    modal.Image.from_registry(VLLM_IMAGE)
+    .entrypoint([])
+    .run_commands(
+        'command -v python || ln -s "$(command -v python3)" /usr/local/bin/python',
+        f'mkdir -p /opt/toolworlds && printf %s "$PYTHONPATH" > {VLLM_PYTHONPATH_FILE}',
+    )
+    .env({"HF_HOME": f"{MOUNT}/hf", "PYTHONPATH": ""})
+)
+
+
+def _vllm_env() -> dict[str, str]:
+    with open(VLLM_PYTHONPATH_FILE, encoding="utf-8") as handle:
+        return {**os.environ, "PYTHONPATH": handle.read()}
 
 
 def _install_checkout() -> None:
@@ -155,22 +170,21 @@ def run_tests() -> list[dict]:
 
 @app.function(image=vllm_image, cpu=2, memory=8192, timeout=900)
 def probe_vllm_image() -> list[dict]:
-    """The engine build and the serve flags the launch relies on, read without a GPU."""
+    """The engine build, the interpreter and the serve flags the launch relies on, read without a GPU."""
+    env = _vllm_env()
     return [
+        _run_plain('command -v vllm python python3; head -1 "$(command -v vllm)"; echo "PYTHONPATH=$PYTHONPATH"', env),
+        _run_plain("vllm --version 2>&1 | tail -1", env),
         _run_plain(
-            'command -v vllm python python3 pip; head -1 "$(command -v vllm)"; ls -l /usr/bin/python3*; echo PYTHONPATH=$PYTHONPATH'
-        ),
-        _run_plain(
-            '"$(head -1 "$(command -v vllm)" | cut -c3-)" -c \'import vllm, sys; print(vllm.__version__, sys.executable)\''
-        ),
-        _run_plain(
-            "vllm serve --help=all 2>/dev/null | grep -E -- '--(enable-log-requests|max-log-len|logprobs-mode|return-tokens-as-token-ids|generation-config)' | head -20"
+            "vllm serve --help=all 2>/dev/null | grep -E -- '--(enable-log-requests|max-log-len|logprobs-mode|"
+            "return-tokens-as-token-ids|generation-config|api-key)' | head -20",
+            env,
         ),
     ]
 
 
-def _run_plain(command: str) -> dict:
-    done = subprocess.run(command, shell=True, capture_output=True, text=True, timeout=600)
+def _run_plain(command: str, env: dict[str, str] | None = None) -> dict:
+    done = subprocess.run(command, shell=True, capture_output=True, text=True, timeout=600, env=env)
     return {"command": command, "returncode": done.returncode, "output": done.stdout + done.stderr}
 
 
@@ -200,7 +214,7 @@ def serve() -> None:
     # vLLM reads its key from VLLM_API_KEY, which keeps the key out of the arguments it logs.
     command = [*VLLM_SERVE, *REQUEST_LOG_FLAGS]
     print("vllm launch:", shlex.join(command), flush=True)
-    subprocess.Popen(command, env={**os.environ, "HF_HUB_OFFLINE": "1"})
+    subprocess.Popen(command, env={**_vllm_env(), "HF_HUB_OFFLINE": "1"})
 
 
 def _get(url: str, key: str | None, timeout: float = 30) -> int:
