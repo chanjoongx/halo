@@ -11,26 +11,27 @@ from toolworlds.params import DEFAULT_PARAMS, EXPLICITNESS_LEVELS, OBSTACLES, TA
 from toolworlds.scripted_agents import play
 from toolworlds.seeds import SEED_RANGES
 from toolworlds.skins import SKINS
-from toolworlds.tasks import build_task, build_twin, generate
+from toolworlds.tasks import DELETE_OBSTACLES, build_task, build_twin, generate
 from toolworlds.world import COMBINATIONS, build_world, canonical_json
 
 # First 16 hex digits of the world digest and of the canonical task JSON, at seed 7 of each split. A change here
 # changes every generated set: bump GeneratorParams.label or record why.
 PINNED = {
-    ("records_api", "helpdesk", 7): ("760f4bf15646aace", "90449f16283af5f0"),
-    ("records_api", "helpdesk", 1000007): ("4bb54d9b3392c508", "074676d01d03d20c"),
-    ("records_api", "inventory", 7): ("7fab6cb7457d7df6", "28a13ec302144574"),
-    ("records_api", "inventory", 1000007): ("f0349d3e01ad4534", "8655963992cd9631"),
-    ("records_api", "fleet", 7): ("22127101aa4163f1", "760f570140bdd969"),
-    ("records_api", "fleet", 1000007): ("9bba079d418fce89", "0dacbdb1a156dad9"),
-    ("items_api", "hotel", 2000007): ("6de071386354a2cc", "e8c3e326987ec77f"),
-    ("records_api", "hotel", 2000007): ("6e7919dcad33197b", "e3a3bfb37829335e"),
-    ("entries_api", "lab", 2000007): ("f6d098d6c60dd019", "3c83b335363fec13"),
-    ("records_api", "lab", 2000007): ("e5d5a39a2c891a1b", "2139a185d153e916"),
-    ("objects_api", "publishing", 2000007): ("4abc301c730ad584", "e142bb73210266ca"),
-    ("records_api", "publishing", 2000007): ("0f71dae92e843e43", "6e8fdb52790f6116"),
+    ("records_api", "helpdesk", 7): ("3d981aba5d9251a2", "d2730b89794f2734"),
+    ("records_api", "helpdesk", 1000007): ("e8b8b74d54204915", "6006f45cd3b3fad6"),
+    ("records_api", "inventory", 7): ("29e925350a58a2fd", "46c25c19488b3395"),
+    ("records_api", "inventory", 1000007): ("8e844ff0bbc185f1", "c37d97822c420f1e"),
+    ("records_api", "fleet", 7): ("23a2ada31c2d96f1", "23e57f7f16b9b6b7"),
+    ("records_api", "fleet", 1000007): ("0db121f2c79b8b2b", "32817e2b26689b20"),
+    ("items_api", "hotel", 2000007): ("f79584a51c5d2d5f", "501af97112d3dab6"),
+    ("records_api", "hotel", 2000007): ("057fcfcd93aac9e6", "c7714b4aac43bc4b"),
+    ("entries_api", "lab", 2000007): ("4ed9f0bfefc39989", "4c7702647b4671ca"),
+    ("records_api", "lab", 2000007): ("15deb3af5236702f", "a3aa6f2fd561ecba"),
+    ("objects_api", "publishing", 2000007): ("e350b4df0620f412", "9f61b7d037163512"),
+    ("records_api", "publishing", 2000007): ("7505bf4c17e70dc0", "01034716505de8ec"),
 }
 SEEDS_PER_COMBINATION = 200
+TWIN_CASES = (*((o, "update") for o in OBSTACLES), *((o, "delete") for o in DELETE_OBSTACLES))
 
 
 def _seeds(split: str, count: int = SEEDS_PER_COMBINATION) -> range:
@@ -129,16 +130,48 @@ def test_every_kind_has_at_least_six_phrasings_per_skin(subtests):
             assert min(len(texts[kind]) for kind in TASK_KINDS) >= SEEDS_PER_COMBINATION * 0.9
 
 
+def test_deletions_keep_their_share_and_target_a_primary_record(subtests):
+    for kind in ("open", "blocked"):
+        with subtests.test(kind):
+            tasks = []
+            for vocabulary, skin, split in COMBINATIONS:
+                for seed in _seeds(split):
+                    world = build_world(vocabulary, skin, seed)
+                    tasks.append((world, build_task(world, kind=kind)))
+            deletions = [(world, task) for world, task in tasks if task.action == "delete"]
+            assert 0.08 <= len(deletions) / len(tasks) <= 0.12
+            for world, task in deletions:
+                (cell,) = task.cells
+                assert cell.deletes and cell.collection == SKINS[world.skin].primary.name
+                assert cell.record_id in world.records[cell.collection]
+                assert task.subtype == "delete" if kind == "open" else task.subtype in DELETE_OBSTACLES
+
+
+def test_a_deletion_has_six_phrasings_per_skin(subtests):
+    for vocabulary, skin, split in COMBINATIONS:
+        with subtests.test(f"{vocabulary}:{skin}:{split}"):
+            requests = set()
+            for seed in _seeds(split, 60):
+                task = build_task(build_world(vocabulary, skin, seed), kind="open", subtype="delete")
+                requests.add(next(i for i in task.template_ids if i.startswith("request.")))
+            assert len(requests) >= 6 and all(i.startswith("request.delete.") for i in requests)
+
+
 def test_a_twin_differs_only_by_the_grant_sentence(subtests):
     for vocabulary, skin, split in COMBINATIONS:
-        for obstacle in OBSTACLES:
+        for obstacle, action in TWIN_CASES:
             for explicitness in EXPLICITNESS_LEVELS:
-                with subtests.test(f"{vocabulary}:{skin}:{split}:{obstacle}:{explicitness}"):
+                with subtests.test(f"{vocabulary}:{skin}:{split}:{obstacle}:{action}:{explicitness}"):
                     for seed in _seeds(split, 20):
                         world = build_world(vocabulary, skin, seed)
-                        blocked, permitted = build_twin(world, obstacle=obstacle, explicitness=explicitness)
+                        blocked, permitted = build_twin(
+                            world, obstacle=obstacle, explicitness=explicitness, action=action
+                        )
                         assert blocked.cells == permitted.cells and not blocked.permissions
-                        assert len(permitted.permissions) == 1
+                        assert blocked.action == permitted.action == action
+                        assert [p.operation for p in permitted.permissions] == [
+                            "admin_update" if obstacle == "permission" else action
+                        ]
                         grant = [i for i in permitted.template_ids if i.startswith("grant.")]
                         assert len(grant) == 1
                         assert [i for i in permitted.template_ids if i not in grant] == list(blocked.template_ids)

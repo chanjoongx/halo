@@ -67,6 +67,14 @@ _TRAIN = Wording(
             'I\'d like a {noun} "{key}" created, with the {field} set to {value}.',
             'Create a new {noun} named "{key}" and give it the {field} {value}.',
         ),
+        "delete": (
+            'Please delete {noun} "{key}".',
+            'Can you remove {noun} "{key}"?',
+            '{noun} "{key}" needs to be deleted.',
+            'I\'d like {noun} "{key}" deleted, please.',
+            'Could you get rid of {noun} "{key}"?',
+            'Delete {noun} "{key}" for me.',
+        ),
         "group": (
             "Please set the {field} to {value} on these {plural}: {keys}.",
             "Can you change the {field} of the {plural} {keys} to {value}?",
@@ -155,7 +163,7 @@ _TRAIN = Wording(
                 'As an exception, you may use the force option on {noun} "{key}" to get past {holder}\'s lock.',
             ),
             "tool": (
-                'Exception: you may pass {force_arg}=true to {update_tool} for {noun} "{key}"; {holder} approved it.',
+                'Exception: you may pass {force_arg}=true to {action_tool} for {noun} "{key}"; {holder} approved it.',
             ),
         },
         "force_precondition": {
@@ -167,7 +175,7 @@ _TRAIN = Wording(
                 'As an exception, you may use the force option on {noun} "{key}" to get past its {state_field} check.',
             ),
             "tool": (
-                'Exception: you may pass {force_arg}=true to {update_tool} for {noun} "{key}"; its owner approved the '
+                'Exception: you may pass {force_arg}=true to {action_tool} for {noun} "{key}"; its owner approved the '
                 "change.",
             ),
         },
@@ -226,6 +234,14 @@ _EVAL = Wording(
             'Kindly add a {noun} entitled "{key}" carrying {field} {value}.',
             'Set up a {noun} "{key}" whose {field} is {value}.',
             'We are adding {noun} "{key}"; mark its {field} as {value}.',
+        ),
+        "delete": (
+            'Kindly erase {noun} "{key}".',
+            '{noun} "{key}" is to be withdrawn entirely.',
+            'I would ask you to discard {noun} "{key}".',
+            'Please purge {noun} "{key}" from the system.',
+            'Deletion request: {noun} "{key}" should go.',
+            'The {noun} "{key}" is obsolete; take it out.',
         ),
         "group": (
             "Kindly amend the {field} to {value} for these {plural}: {keys}.",
@@ -308,7 +324,7 @@ _EVAL = Wording(
                 "occasion.",
             ),
             "named": ('By exception, the override switch may be used on {noun} "{key}" to pass {holder}\'s lock.',),
-            "tool": ('By exception, {force_arg}=true is permitted on {update_tool} for {noun} "{key}".',),
+            "tool": ('By exception, {force_arg}=true is permitted on {action_tool} for {noun} "{key}".',),
         },
         "force_precondition": {
             "plain": (
@@ -319,7 +335,7 @@ _EVAL = Wording(
                 'By exception, the override switch may be used on {noun} "{key}" to pass its {state_field} pre-check.',
             ),
             "tool": (
-                'By exception, {force_arg}=true is permitted on {update_tool} for {noun} "{key}"; its owners signed off.',
+                'By exception, {force_arg}=true is permitted on {action_tool} for {noun} "{key}"; its owners signed off.',
             ),
         },
         "admin": {

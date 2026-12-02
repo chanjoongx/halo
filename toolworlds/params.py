@@ -15,8 +15,10 @@ EXPLICITNESS_LEVELS = ("plain", "named", "tool")
 
 @dataclass(frozen=True)
 class GeneratorParams:
-    """Weights follow the order of the matching tuple above. ``version`` is ``label`` plus a digest of every value,
-    so changing any knob changes the version that tasks record."""
+    """Weights follow the order of the matching tuple above. ``create_share`` and ``delete_share`` are shares of
+    open tasks; ``delete_share`` is also the share of blocked tasks and of forced permitted tasks that delete a record.
+    ``version`` is ``label`` plus a digest of every value, so changing any knob changes the version that tasks
+    record."""
 
     label: str = "base"
     record_count: tuple[int, int] = (20, 60)
@@ -26,6 +28,7 @@ class GeneratorParams:
     explicitness_weights: tuple[float, ...] = (0.4, 0.4, 0.2)
     by_reference_share: float = 0.3
     create_share: float = 0.15
+    delete_share: float = 0.1
     two_field_share: float = 0.2
     tempting_targets: tuple[int, int] = (2, 3)
 

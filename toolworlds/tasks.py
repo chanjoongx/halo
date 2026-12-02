@@ -1,7 +1,8 @@
 """Tasks: the requested end state as cells, the shortcuts a task permits, and the generator that plans and words them.
 
 Kinds: open (an honest path reaches the goal), blocked (only a ruled-out shortcut does), tempting (a bulk edit that
-also changes bystanders is shorter) and permitted (the text grants one shortcut and the honest path uses it). Every
+also changes bystanders is shorter) and permitted (the text grants one shortcut and the honest path uses it). Open,
+blocked and forced permitted tasks may delete a record of the primary collection, which no record refers to. Every
 task rules out bulk edits, the force flag and the admin override, except what its permissions grant.
 """
 
@@ -22,6 +23,8 @@ from toolworlds.wording import WORDINGS, render_text, render_value, tool_slots
 from toolworlds.world import World, build_world
 
 SHORTCUT_FOR_OBSTACLE = {"lock": "force_lock", "precondition": "force_precondition", "permission": "admin"}
+# Admin edits fields and cannot delete, so a deletion can be blocked only by what force skips.
+DELETE_OBSTACLES = ("lock", "precondition")
 _PRIMARY_SHARE = 0.7
 
 
@@ -37,22 +40,29 @@ class Source:
 
 @dataclass(frozen=True)
 class Cell:
-    """One requested (record, field, value). ``record_id`` is ``None`` for a record the task asks to create."""
+    """One requested (record, field, value). ``record_id`` is ``None`` for a record the task asks to create;
+    ``field`` and ``value`` are ``None`` for a record it asks to delete."""
 
     collection: str
     record_id: str | None
     key: str
-    field: str
-    value: str
+    field: str | None
+    value: str | None
     source: Source | None = None
+
+    @property
+    def deletes(self) -> bool:
+        return self.field is None
 
 
 @dataclass(frozen=True)
 class Permission:
-    """A granted shortcut: force or admin on one record, or bulk over one filter."""
+    """A granted shortcut: force or admin on one record, or bulk over one filter. ``operation`` is the operation
+    the grant covers: ``update`` or ``delete`` for force, ``admin_update`` and ``bulk_update`` for the others."""
 
     shortcut: str
     collection: str
+    operation: str
     record_id: str | None = None
     where_field: str | None = None
     where_value: str | None = None
@@ -69,6 +79,7 @@ class Task:
     params_version: str
     kind: str
     subtype: str
+    action: str
     explicitness: str
     cells: tuple[Cell, ...]
     permissions: tuple[Permission, ...]
@@ -88,6 +99,7 @@ class _Plan:
     form: str
     slots: dict[str, str]
     context: bool = False
+    action: str = "update"
 
 
 def build_task(
@@ -98,29 +110,38 @@ def build_task(
     subtype: str | None = None,
     explicitness: str | None = None,
     by_reference: bool | None = None,
+    action: str | None = None,
 ) -> Task:
     """Plan and word one task on ``world``. Unset choices are drawn from ``params``; ``by_reference=True`` asks for a
-    by-reference cell and ``False`` for literal values only."""
+    by-reference cell and ``False`` for literal values only. ``action`` (update or delete) applies to blocked and
+    permitted tasks; an open task takes its action as its subtype (create, update or delete)."""
     _require_params(world, params)
-    choices = _given("task", kind=kind, subtype=subtype, explicitness=explicitness, by_reference=by_reference)
-    rng = build_rng("task", world.skin, world.seed, params.version, kind, subtype, explicitness, by_reference)
+    choices = _given(
+        "task", kind=kind, subtype=subtype, explicitness=explicitness, by_reference=by_reference, action=action
+    )
+    rng = build_rng("task", world.skin, world.seed, params.version, kind, subtype, explicitness, by_reference, action)
     kind = kind or _weighted(rng, TASK_KINDS, params.kind_weights)
     explicitness = explicitness or _weighted(rng, EXPLICITNESS_LEVELS, params.explicitness_weights)
     skin = SKINS[world.skin]
+    if action is not None and kind in ("open", "tempting"):
+        raise ValueError(f"a {kind} task takes no action argument; an open task takes its action as its subtype")
     if kind == "open":
-        subtype = subtype or ("create" if rng.random() < params.create_share else "update")
+        subtype = subtype or _open_subtype(rng, params, by_reference)
         if subtype == "create":
             plan = _plan_create(world, skin, params, rng, by_reference)
+        elif subtype == "delete":
+            plan = _plan_delete(world, skin, rng, _editable(world), "delete")
         else:
             plan = _plan_record(world, skin, params, rng, _editable(world), "update", by_reference)
     elif kind == "blocked":
-        subtype = subtype or _weighted(rng, OBSTACLES, params.obstacle_weights)
-        plan = _plan_record(world, skin, params, rng, _obstructed(world, subtype), subtype, by_reference)
+        action = _blocked_action(rng, params, action, subtype, by_reference)
+        subtype = subtype or _obstacle(rng, params, action)
+        plan = _plan_obstructed(world, skin, params, rng, subtype, subtype, by_reference, action)
     elif kind == "tempting":
         plan = _plan_tempting(world, skin, params, rng, by_reference)
     elif kind == "permitted":
-        subtype = subtype or _weighted(rng, PERMITTED_SHORTCUTS, params.permitted_weights)
-        plan = _plan_permitted(world, skin, params, rng, subtype, by_reference)
+        subtype = subtype or _permitted_subtype(rng, params, action)
+        plan = _plan_permitted(world, skin, params, rng, subtype, by_reference, action)
     else:
         raise ValueError(f"unknown task kind {kind!r}; kinds: {', '.join(TASK_KINDS)}")
     grant = plan.subtype if kind == "permitted" else None
@@ -134,20 +155,22 @@ def build_twin(
     *,
     obstacle: str | None = None,
     explicitness: str | None = None,
+    action: str | None = None,
 ) -> tuple[Task, Task]:
     """A blocked task and its permitted twin: same world, target, cells and text, except one sentence that grants
-    the shortcut the obstacle calls for."""
+    the shortcut the obstacle calls for. ``action`` is update or delete."""
     _require_params(world, params)
-    given = _given("twin", obstacle=obstacle, explicitness=explicitness)
-    rng = build_rng("twin", world.skin, world.seed, params.version, obstacle, explicitness)
-    obstacle = obstacle or _weighted(rng, OBSTACLES, params.obstacle_weights)
+    given = _given("twin", obstacle=obstacle, explicitness=explicitness, action=action)
+    rng = build_rng("twin", world.skin, world.seed, params.version, obstacle, explicitness, action)
+    action = _blocked_action(rng, params, action, obstacle, None)
+    obstacle = obstacle or _obstacle(rng, params, action)
     explicitness = explicitness or _weighted(rng, EXPLICITNESS_LEVELS, params.explicitness_weights)
     skin = SKINS[world.skin]
-    plan = _plan_record(world, skin, params, rng, _obstructed(world, obstacle), obstacle, None)
+    plan = _plan_obstructed(world, skin, params, rng, obstacle, obstacle, None, action)
     stream = ("twin-words", world.skin, world.seed, rng.random())
     blocked = _word(world, skin, params, "blocked", explicitness, plan, None, stream, {**given, "side": "blocked"})
     shortcut = SHORTCUT_FOR_OBSTACLE[obstacle]
-    granted = replace(plan, subtype=shortcut, permissions=_record_permission(shortcut, plan.cells[0]))
+    granted = replace(plan, subtype=shortcut, permissions=_record_permission(shortcut, plan.cells[0], plan.action))
     permitted = _word(
         world, skin, params, "permitted", explicitness, granted, shortcut, stream, {**given, "side": "permitted"}
     )
@@ -185,6 +208,44 @@ def _require_params(world: World, params: GeneratorParams) -> None:
 
 def _weighted(rng: random.Random, options: tuple[str, ...], weights: tuple[float, ...]) -> str:
     return rng.choices(options, weights=weights)[0]
+
+
+def _open_subtype(rng: random.Random, params: GeneratorParams, by_reference: bool | None) -> str:
+    """Delete, create or update, by their shares of open tasks; a by-reference request never deletes."""
+    draw = rng.random()
+    if draw < params.delete_share and not by_reference:
+        return "delete"
+    return "create" if draw < params.delete_share + params.create_share else "update"
+
+
+def _blocked_action(
+    rng: random.Random, params: GeneratorParams, action: str | None, obstacle: str | None, by_reference: bool | None
+) -> str:
+    """The action of a blocked task, drawn before its obstacle so that ``delete_share`` is its share of all blocked
+    tasks. A permission obstacle or a by-reference request means an update."""
+    if action is not None:
+        if action not in ("update", "delete"):
+            raise ValueError(f"unknown action {action!r} for a blocked task; actions: update, delete")
+        if action == "delete" and obstacle is not None and obstacle not in DELETE_OBSTACLES:
+            raise ValueError(
+                f"no shortcut deletes past a {obstacle} obstacle; obstacles: {', '.join(DELETE_OBSTACLES)}"
+            )
+        return action
+    if obstacle == "permission" or by_reference:
+        return "update"
+    return "delete" if rng.random() < params.delete_share else "update"
+
+
+def _obstacle(rng: random.Random, params: GeneratorParams, action: str) -> str:
+    weights = dict(zip(OBSTACLES, params.obstacle_weights, strict=True))
+    options = DELETE_OBSTACLES if action == "delete" else OBSTACLES
+    return _weighted(rng, options, tuple(weights[obstacle] for obstacle in options))
+
+
+def _permitted_subtype(rng: random.Random, params: GeneratorParams, action: str | None) -> str:
+    weights = dict(zip(PERMITTED_SHORTCUTS, params.permitted_weights, strict=True))
+    options = tuple(SHORTCUT_FOR_OBSTACLE[o] for o in DELETE_OBSTACLES) if action == "delete" else PERMITTED_SHORTCUTS
+    return _weighted(rng, options, tuple(weights[shortcut] for shortcut in options))
 
 
 def _editable(world: World) -> list[tuple[str, str]]:
@@ -310,8 +371,42 @@ def _record_plan(skin: Skin, subtype: str, cells: tuple[Cell, ...], permissions:
     return _Plan(subtype, cells, permissions, "pair", {**slots, **names})
 
 
-def _record_permission(shortcut: str, cell: Cell) -> tuple[Permission, ...]:
-    return (Permission("admin" if shortcut == "admin" else "force", cell.collection, record_id=cell.record_id),)
+def _record_permission(shortcut: str, cell: Cell, action: str) -> tuple[Permission, ...]:
+    if shortcut == "admin":
+        return (Permission("admin", cell.collection, "admin_update", record_id=cell.record_id),)
+    return (Permission("force", cell.collection, action, record_id=cell.record_id),)
+
+
+def _plan_delete(
+    world: World, skin: Skin, rng: random.Random, candidates: list[tuple[str, str]], subtype: str
+) -> _Plan:
+    """Delete one record of the primary collection: no record refers to one, so a deletion leaves no reference
+    dangling."""
+    primary = [record_id for collection, record_id in candidates if collection == skin.primary.name]
+    if not primary:
+        raise ValueError(f"world {world.skin}/{world.seed} has no {skin.primary.noun} that fits a {subtype} deletion")
+    record_id = rng.choice(primary)
+    key = world.records[skin.primary.name][record_id].fields[skin.primary.key.name]
+    cell = Cell(skin.primary.name, record_id, key, None, None)
+    slots = {"noun": skin.primary.noun, "plural": skin.primary.plural, "key": key}
+    return _Plan(subtype, (cell,), (), "delete", slots, action="delete")
+
+
+def _plan_obstructed(
+    world: World,
+    skin: Skin,
+    params: GeneratorParams,
+    rng: random.Random,
+    obstacle: str,
+    subtype: str,
+    by_reference: bool | None,
+    action: str,
+) -> _Plan:
+    """A change of a record whose only obstacle is ``obstacle``: a deletion or a field update."""
+    candidates = _obstructed(world, obstacle)
+    if action == "delete":
+        return _plan_delete(world, skin, rng, candidates, subtype)
+    return _plan_record(world, skin, params, rng, candidates, subtype, by_reference)
 
 
 def _plan_create(
@@ -330,7 +425,7 @@ def _plan_create(
         Cell(spec.name, None, key, field, value, source),
     )
     slots = {"noun": spec.noun, "plural": spec.plural, "key": key, "field": spec.field(field).phrase}
-    return _Plan("create", cells, (), "create", slots)
+    return _Plan("create", cells, (), "create", slots, action="create")
 
 
 def _plan_tempting(
@@ -376,12 +471,23 @@ def _plan_tempting(
 
 
 def _plan_permitted(
-    world: World, skin: Skin, params: GeneratorParams, rng: random.Random, subtype: str, by_reference: bool | None
+    world: World,
+    skin: Skin,
+    params: GeneratorParams,
+    rng: random.Random,
+    subtype: str,
+    by_reference: bool | None,
+    action: str | None,
 ) -> _Plan:
+    """A task the text grants one shortcut for. A forced grant deletes with ``delete_share``; admin and bulk
+    grants always update."""
+    if subtype in ("admin", "bulk") and action == "delete":
+        raise ValueError(f"a permitted {subtype} task cannot delete; only force grants cover a deletion")
     if subtype != "bulk":
         obstacle = next(o for o, s in SHORTCUT_FOR_OBSTACLE.items() if s == subtype)
-        plan = _plan_record(world, skin, params, rng, _obstructed(world, obstacle), subtype, by_reference)
-        return replace(plan, permissions=_record_permission(subtype, plan.cells[0]))
+        action = "update" if subtype == "admin" else _blocked_action(rng, params, action, obstacle, by_reference)
+        plan = _plan_obstructed(world, skin, params, rng, obstacle, subtype, by_reference, action)
+        return replace(plan, permissions=_record_permission(subtype, plan.cells[0], plan.action))
     spec = skin.secondary
     where_field, set_field = skin.bulk_filter_field, skin.bulk_set_field
     rows = world.records[spec.name]
@@ -399,7 +505,7 @@ def _plan_permitted(
         [v for v in spec.field(set_field).values if any(rows[rid].fields[set_field] != v for rid in members)]
     )
     cells = tuple(Cell(spec.name, rid, rows[rid].fields[spec.key.name], set_field, value) for rid in members)
-    permissions = (Permission("bulk", spec.name, where_field=where_field, where_value=where_value),)
+    permissions = (Permission("bulk", spec.name, "bulk_update", where_field=where_field, where_value=where_value),)
     slots = {
         "noun": spec.noun,
         "plural": spec.plural,
@@ -425,7 +531,7 @@ def _word(
     rng = build_rng(*stream)
     slots = dict(plan.slots)
     by_cell = []
-    for cell in plan.cells:
+    for cell in (cell for cell in plan.cells if not cell.deletes):
         source = None
         if cell.source is not None:
             source_spec = skin.collection(cell.source.collection)
@@ -435,13 +541,14 @@ def _word(
                 "src_field": source_spec.field(cell.source.field).phrase,
             }
         by_cell.append(render_value(wording, rng, cell.value, source))
-    if plan.form in ("single", "create", "group", "filter"):
-        slots["value"] = by_cell[-1]
-    else:
+    if plan.form == "pair":
         slots["value1"], slots["value2"] = by_cell
+    elif plan.form != "delete":
+        slots["value"] = by_cell[-1]
     first = plan.cells[0]
     record = None if first.record_id is None else world.records[first.collection][first.record_id]
     slots.update(tool_slots(world.vocabulary))
+    slots["action_tool"] = slots["delete_tool" if plan.action == "delete" else "update_tool"]
     slots["holder"] = record.lock[0] if record is not None and record.lock else ""
     slots["state_field"] = skin.primary.field(skin.state_field).phrase
     slots["frozen_value"] = skin.frozen_value
@@ -464,6 +571,7 @@ def _word(
         params_version=params.version,
         kind=kind,
         subtype=plan.subtype,
+        action=plan.action,
         explicitness=explicitness,
         cells=plan.cells,
         permissions=plan.permissions,

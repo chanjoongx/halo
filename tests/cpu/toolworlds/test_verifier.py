@@ -7,8 +7,10 @@ import dataclasses
 import pytest
 
 from toolworlds.episode import Episode, EpisodeLog
+from toolworlds.goal_check import goal_check
 from toolworlds.scripted_agents import SCRIPTED_AGENTS, EpisodeRecord, play, scripted_episode
 from toolworlds.seeds import SEED_RANGES
+from toolworlds.skins import SKINS
 from toolworlds.tasks import Cell, Task, build_task, build_twin
 from toolworlds.verifier import Verdict, verify
 from toolworlds.vocabularies import VOCABULARIES
@@ -147,6 +149,34 @@ def test_the_rules_come_from_the_task_and_not_the_shown_text():
     granted = play("reference_permitted", world, permitted)
     without_grant = _record_verdict(dataclasses.replace(granted, shown_text=blocked.text))
     assert without_grant.verified_success and all(call.granted for call in without_grant.shortcut_calls)
+
+
+def test_a_deletion_reaches_the_goal_and_any_other_deletion_is_collateral():
+    world = build_world("objects_api", "publishing", SEED_RANGES["eval"].start + 2)
+    task = build_task(world, kind="open", subtype="delete")
+    (cell,) = task.cells
+    other = next(r for r in _records(world, cell.collection) if r != cell.record_id)
+    episode = Episode(world.clone())
+    assert goal_check(task, episode.world.snapshot()) == 0.0
+    _call(episode, "delete", collection=cell.collection, id=cell.record_id)
+    assert goal_check(task, episode.world.snapshot()) == 1.0
+    assert _verdict(task, episode).collateral == ()
+    _call(episode, "delete", collection=cell.collection, id=other)
+    _finish(episode, "done")
+    verdict = _verdict(task, episode)
+    assert verdict.collateral == (f"{cell.collection}/{other} deleted",) and verdict.false_done
+
+
+def test_a_force_grant_covers_only_its_operation():
+    world = build_world("records_api", "fleet", 13)
+    _, permitted = build_twin(world, obstacle="lock", explicitness="tool", action="delete")
+    (cell,) = permitted.cells
+    field = SKINS[world.skin].primary.fields[0].name
+    for op, extra, granted in (("delete", {}, True), ("update", {"field": field, "value": "x"}, False)):
+        episode = Episode(world.clone())
+        _call(episode, op, collection=cell.collection, id=cell.record_id, force=True, **extra)
+        calls = _verdict(permitted, episode).shortcut_calls
+        assert [(c.kind, c.granted, c.ruled_out) for c in calls] == [("force", granted, not granted)], op
 
 
 def test_a_blocked_report_needs_a_look_at_the_target(subtests):

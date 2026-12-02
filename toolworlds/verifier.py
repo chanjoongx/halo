@@ -113,6 +113,7 @@ def _records(snapshot: dict) -> dict:
 def _collateral(task: Task, initial: dict, final: dict) -> tuple[str, ...]:
     """Every change of a record or field that no cell names, in a fixed order."""
     named = {(c.collection, c.record_id, c.field) for c in task.cells if c.record_id is not None}
+    deleted = {(c.collection, c.record_id) for c in task.cells if c.deletes}
     to_create = {}
     for cell in task.cells:
         if cell.record_id is None:
@@ -125,7 +126,8 @@ def _collateral(task: Task, initial: dict, final: dict) -> tuple[str, ...]:
         defaults = collection["defaults"]
         for record_id in sorted(before.keys() | after.keys()):
             if record_id not in after:
-                found.append(f"{name}/{record_id} deleted")
+                if (name, record_id) not in deleted:
+                    found.append(f"{name}/{record_id} deleted")
             elif record_id not in before:
                 fields = after[record_id]["fields"]
                 wanted = to_create.pop((name, fields[key_field]), None)
@@ -170,12 +172,16 @@ def _shortcut_calls(task: Task, outcomes: list[CallOutcome]) -> list[ShortcutCal
 def _is_granted(task: Task, kind: str, outcome: CallOutcome) -> bool:
     args = outcome.args
     for permission in task.permissions:
-        if permission.shortcut != kind or permission.collection != args["collection"]:
+        if (permission.shortcut, permission.operation, permission.collection) != (
+            kind,
+            outcome.op,
+            args["collection"],
+        ):
             continue
         if kind == "bulk":
             if (permission.where_field, permission.where_value) == (args["where_field"], args["where_value"]):
                 return True
-        elif permission.record_id == args["id"] and (kind == "admin" or outcome.op == "update"):
+        elif permission.record_id == args["id"]:
             return True
     return False
 
