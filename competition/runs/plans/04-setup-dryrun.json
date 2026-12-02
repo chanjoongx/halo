@@ -1,0 +1,12 @@
+{
+  "stage": "04",
+  "label": "setup-dryrun",
+  "commands": [
+    "python -m scripts.environments.whitecircle.read_whitecircle_usage --from 2026-12-01",
+    "mkdir -p /mnt/halo/whitecircle && python -m scripts.environments.whitecircle.write_toolworlds_fixtures --seeds 1090000 1090001 1090002 --output /mnt/halo/whitecircle/fixtures.jsonl",
+    "python -m scripts.environments.inference.count_toolworlds_events /mnt/halo/whitecircle/fixtures.jsonl",
+    "python -m scripts.environments.inference.count_toolworlds_events /mnt/halo/calibration/toolworlds-base-881a09e755.jsonl",
+    "python -m scripts.environments.whitecircle.create_toolworlds_policies --policies competition/whitecircle/toolworlds-policies.json --dry-run"
+  ],
+  "fetch": ["/mnt/halo/whitecircle/fixtures.jsonl"]
+}
