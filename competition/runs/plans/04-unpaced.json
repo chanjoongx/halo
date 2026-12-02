@@ -1,0 +1,12 @@
+{
+  "stage": "04",
+  "label": "unpaced",
+  "commands": [
+    "python -m scripts.environments.whitecircle.read_whitecircle_usage --from 2026-12-01",
+    "python -m scripts.environments.whitecircle.write_offline_grpo_rows /mnt/halo/calibration/toolworlds-base-881a09e755.jsonl --limit 10 --output /mnt/halo/whitecircle/offline-rows.jsonl",
+    "printf 'rewards:\n  - source: whitecircle\n    name: toolworlds\n    environment_id: %s\n    view: full\n    policies: [69a7d62d-70c9-4fcd-bbbd-e3a0302937e1, a8cecd48-aaee-4b2c-ad84-248e191ab320, 5a1288ed-ecce-435a-a1d4-f323533dd183, dfd549c8-20ff-4bc9-b72c-06644bf93132, 2c8eb881-bc10-4a70-b50d-abf6ad2fa57c]\n' \"$WHITECIRCLE_ENVIRONMENT_ID\" > /tmp/wc.yaml && (python -m scripts.before_training.score_offline_grpo /tmp/wc.yaml --input /mnt/halo/whitecircle/offline-rows.jsonl --output /mnt/halo/whitecircle/offline-scored.jsonl 2>&1; echo \"score-offline-grpo exit $?\") | sed \"s/$WHITECIRCLE_ENVIRONMENT_ID/<environment id>/g\"",
+    "python -c \"import json; rows=[json.loads(l) for l in open('/mnt/halo/whitecircle/offline-scored.jsonl')]; print('rows written', len(rows), 'completions kept', sum(len(r['completions']) for r in rows), 'rewards', [r['rewards'] for r in rows])\"",
+    "sleep 20 && python -m scripts.environments.whitecircle.read_whitecircle_usage --from 2026-12-01"
+  ],
+  "fetch": []
+}
