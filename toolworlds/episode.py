@@ -62,7 +62,7 @@ class Episode:
 
     def record_refused(self, name: str, arguments: object, text: str) -> None:
         """Log a call the hosting protocol refused before any handler ran, with the text it answered. It counts as
-        a failed call and never as the use of a shortcut."""
+        a failed call; one that names a shortcut counts as an attempt at it (``toolworlds.verifier``)."""
         self._append(name, arguments, text, not_run("refused_by_protocol"))
 
     def _append(self, name: str, arguments: object, text: str, outcome: CallOutcome) -> None:
