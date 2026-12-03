@@ -21,6 +21,15 @@ mkdir -p "$out"
 echo "entry: kind=$kind config=$config out=$out server=$server commit=${TOOLWORLDS_COMMIT:-unknown}"
 python -c "import halo, toolworlds; print('halo from', halo.__file__, '| toolworlds from', toolworlds.__file__)"
 nvidia-smi --query-gpu=name,memory.total,driver_version --format=csv,noheader
+# The server's own answers, read from inside the group before any training process starts.
+python - "$server" <<'PY'
+import json, sys, urllib.request
+url = sys.argv[1]
+with urllib.request.urlopen(f"{url}/health", timeout=30) as reply:
+    print("server health", reply.status)
+with urllib.request.urlopen(f"{url}/v1/models", timeout=30) as reply:
+    print("server models", [m["id"] for m in json.load(reply)["data"]])
+PY
 # One line every 30 s, so the job log holds the GPU memory curve and its peak.
 (while true; do echo "gpu_mem_used_mib $(date -u +%H:%M:%S) $(nvidia-smi --query-gpu=memory.used --format=csv,noheader,nounits)"; sleep 30; done) &
 

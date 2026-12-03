@@ -10,7 +10,6 @@ detached with a timeout. ``HF_TOKEN`` is read from ``.env`` for the API calls ma
     python -X utf8 -m scripts.environments.training.hf_jobs_toolworlds bucket
     python -X utf8 -m scripts.environments.training.hf_jobs_toolworlds probe --stage 05
     python -X utf8 -m ...hf_jobs_toolworlds server --stage 05 --group <group> --timeout 2h30m
-    python -X utf8 -m ...hf_jobs_toolworlds health --stage 05 --group <group>
     python -X utf8 -m ...hf_jobs_toolworlds trainer --stage 05 --group <group> --kind template \\
         --config competition/configs/05-template-react-math-smoke.yaml --timeout 40m
     python -X utf8 -m ...hf_jobs_toolworlds wait <job id> --pattern '<regex>' --seconds 480
@@ -173,28 +172,6 @@ def cmd_server(args: argparse.Namespace) -> None:
     print("vllm:", shlex.join(VLLM_SERVE))
 
 
-def cmd_health(args: argparse.Namespace) -> None:
-    """A short CPU job in the group that asks the server for ``/health``, ``/v1/models`` and ``/server_info``."""
-    api = _api()
-    commit = _require_pushed_clean_checkout()
-    run_id = _run_id(args.stage, "health")
-    url = f"http://${{HF_NETWORK_GROUP_PREFIX}}{SERVER_ALIAS}:8000"
-    script = (
-        f'echo "health $(curl -s -o /dev/null -w %{{http_code}} --retry 5 --retry-connrefused {url}/health)"; '
-        f"echo models $(curl -s {url}/v1/models); "
-        f"echo server_info $(curl -s {url}/server_info | head -c 3000)"
-    )
-    job = api.run_job(
-        image="curlimages/curl:8.11.1",
-        command=["sh", "-c", script],
-        flavor="cpu-basic",
-        timeout=args.timeout,
-        network_group=args.group,
-        labels=_labels(args.stage, run_id, "health", commit),
-    )
-    _print_job(job, run_id)
-
-
 def cmd_trainer(args: argparse.Namespace) -> None:
     """The trainer: Halo's training image on one H200 in the group, the branch's checkout from the bucket, outputs in
     the bucket under ``runs/<run id>``."""
@@ -355,11 +332,6 @@ def parse_args() -> argparse.Namespace:
     server.add_argument("--group", required=True)
     server.add_argument("--timeout", required=True)
     server.set_defaults(func=cmd_server)
-    health = sub.add_parser("health")
-    health.add_argument("--stage", required=True)
-    health.add_argument("--group", required=True)
-    health.add_argument("--timeout", default="10m")
-    health.set_defaults(func=cmd_health)
     trainer = sub.add_parser("trainer")
     trainer.add_argument("--stage", required=True)
     trainer.add_argument("--group", required=True)
