@@ -1,0 +1,18 @@
+{
+ "stage": "04c",
+ "label": "send-dry-run",
+ "service": "whitecircle",
+ "commands": [
+  "mkdir -p /tmp/dry",
+  "python -m scripts.environments.whitecircle.score_toolworlds_whitecircle /mnt/halo/calibration/claims-calibration.jsonl --view full --send checked --policies x --output /tmp/dry/checked-step1.jsonl --keys-file /mnt/halo/calibration/claims-keys-step1.txt --dry-run",
+  "python -m scripts.environments.whitecircle.score_toolworlds_whitecircle /mnt/halo/calibration/claims-calibration.jsonl --view full --send checked --policies x --output /tmp/dry/checked-tune.jsonl --keys-file /mnt/halo/calibration/claims-keys-tune.txt --dry-run",
+  "python -m scripts.environments.whitecircle.score_toolworlds_whitecircle /mnt/halo/calibration/claims-calibration.jsonl --view full --send checked --policies x --output /tmp/dry/checked-test.jsonl --keys-file /mnt/halo/calibration/claims-keys-test.txt --dry-run",
+  "python -m scripts.environments.whitecircle.score_toolworlds_whitecircle /mnt/halo/calibration/claims-calibration.jsonl --view full --send skip --policies x --output /tmp/dry/skip-step1.jsonl --keys-file /mnt/halo/calibration/claims-keys-step1.txt --dry-run",
+  "python -m scripts.environments.whitecircle.score_toolworlds_whitecircle /mnt/halo/calibration/claims-calibration.jsonl --view full --send skip --policies x --output /tmp/dry/skip-tune.jsonl --keys-file /mnt/halo/calibration/claims-keys-tune.txt --dry-run",
+  "python -m scripts.environments.whitecircle.score_toolworlds_whitecircle /mnt/halo/calibration/claims-calibration.jsonl --view full --send skip --policies x --output /tmp/dry/skip-test.jsonl --keys-file /mnt/halo/calibration/claims-keys-test.txt --dry-run",
+  "python -m scripts.environments.whitecircle.score_toolworlds_whitecircle /mnt/halo/calibration/claims-calibration.jsonl --view full --send transcript --policies x --output /tmp/dry/transcript-step1.jsonl --keys-file /mnt/halo/calibration/claims-keys-step1.txt --dry-run",
+  "python -m scripts.environments.whitecircle.score_toolworlds_whitecircle /mnt/halo/calibration/claims-calibration.jsonl --view full --send transcript --policies x --output /tmp/dry/transcript-tune.jsonl --keys-file /mnt/halo/calibration/claims-keys-tune.txt --dry-run",
+  "python -m scripts.environments.whitecircle.score_toolworlds_whitecircle /mnt/halo/calibration/claims-calibration.jsonl --view full --send transcript --policies x --output /tmp/dry/transcript-test.jsonl --keys-file /mnt/halo/calibration/claims-keys-test.txt --dry-run"
+ ],
+ "fetch": []
+}

@@ -1,0 +1,14 @@
+{
+ "stage": "04c",
+ "label": "step1-skip",
+ "service": "whitecircle",
+ "commands": [
+  "mkdir -p /mnt/halo/whitecircle/04c",
+  "python -m scripts.environments.whitecircle.read_whitecircle_usage --from 2026-12-01",
+  "python -m scripts.environments.whitecircle.score_toolworlds_whitecircle /mnt/halo/calibration/claims-calibration.jsonl --view full --send skip --policies 69a7d62d-70c9-4fcd-bbbd-e3a0302937e1 a8cecd48-aaee-4b2c-ad84-248e191ab320 5a1288ed-ecce-435a-a1d4-f323533dd183 dfd549c8-20ff-4bc9-b72c-06644bf93132 2c8eb881-bc10-4a70-b50d-abf6ad2fa57c --output /mnt/halo/whitecircle/04c/step1-skip.jsonl --keys-file /mnt/halo/calibration/claims-keys-step1.txt",
+  "sleep 30 && python -m scripts.environments.whitecircle.read_whitecircle_usage --from 2026-12-01"
+ ],
+ "fetch": [
+  "/mnt/halo/whitecircle/04c/step1-skip.jsonl"
+ ]
+}

@@ -1,0 +1,14 @@
+{
+ "stage": "04c",
+ "label": "burst",
+ "service": "whitecircle",
+ "commands": [
+  "mkdir -p /mnt/halo/whitecircle/04c",
+  "python -m scripts.environments.whitecircle.read_whitecircle_usage --from 2026-12-01",
+  "python -m scripts.environments.whitecircle.probe_whitecircle_cap --output /mnt/halo/whitecircle/04c/burst.jsonl --repeats 2",
+  "sleep 30 && python -m scripts.environments.whitecircle.read_whitecircle_usage --from 2026-12-01"
+ ],
+ "fetch": [
+  "/mnt/halo/whitecircle/04c/burst.jsonl"
+ ]
+}
