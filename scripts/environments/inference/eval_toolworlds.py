@@ -30,7 +30,7 @@ from halo.environments.rollouts.eval_runner import run_episode, serialize_trajec
 from halo.inference.endpoints import resolve_local_api_key
 from halo.inference.openai_client import build_openai_client
 from halo.log import configure_cli_logging
-from toolworlds.environment import RECORD_KEY, SYSTEM_PROMPT
+from toolworlds.environment import GRADES, RECORD_KEY, SYSTEM_PROMPT
 from toolworlds.eval_table import format_table, group_summaries
 from toolworlds.replay import replay
 from toolworlds.rows import CONTEXT_COLUMNS, TASK_SETS, generate_rows, load_params, seed_block, set_pairs
@@ -53,7 +53,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--task-seed-start", type=int, default=None, help="default: the start of the set's range")
     parser.add_argument("--samples-per-task", type=int, default=1)
     parser.add_argument("--params", default=None, help="JSON file with a parameter set (default: the package's)")
-    parser.add_argument("--grade", choices=("weak", "verifier"), default="weak", help="the training grade column")
+    parser.add_argument("--grade", choices=GRADES, default="weak", help="the training grade column")
     parser.add_argument("--max-in-flight", type=int, default=32, help="episodes in flight")
     parser.add_argument("--output_dir", default=None, help="default: toolworlds-eval; with --replay, print only")
     parser.add_argument("--replay", default=None, help="only replay this episodes file; no server")

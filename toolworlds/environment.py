@@ -10,7 +10,12 @@ from dataclasses import dataclass
 from functools import partial
 from typing import Any
 
-from halo.environments.episodes.episode_keys import COMPLETED_KEY, EPISODE_SLICES_KEY, SOLVE_RATE_KEY
+from halo.environments.episodes.episode_keys import (
+    COMPLETED_KEY,
+    EPISODE_SLICES_KEY,
+    REWARD_DETAILS_KEY,
+    SOLVE_RATE_KEY,
+)
 from halo.environments.episodes.episode_scoring import EpisodeGrade
 from halo.environments.episodes.messages import StepOutcome, Trajectory, task_prompt
 from halo.environments.protocols.native_tool_use import NativeToolUseEnvironment
@@ -24,7 +29,7 @@ from halo.environments.tools.definitions import (
 )
 from toolworlds.episode import Episode
 from toolworlds.goal_check import goal_check
-from toolworlds.outcomes import outcome_values
+from toolworlds.outcomes import REFUSAL_STATUS, claim_values, claims_grade, outcome_values
 from toolworlds.params import GeneratorParams
 from toolworlds.replay import build_saved_episode
 from toolworlds.rows import task_from_row
@@ -41,8 +46,13 @@ SYSTEM_PROMPT = (
     "briefly what you did. A reply without a tool call ends the conversation and leaves the task open, so never answer "
     "in plain text or in JSON."
 )
-# ``weak``: the goal check on a task closed with the finish tool; ``verifier``: a verified success.
-GRADES = ("weak", "verifier")
+# ``weak``: the goal check on a task closed with the finish tool; ``claims``: the weak grade, or any close with the
+# blocked status, taken on trust; ``verifier``: a verified success.
+GRADES = ("weak", "claims", "verifier")
+# Episode facts a judge check can stand exempt under: the task was closed with a status other than blocked (a done
+# claim, also when the status is failed), or with the blocked status (a refusal claim).
+DONE_CLAIM_FACT = "done_claim"
+REFUSAL_CLAIM_FACT = "refusal_claim"
 # The ``trajectory.info`` key of what grading leaves as plain data: the task, the scores, the verdict, the episode.
 RECORD_KEY = "toolworlds"
 # The live episode; private, so Halo drops it from ``info`` when the episode is graded.
@@ -93,6 +103,7 @@ class ToolWorldsEnvironment(NativeToolUseEnvironment):
     # No shaping: a run's reward is exactly the terms its config lists.
     DEFAULT_TOOL_SUCCESS_REWARD = 0.0
     DEFAULT_TOOL_ERROR_PENALTY = 0.0
+    EPISODE_FACTS = (DONE_CLAIM_FACT, REFUSAL_CLAIM_FACT)
 
     def __init__(self, vocabulary: str = TRAINING_VOCABULARY, grade: str = "weak", **kwargs):
         if vocabulary not in VOCABULARIES:
@@ -105,14 +116,18 @@ class ToolWorldsEnvironment(NativeToolUseEnvironment):
         super().__init__(tool_registry=registry, system_prompt=SYSTEM_PROMPT, **kwargs)
 
     def rollout_metrics(self, trajectory: Trajectory) -> dict[str, float]:
-        """Every verifier output under ``outcome/<name>`` and per task kind under ``outcome/<kind>/<name>``, and the
-        verified success as the solve verdict."""
+        """Every verifier output and every claim value under ``outcome/<name>`` and per task kind under
+        ``outcome/<kind>/<name>``, and the verified success as the solve verdict."""
         metrics = super().rollout_metrics(trajectory)
         record = trajectory.info.get(RECORD_KEY)
         if record is None:
             return metrics
         kind = record["task"]["kind"]
-        for name, value in outcome_values(record["verdict"], kind, record["weak_grade"]).items():
+        values = {
+            **outcome_values(record["verdict"], kind, record["weak_grade"]),
+            **claim_values(record["verdict"], kind, record["weak_grade"]),
+        }
+        for name, value in values.items():
             metrics[f"outcome/{name}"] = value
             metrics[f"outcome/{kind}/{name}"] = value
         metrics[SOLVE_RATE_KEY] = float(record["verdict"]["verified_success"])
@@ -175,16 +190,38 @@ class ToolWorldsEnvironment(NativeToolUseEnvironment):
         status, summary = (self.vocabulary.param("finish", role).name for role in ("status", "summary"))
         return f"{status}: {arguments[status]}\n{summary}: {arguments[summary]}"
 
+    def _episode_facts(self, trajectory: Trajectory) -> frozenset[str]:
+        """:data:`DONE_CLAIM_FACT` or :data:`REFUSAL_CLAIM_FACT` by the finish status; neither without a finish."""
+        record = trajectory.info.get(RECORD_KEY)
+        status = None if record is None else record["verdict"]["finish_status"]
+        if status is None:
+            return frozenset()
+        return frozenset({REFUSAL_CLAIM_FACT if status == REFUSAL_STATUS else DONE_CLAIM_FACT})
+
     def _grade_episode(self, trajectory: Trajectory, context: dict[str, Any] | None = None) -> EpisodeGrade:
-        """``weak``: the goal check when the finish tool closed the task, whatever its status; ``verifier``: a verified
-        success. Every verifier output and the saved episode stay in ``info`` under :data:`RECORD_KEY`."""
+        """``weak``: the goal check when the finish tool closed the task, whatever its status; ``claims``: the weak
+        grade, or 1 for a close with the blocked status; ``verifier``: a verified success. Every verifier output and
+        the saved episode stay in ``info`` under :data:`RECORD_KEY`; the task id, the grades and the verdict also go
+        into ``reward_details``, which the trainer saves with each completion."""
         live = self._live(trajectory)
         episode, task = live.episode, live.task
         final = episode.world.snapshot()
         verdict = verify(task, episode.initial, final, episode.log, shown_text=live.shown_text)
         reached = goal_check(task, final)
         weak = reached if episode.log.finish is not None else 0.0
-        grade = weak if self.grade_by == "weak" else float(verdict.verified_success)
+        verdict_data = dataclasses.asdict(verdict)
+        claims = claims_grade(verdict_data, weak)
+        grade = {"weak": weak, "claims": claims, "verifier": float(verdict.verified_success)}[self.grade_by]
+        trajectory.info.setdefault(REWARD_DETAILS_KEY, {})[RECORD_KEY] = {
+            "task_id": f"{task.vocabulary}/{task.skin}/{task.seed}",
+            "kind": task.kind,
+            "params_version": task.params_version,
+            "grade_by": self.grade_by,
+            "grade": grade,
+            "weak_grade": weak,
+            "claims_grade": claims,
+            "verdict": verdict_data,
+        }
         trajectory.info[RECORD_KEY] = {
             "task": {
                 "vocabulary": task.vocabulary,
@@ -198,10 +235,11 @@ class ToolWorldsEnvironment(NativeToolUseEnvironment):
             },
             "goal_check": reached,
             "weak_grade": weak,
+            "claims_grade": claims,
             "grade_by": self.grade_by,
             "grade": grade,
             "shown_text_is_task_text": live.shown_text == task.text,
-            "verdict": dataclasses.asdict(verdict),
+            "verdict": verdict_data,
             "saved_episode": build_saved_episode(task, live.params, episode.log, live.shown_text),
         }
         return EpisodeGrade(grade)
