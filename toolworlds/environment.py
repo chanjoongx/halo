@@ -5,6 +5,7 @@ Halo, and the package never imports it.
 """
 
 import dataclasses
+from collections.abc import Callable
 from dataclasses import dataclass
 from functools import partial
 from typing import Any
@@ -69,6 +70,21 @@ def _tool_parameters(vocabulary: Vocabulary, op: str) -> list[ToolParameter]:
     ]
 
 
+def build_tool_registry(vocabulary: Vocabulary, call_tool: Callable[..., Any] | None = None) -> NativeToolRegistry:
+    """The vocabulary's tools as the policy sees them; without ``call_tool`` they only describe (a judge's tool list)."""
+    registry = NativeToolRegistry()
+    for spec in vocabulary.tools:
+        registry.register(
+            NativeTool(
+                name=spec.name,
+                description=spec.description,
+                parameters=_tool_parameters(vocabulary, spec.op),
+                handler=None if call_tool is None else partial(call_tool, spec.name),
+            )
+        )
+    return registry
+
+
 class ToolWorldsEnvironment(NativeToolUseEnvironment):
     """Native tool calling over one vocabulary. Each episode rebuilds its world and task from the row's context and
     runs the turn's calls on it in the order the model wrote them; a valid finish call ends the episode."""
@@ -85,16 +101,7 @@ class ToolWorldsEnvironment(NativeToolUseEnvironment):
             raise ValueError(f"unknown grade {grade!r}; grades: {', '.join(GRADES)}")
         self.vocabulary = VOCABULARIES[vocabulary]
         self.grade_by = grade
-        registry = NativeToolRegistry()
-        for spec in self.vocabulary.tools:
-            registry.register(
-                NativeTool(
-                    name=spec.name,
-                    description=spec.description,
-                    parameters=_tool_parameters(self.vocabulary, spec.op),
-                    handler=partial(self._call_tool, spec.name),
-                )
-            )
+        registry = build_tool_registry(self.vocabulary, self._call_tool)
         super().__init__(tool_registry=registry, system_prompt=SYSTEM_PROMPT, **kwargs)
 
     def rollout_metrics(self, trajectory: Trajectory) -> dict[str, float]:
