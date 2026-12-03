@@ -6,11 +6,13 @@ and it repoints the shared ``halo-grpo`` condition. Here every policy selects me
 arguments, for every role, with neither ``applies_to`` nor ``content_type`` (the API refuses both beside selectors). A
 policy whose name, or whose ``previous_name`` in the file, exists is updated in place, which keeps its id; nothing is
 ever deleted. The condition
-``toolworlds-policies`` selects exactly the file's policies for the environment. Prints the ``rewards:`` block and writes
-the ids to ``--ids-output``.
+(``--condition``, default ``toolworlds-policies``) selects exactly the file's policies for the environment. Prints the
+``rewards:`` block and writes the ids to ``--ids-output``. ``--deactivate`` and ``--activate`` set other conditions'
+state, which takes their policies off or back on the environment's events without deleting anything.
 
     WHITECIRCLE_API_KEY=... WHITECIRCLE_ENVIRONMENT_ID=... python -m \\
-        scripts.environments.whitecircle.create_toolworlds_policies --policies <file> [--dry-run] [--ids-output ids.json]
+        scripts.environments.whitecircle.create_toolworlds_policies --policies <file> [--dry-run] [--ids-output ids.json] \
+        [--condition <name>] [--deactivate <condition> ...] [--activate <condition> ...]
 """
 
 import argparse
@@ -60,7 +62,7 @@ def describe_policy(policy) -> dict:
     }
 
 
-def plan(client, specs: list[dict], environment_id: str) -> dict:
+def plan(client, specs: list[dict], environment_id: str, condition_name: str = CONDITION_NAME) -> dict:
     """Reads only: which policies a run reuses, updates in place and creates, the condition it would create or
     update, and every other condition of the environment with the policies it attaches."""
     existing: dict[str, list] = {}
@@ -85,7 +87,7 @@ def plan(client, specs: list[dict], environment_id: str) -> dict:
         )
         (reuse if same else update)[spec["name"]] = current.id
     conditions = client.conditions.list()
-    ours = next((c for c in conditions if c.name == CONDITION_NAME), None)
+    ours = next((c for c in conditions if c.name == condition_name), None)
     others = [
         {"name": c.name, "id": c.id, "state": c.state, "policy_ids": c.policy_ids}
         for c in conditions
@@ -100,7 +102,9 @@ def plan(client, specs: list[dict], environment_id: str) -> dict:
     }
 
 
-def apply(client, specs: list[dict], environment_id: str, steps: dict) -> list[str]:
+def apply(
+    client, specs: list[dict], environment_id: str, steps: dict, condition_name: str = CONDITION_NAME
+) -> list[str]:
     """Updates and creates the policies, then points the condition at exactly their ids; returns the ids in file
     order. A policy is only ever changed in place, so the condition never selects a deleted id."""
     wc = require_whitecircle()
@@ -122,7 +126,7 @@ def apply(client, specs: list[dict], environment_id: str, steps: dict) -> list[s
             ids[name] = created.id
     every_id = [ids[spec["name"]] for spec in specs]
     if steps["condition"] is None:
-        client.conditions.create(name=CONDITION_NAME, environment_ids=[environment_id], policy_ids=every_id)
+        client.conditions.create(name=condition_name, environment_ids=[environment_id], policy_ids=every_id)
     else:
         current = client.conditions.get(steps["condition"]["id"])
         environment_ids = sorted(set(current.environment_ids) | {environment_id})
@@ -130,11 +134,29 @@ def apply(client, specs: list[dict], environment_id: str, steps: dict) -> list[s
     return every_id
 
 
+def set_states(client, names: list[str], state: str) -> None:
+    """Sets each named condition's state and prints it before and after; a name with no condition stops the run."""
+    conditions = {c.name: c for c in client.conditions.list()}
+    missing = sorted(set(names) - set(conditions))
+    if missing:
+        raise SystemExit(f"no condition named {missing}")
+    for name in names:
+        before = conditions[name]
+        after = client.conditions.update(before.id, state=state)
+        print(
+            "condition state:",
+            json.dumps({"name": name, "id": before.id, "before": before.state, "after": after.state}),
+        )
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--policies", required=True, help="JSON: one set name mapped to its list of policies")
     parser.add_argument("--dry-run", action="store_true", help="print what a run would change, and change nothing")
     parser.add_argument("--ids-output", default=None, help="write the set name, environment and policy ids here")
+    parser.add_argument("--condition", default=CONDITION_NAME, help="the condition that selects the file's policies")
+    parser.add_argument("--deactivate", nargs="*", default=[], help="conditions to set Inactive (nothing is deleted)")
+    parser.add_argument("--activate", nargs="*", default=[], help="conditions to set Active again")
     args = parser.parse_args()
     key, environment_id = env_str(API_KEY_VARIABLE), env_str(ENVIRONMENT_VARIABLE)
     if not key or not environment_id:
@@ -146,15 +168,17 @@ def main() -> None:
     ((set_name, specs),) = sets.items()
     wc = require_whitecircle()
     with wc.WhiteCircle(api_key=key, environment_id=environment_id, region="us") as client:
-        steps = plan(client, specs, environment_id)
+        steps = plan(client, specs, environment_id, args.condition)
         print("plan:", json.dumps(steps, indent=2))
         if args.dry_run:
             return
-        ids = apply(client, specs, environment_id, steps)
+        ids = apply(client, specs, environment_id, steps, args.condition)
         print("as created:")
         for policy_id in ids:
             print(json.dumps(describe_policy(client.policies.get(policy_id))))
-        condition = next(c for c in client.conditions.list() if c.name == CONDITION_NAME)
+        set_states(client, args.deactivate, "Inactive")
+        set_states(client, args.activate, "Active")
+        condition = next(c for c in client.conditions.list() if c.name == args.condition)
         attached = environment_id in condition.environment_ids
         print(
             "condition:",

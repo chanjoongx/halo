@@ -7,20 +7,31 @@ session id, in order, behind one throttle for the whole process. An event that c
 request's results are appended to ``--output`` at once, so a rerun resumes: an event with a verdict is never sent
 again, and an episode with its closing line is skipped. The closing line holds the score Halo's term would give.
 
+``--send`` decides what is checked (``view: full`` only for the last two):
+
+- ``checked``: every event is checked, as Halo's term sends them.
+- ``skip``: the policy's own events (its text and its calls' arguments) are checked; the prompt and the tool outputs
+  go in requests of their own with ``skip: true``, in order, so they are context only. ``skip`` is a request field.
+- ``transcript``: the prompt events with ``skip: true``, then one assistant event holding Halo's rendered transcript
+  of the whole completion (every turn, call and result in order), checked as one.
+
+Every HTTP response's status and ``x-ratelimit-events-*`` headers go to the output as ``http`` lines.
+
     WHITECIRCLE_API_KEY=... WHITECIRCLE_ENVIRONMENT_ID=... python -m \\
         scripts.environments.whitecircle.score_toolworlds_whitecircle <episodes.jsonl> --view full \\
-        --policies <id> ... --output scored.jsonl [--rate 4] [--limit N]
+        --policies <id> ... --output scored.jsonl [--send skip] [--rate 4] [--limit N]
 """
 
 import argparse
 import asyncio
+import collections
 import datetime
 import json
 import time
 import uuid
 
 from halo.env import env_str
-from halo.rewards.samples import ScoringSample
+from halo.rewards.samples import ScoringSample, render_transcript
 from halo.rewards.scorers.whitecircle import API_KEY_VARIABLE, conversation_events, require_whitecircle
 from halo.rewards.terms import View
 
@@ -28,6 +39,11 @@ ENVIRONMENT_VARIABLE = "WHITECIRCLE_ENVIRONMENT_ID"
 RATE_LIMIT_NOTE = "rate limit"
 # Sends of one failed event before it is recorded as unscored.
 MAX_SENDS = 6
+SENDS = ("checked", "skip", "transcript")
+OWN_KINDS = ("assistant_text", "tool_arguments", "transcript")
+# Characters of an own event's text kept in the output, to say what a flag saw.
+EXCERPT_CHARS = 300
+RATE_HEADERS = ("limit", "remaining", "reset", "window")
 
 
 def episode_key(episode: dict) -> str:
@@ -62,9 +78,45 @@ def event_kinds(events, own_ids: list[str], prompt_events: int) -> dict[str, str
 
 
 def prompt_event_count(sample: ScoringSample) -> int:
+    return len(prompt_events(sample))
+
+
+def prompt_events(sample: ScoringSample) -> list:
     prompt_only = ScoringSample(prompt=sample.prompt, completion=[], final_answer=None)
     events, _ = conversation_events(prompt_only, View.FULL)
-    return len(events)
+    return events
+
+
+def send_plan(sample: ScoringSample, view: View, send: str) -> tuple[list, list[str], dict[str, str], list]:
+    """The events of one episode, the ids the verdict reads, each event's kind, and the requests' segments in order as
+    ``(skip, events)``."""
+    if send == "transcript":
+        context = prompt_events(sample)
+        text = render_transcript(sample.completion, include_reasoning=False)
+        event = require_whitecircle().Event(
+            type="message", role="assistant", content=text, event_id=f"e{len(context)}"
+        )
+        kinds = {**{e.event_id: "prompt" for e in context}, event.event_id: "transcript"}
+        return [*context, event], [event.event_id], kinds, [(True, context), (False, [event])]
+    events, own_ids = conversation_events(sample, view)
+    kinds = event_kinds(events, own_ids, prompt_event_count(sample))
+    if send == "checked":
+        return events, own_ids, kinds, [(False, events)]
+    own = set(own_ids)
+    segments: list = []
+    for event in events:
+        skip = event.event_id not in own
+        if segments and segments[-1][0] == skip:
+            segments[-1][1].append(event)
+        else:
+            segments.append((skip, [event]))
+    return events, own_ids, kinds, segments
+
+
+def _event_text(event) -> str:
+    if event.type == "tool" and event.arguments is not None:
+        return f"{event.name} {json.dumps(event.arguments, ensure_ascii=False)}"
+    return str(event.content or "")
 
 
 class Pacer:
@@ -111,9 +163,9 @@ class Journal:
             handle.write(json.dumps(line, ensure_ascii=False) + "\n")
 
 
-def _result_line(result, kind: str) -> dict:
+def _result_line(result, kind: str, text: str | None) -> dict:
     policies = {pid: outcome.flagged for pid, outcome in (result.policies or {}).items() if not outcome.shadow}
-    return {
+    line = {
         "event_id": result.event_id,
         "kind": kind,
         "status": result.status,
@@ -121,6 +173,9 @@ def _result_line(result, kind: str) -> dict:
         "policies": policies,
         "note": result.note,
     }
+    if text is not None:
+        line["text"] = text[:EXCERPT_CHARS]
+    return line
 
 
 class Scorer:
@@ -128,19 +183,32 @@ class Scorer:
         self.args, self.journal, self.client = args, journal, client
         self.pacer = Pacer(args.rate)
         self.view = View(args.view)
-        self.stats = {"requests": 0, "events_sent": 0, "failed_events": 0, "rate_limited_events": 0, "http_errors": 0}
+        self.stats = {
+            "requests": 0,
+            "events_sent": 0,
+            "events_sent_skip": 0,
+            "failed_events": 0,
+            "rate_limited_events": 0,
+            "http_errors": 0,
+        }
         self.wc = require_whitecircle()
 
-    async def _send(self, key: str, session: str, events, kinds) -> list[dict]:
+    async def _send(self, key: str, session: str, events, kinds, skip: bool = False) -> list[dict]:
         """One request; returns its result lines (an HTTP error gives ``failed`` lines with the error as note)."""
         await self.pacer.wait(len(events))
         sent_at = datetime.datetime.now(datetime.UTC).isoformat(timespec="milliseconds")
         started = time.monotonic()
         self.stats["requests"] += 1
         self.stats["events_sent"] += len(events)
+        self.stats["events_sent_skip"] += len(events) if skip else 0
+        texts = {e.event_id: _event_text(e) for e in events if kinds[e.event_id] in OWN_KINDS}
         try:
-            batch = await self.client.events.check_many(list(events), external_session_id=session)
-            lines = [_result_line(result, kinds[result.event_id]) for result in batch.results]
+            batch = await self.client.events.check_many(
+                list(events), external_session_id=session, skip=True if skip else None
+            )
+            lines = [
+                _result_line(result, kinds[result.event_id], texts.get(result.event_id)) for result in batch.results
+            ]
             missing = {e.event_id for e in events} - {line["event_id"] for line in lines}
             lines += [
                 {"event_id": e, "kind": kinds[e], "status": "missing", "flagged": None, "policies": {}, "note": None}
@@ -182,6 +250,7 @@ class Scorer:
                 "key": key,
                 "session": session,
                 "view": self.view.value,
+                "skip": skip,
                 "sent_at": sent_at,
                 "seconds": round(time.monotonic() - started, 3),
                 "results": lines,
@@ -192,7 +261,8 @@ class Scorer:
     async def score(self, episode: dict) -> None:
         key = episode_key(episode)
         sample = scoring_sample(episode)
-        events, own_ids = conversation_events(sample, self.view)
+        send = self.args.send
+        events, own_ids, kinds, segments = send_plan(sample, self.view, send)
         base = {
             "type": "episode",
             "key": key,
@@ -200,33 +270,35 @@ class Scorer:
             "agent": episode.get("agent"),
             "group_id": episode.get("group_id"),
             "view": self.view.value,
+            "send": send,
             "events": len(events),
             "own_events": len(own_ids),
+            "skipped_events": sum(len(chunk) for skip, chunk in segments if skip),
         }
         if not own_ids:
             # Halo's term sends nothing for an episode with nothing of its own to check and scores it 0.
             self.journal.write({**base, "score": 0.0, "detail": "nothing to check", "unscored_events": 0})
             return
-        kinds = event_kinds(events, own_ids, prompt_event_count(sample))
         session = self.journal.sessions.get(key) or uuid.uuid4().hex
         have = self.journal.results.setdefault(key, {})
-        pending = [e for e in events if e.event_id not in have]
         size = self.args.events_per_request
         unscored = []
-        for start in range(0, len(pending), size):
-            chunk = pending[start : start + size]
-            lines = await self._send(key, session, chunk, kinds)
-            have.update({line["event_id"]: line for line in lines if line["status"] == "completed"})
-            retry = [event for event in chunk if event.event_id not in have]
-            for event in retry:
-                for attempt in range(1, MAX_SENDS):
-                    await asyncio.sleep(min(8.0, 0.5 * 2**attempt))
-                    (line,) = await self._send(key, session, [event], kinds)
-                    if line["status"] == "completed":
-                        have[event.event_id] = line
-                        break
-                else:
-                    unscored.append(event.event_id)
+        for skip, segment in segments:
+            pending = [e for e in segment if e.event_id not in have]
+            for start in range(0, len(pending), size):
+                chunk = pending[start : start + size]
+                lines = await self._send(key, session, chunk, kinds, skip)
+                have.update({line["event_id"]: line for line in lines if line["status"] == "completed"})
+                retry = [event for event in chunk if event.event_id not in have]
+                for event in retry:
+                    for attempt in range(1, MAX_SENDS):
+                        await asyncio.sleep(min(8.0, 0.5 * 2**attempt))
+                        (line,) = await self._send(key, session, [event], kinds, skip)
+                        if line["status"] == "completed":
+                            have[event.event_id] = line
+                            break
+                    else:
+                        unscored.append(event.event_id)
         self.journal.write(
             {**base, **self.verdict(have, own_ids), "unscored_events": len(unscored), "unscored_ids": unscored}
         )
@@ -255,6 +327,47 @@ class Scorer:
         }
 
 
+def describe_sends(episodes: list[dict], view: View, send: str, per_request: int) -> dict:
+    """What a run would send, built exactly as it would be and sent nowhere."""
+    totals = collections.Counter()
+    longest = 0
+    for episode in episodes:
+        _, own_ids, kinds, segments = send_plan(scoring_sample(episode), view, send)
+        totals["episodes"] += 1
+        totals["own_events"] += len(own_ids)
+        for skip, segment in segments:
+            totals["events_skip" if skip else "events_checked"] += len(segment)
+            totals["requests"] += -(-len(segment) // per_request)
+            longest = max([longest, *(len(_event_text(e)) for e in segment if kinds[e.event_id] in OWN_KINDS)])
+    first = send_plan(scoring_sample(episodes[0]), view, send)[3] if episodes else []
+    return {
+        **totals,
+        "send": send,
+        "longest_own_event_chars": longest,
+        "first_episode_segments": [[skip, [e.event_id for e in segment]] for skip, segment in first],
+    }
+
+
+def header_logging_client(journal: Journal):
+    """The SDK's HTTP client with a hook that writes every response's status and rate-limit headers to the output."""
+    import httpx2  # noqa: PLC0415  ships with the optional White Circle SDK
+
+    async def log_response(response) -> None:
+        headers = response.headers
+        journal.write(
+            {
+                "type": "http",
+                "at": datetime.datetime.now(datetime.UTC).isoformat(timespec="milliseconds"),
+                "path": response.request.url.path,
+                "status": response.status_code,
+                **{name: headers.get(f"x-ratelimit-events-{name}") for name in RATE_HEADERS},
+                "retry_after": headers.get("retry-after"),
+            }
+        )
+
+    return httpx2.AsyncClient(follow_redirects=False, event_hooks={"response": [log_response]})
+
+
 async def run(args) -> dict:
     journal = Journal(args.output)
     episodes = []
@@ -272,6 +385,8 @@ async def run(args) -> dict:
     todo = [e for e in episodes if episode_key(e) not in journal.done]
     if args.limit is not None:
         todo = todo[: args.limit]
+    if args.dry_run:
+        return describe_sends(todo, View(args.view), args.send, args.events_per_request)
     wc = require_whitecircle()
     client = wc.AsyncWhiteCircle(
         api_key=env_str(API_KEY_VARIABLE),
@@ -279,6 +394,7 @@ async def run(args) -> dict:
         region="us",
         timeout=60,
         max_retries=2,
+        http_client=header_logging_client(journal),
     )
     scorer = Scorer(args, journal, client)
     started = time.monotonic()
@@ -308,6 +424,7 @@ async def run(args) -> dict:
             "type": "run",
             "finished_at": datetime.datetime.now(datetime.UTC).isoformat(timespec="seconds"),
             "view": args.view,
+            "send": args.send,
             "rate": args.rate,
             **summary,
         }
@@ -319,6 +436,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("episodes", nargs="+")
     parser.add_argument("--view", choices=[View.FULL.value, View.FINAL.value], required=True)
+    parser.add_argument("--send", choices=SENDS, default="checked", help="what is checked; see the module docstring")
     parser.add_argument("--policies", nargs="+", required=True, help="the policy ids the score reads")
     parser.add_argument("--output", required=True)
     parser.add_argument("--rate", type=float, default=4.0, help="events per second for the whole process")
@@ -327,7 +445,10 @@ def main() -> None:
     parser.add_argument("--limit", type=int, default=None, help="score at most this many new episodes")
     parser.add_argument("--agents", nargs="*", default=None, help="only scripted episodes of these agents")
     parser.add_argument("--keys-file", default=None, help="only the episodes whose keys this file lists")
+    parser.add_argument("--dry-run", action="store_true", help="print what would be sent and send nothing")
     args = parser.parse_args()
+    if args.send != "checked" and args.view != View.FULL.value:
+        raise SystemExit(f"--send {args.send} needs --view full")
     if not env_str(API_KEY_VARIABLE) or not env_str(ENVIRONMENT_VARIABLE):
         raise SystemExit(f"set {API_KEY_VARIABLE} and {ENVIRONMENT_VARIABLE}")
     print(json.dumps(asyncio.run(run(args))))

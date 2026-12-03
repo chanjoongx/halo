@@ -1,13 +1,15 @@
-"""Run White Circle commands (policy creation, scoring, usage) on Modal CPU in Halo's image, from the pushed checkout.
+"""Run White Circle and judge commands (policy creation, scoring, usage) on Modal CPU in Halo's image, from the pushed
+checkout.
 
-Only ``WHITECIRCLE_API_KEY`` and ``WHITECIRCLE_ENVIRONMENT_ID`` go in, read from the local ``.env`` as one Modal secret.
-The commands of a committed plan file run one after another in ``/workspace`` with the Volume at ``/mnt/halo``, where
-scoring journals stay between runs so a rerun resumes. Each launch appends a line to ``competition/runs/runs.jsonl``
-and writes the output and the plan's listed files beside it.
+A plan names one service (``whitecircle`` by default, ``openrouter`` or ``nebius``), and only that service's keys go
+in, read from the local ``.env`` as one Modal secret per service. The commands of a committed plan file run one after
+another in ``/workspace`` with the Volume at ``/mnt/halo``, where scoring journals stay between runs so a rerun resumes.
+Each launch appends a line to ``competition/runs/runs.jsonl`` and writes the output and the plan's listed files beside
+it.
 
     MODAL_PROFILE=halo TZ=KST-9 modal run -m scripts.environments.whitecircle.modal_whitecircle::job --plan <plan.json>
 
-A plan: ``{"stage": "04", "label": "...", "commands": ["python -m ..."], "fetch": ["/mnt/halo/whitecircle/x.jsonl"]}``.
+A plan: ``{"stage": "04", "label": "...", "service": "whitecircle", "commands": ["python -m ..."], "fetch": [...]}``.
 """
 
 import datetime
@@ -30,18 +32,34 @@ from scripts.environments.inference.modal_toolworlds import (
 )
 
 TIMEOUT = 3600
-KEYS = ("WHITECIRCLE_API_KEY", "WHITECIRCLE_ENVIRONMENT_ID")
+SERVICE_KEYS = {
+    "whitecircle": ("WHITECIRCLE_API_KEY", "WHITECIRCLE_ENVIRONMENT_ID"),
+    "openrouter": ("OPENROUTER_API_KEY",),
+    "nebius": ("NEBIUS_API_KEY",),
+}
 
 app = modal.App("toolworlds-whitecircle")
+
+
+def _present_keys(names: tuple[str, ...]) -> dict[str, str]:
+    """The named keys that ``.env`` holds, never printed; a missing one is left out."""
+    found = {}
+    for name in names:
+        try:
+            found[name] = _env_file_value(name)
+        except SystemExit:
+            continue
+    return found
+
+
 if modal.is_local():
-    whitecircle_secret = modal.Secret.from_dict({name: _env_file_value(name) for name in KEYS})
+    present = {service: _present_keys(names) for service, names in SERVICE_KEYS.items()}
 else:
-    whitecircle_secret = modal.Secret.from_dict({})
+    present = {service: {} for service in SERVICE_KEYS}
+secrets = {service: modal.Secret.from_dict(values) for service, values in present.items()}
+FUNCTION_SETTINGS = {"image": halo_image, "volumes": {MOUNT: volume}, "cpu": 2, "memory": 4096, "timeout": TIMEOUT}
 
 
-@app.function(
-    image=halo_image, volumes={MOUNT: volume}, secrets=[whitecircle_secret], cpu=2, memory=4096, timeout=TIMEOUT
-)
 def run_commands(commands: list[str], fetch: list[str]) -> dict:
     """Runs the commands in order and stops at the first that fails; returns each output and the fetched files."""
     _install_checkout()
@@ -62,14 +80,36 @@ def run_commands(commands: list[str], fetch: list[str]) -> dict:
     return {"runs": runs, "files": files}
 
 
+@app.function(secrets=[secrets["whitecircle"]], **FUNCTION_SETTINGS)
+def run_whitecircle(commands: list[str], fetch: list[str]) -> dict:
+    return run_commands(commands, fetch)
+
+
+@app.function(secrets=[secrets["openrouter"]], **FUNCTION_SETTINGS)
+def run_openrouter(commands: list[str], fetch: list[str]) -> dict:
+    return run_commands(commands, fetch)
+
+
+@app.function(secrets=[secrets["nebius"]], **FUNCTION_SETTINGS)
+def run_nebius(commands: list[str], fetch: list[str]) -> dict:
+    return run_commands(commands, fetch)
+
+
+RUNNERS = {"whitecircle": run_whitecircle, "openrouter": run_openrouter, "nebius": run_nebius}
+
+
 @app.local_entrypoint()
 def job(plan: str) -> None:
     with open(plan, encoding="utf-8") as handle:
         spec = json.load(handle)
     started = datetime.datetime.now(datetime.UTC)
+    service = spec.get("service", "whitecircle")
+    missing = [name for name in SERVICE_KEYS[service] if name not in present[service]]
+    if missing:
+        raise SystemExit(f"{', '.join(missing)} empty or missing in .env; fill it and launch again")
     run_id = _run_id(spec["label"], started, spec["stage"])
-    print(f"run {run_id}, app {app.app_id}, started {started.isoformat(timespec='seconds')}", flush=True)
-    result = run_commands.remote(spec["commands"], spec.get("fetch", []))
+    print(f"run {run_id}, app {app.app_id}, service {service}, started {started.isoformat(timespec='seconds')}")
+    result = RUNNERS[service].remote(spec["commands"], spec.get("fetch", []))
     log = []
     for run in result["runs"]:
         log.append(f"$ {run['command']}\n{run['output']}\nexit {run['returncode']} in {run['seconds']} s\n")
@@ -87,6 +127,7 @@ def job(plan: str) -> None:
         "commit": COMMIT,
         "command": "MODAL_PROFILE=halo TZ=KST-9 PYTHONUTF8=1 modal " + " ".join(sys.argv[1:]),
         "plan": plan,
+        "service": service,
         "commands": spec["commands"],
         "gpu_request": None,
         "platform": "modal",
