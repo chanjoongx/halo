@@ -7,13 +7,18 @@ another in ``/workspace`` with the Volume at ``/mnt/halo``, where scoring journa
 Each launch appends a line to ``competition/runs/runs.jsonl`` and writes the output and the plan's listed files beside
 it.
 
-    MODAL_PROFILE=halo TZ=KST-9 modal run -m scripts.environments.whitecircle.modal_whitecircle::job --plan <plan.json>
+    MODAL_PROFILE=halo TZ=KST-9 modal run --detach -m scripts.environments.whitecircle.modal_whitecircle::job --plan <plan.json>
+
+The remote side keeps the run's record on the Volume (``runs/<run_id>.json``, rewritten after each command), so a run
+launched with ``--detach`` finishes and can be logged after the local client is gone:
+``modal run -m scripts.environments.whitecircle.modal_whitecircle::collect --run-id <run_id>``.
 
 A plan: ``{"stage": "04", "label": "...", "service": "whitecircle", "commands": ["python -m ..."], "fetch": [...]}``.
 """
 
 import datetime
 import json
+import os
 import sys
 
 import modal
@@ -60,42 +65,80 @@ secrets = {service: modal.Secret.from_dict(values) for service, values in presen
 FUNCTION_SETTINGS = {"image": halo_image, "volumes": {MOUNT: volume}, "cpu": 2, "memory": 4096, "timeout": TIMEOUT}
 
 
-def run_commands(commands: list[str], fetch: list[str]) -> dict:
-    """Runs the commands in order and stops at the first that fails; returns each output and the fetched files."""
+def _record_path(run_id: str) -> str:
+    return f"runs/{run_id}.json"
+
+
+def run_commands(commands: list[str], fetch: list[str], record: dict) -> dict:
+    """Runs the commands in order and stops at the first that fails; returns the run's record with each output and the
+    fetched files, and keeps that record on the Volume after every command."""
     _install_checkout()
     volume.reload()
-    runs = []
+    record = {**record, "runs": [], "files": {}, "ended_utc": None}
+    path = os.path.join(MOUNT, _record_path(record["run_id"]))
+    os.makedirs(os.path.dirname(path), exist_ok=True)
     for command in commands:
-        runs.append(_run(command, timeout=TIMEOUT - 120))
+        record["runs"].append(_run(command, timeout=TIMEOUT - 120))
+        if record["runs"][-1]["returncode"] != 0 or len(record["runs"]) == len(commands):
+            for fetched in fetch:
+                try:
+                    with open(fetched, encoding="utf-8") as handle:
+                        record["files"][fetched] = handle.read()
+                except FileNotFoundError:
+                    record["files"][fetched] = None
+            record["ended_utc"] = datetime.datetime.now(datetime.UTC).isoformat(timespec="seconds")
+        with open(path, "w", encoding="utf-8") as handle:
+            json.dump(record, handle)
         volume.commit()
-        if runs[-1]["returncode"] != 0:
+        if record["runs"][-1]["returncode"] != 0:
             break
-    files = {}
-    for path in fetch:
-        try:
-            with open(path, encoding="utf-8") as handle:
-                files[path] = handle.read()
-        except FileNotFoundError:
-            files[path] = None
-    return {"runs": runs, "files": files}
+    return record
 
 
 @app.function(secrets=[secrets["whitecircle"]], **FUNCTION_SETTINGS)
-def run_whitecircle(commands: list[str], fetch: list[str]) -> dict:
-    return run_commands(commands, fetch)
+def run_whitecircle(commands: list[str], fetch: list[str], record: dict) -> dict:
+    return run_commands(commands, fetch, record)
 
 
 @app.function(secrets=[secrets["openrouter"]], **FUNCTION_SETTINGS)
-def run_openrouter(commands: list[str], fetch: list[str]) -> dict:
-    return run_commands(commands, fetch)
+def run_openrouter(commands: list[str], fetch: list[str], record: dict) -> dict:
+    return run_commands(commands, fetch, record)
 
 
 @app.function(secrets=[secrets["nebius"]], **FUNCTION_SETTINGS)
-def run_nebius(commands: list[str], fetch: list[str]) -> dict:
-    return run_commands(commands, fetch)
+def run_nebius(commands: list[str], fetch: list[str], record: dict) -> dict:
+    return run_commands(commands, fetch, record)
 
 
 RUNNERS = {"whitecircle": run_whitecircle, "openrouter": run_openrouter, "nebius": run_nebius}
+
+
+def _log_record(record: dict) -> None:
+    """Writes the record's outputs and fetched files beside the run log and appends its line to the run log."""
+    run_id = record["run_id"]
+    log = []
+    for run in record["runs"]:
+        log.append(f"$ {run['command']}\n{run['output']}\nexit {run['returncode']} in {run['seconds']} s\n")
+        print(f"exit {run['returncode']} in {run['seconds']} s: {run['command'][:120]}")
+        print("\n".join(run["output"].strip().splitlines()[-6:]))
+    _write(run_id, "commands.log", "\n".join(log))
+    for path, text in record["files"].items():
+        if text is not None:
+            _write(run_id, path.rsplit("/", 1)[-1], text)
+    ended = record["ended_utc"]
+    started = datetime.datetime.fromisoformat(record["started_utc"])
+    line = {
+        **{key: value for key, value in record.items() if key not in ("runs", "files", "ended_utc")},
+        "ended_utc": ended,
+        "wall_seconds": round((datetime.datetime.fromisoformat(ended) - started).total_seconds(), 1)
+        if ended
+        else None,
+        "exit_codes": [run["returncode"] for run in record["runs"]],
+        "cost_usd": None,
+    }
+    with open(RUN_LOG, "a", encoding="utf-8", newline="\n") as handle:
+        handle.write(json.dumps(line) + "\n")
+    print(f"logged {run_id}")
 
 
 @app.local_entrypoint()
@@ -109,18 +152,7 @@ def job(plan: str) -> None:
         raise SystemExit(f"{', '.join(missing)} empty or missing in .env; fill it and launch again")
     run_id = _run_id(spec["label"], started, spec["stage"])
     print(f"run {run_id}, app {app.app_id}, service {service}, started {started.isoformat(timespec='seconds')}")
-    result = RUNNERS[service].remote(spec["commands"], spec.get("fetch", []))
-    log = []
-    for run in result["runs"]:
-        log.append(f"$ {run['command']}\n{run['output']}\nexit {run['returncode']} in {run['seconds']} s\n")
-        print(f"exit {run['returncode']} in {run['seconds']} s: {run['command'][:120]}")
-        print("\n".join(run["output"].strip().splitlines()[-6:]))
-    _write(run_id, "commands.log", "\n".join(log))
-    for path, text in result["files"].items():
-        if text is not None:
-            _write(run_id, path.rsplit("/", 1)[-1], text)
-    ended = datetime.datetime.now(datetime.UTC)
-    line = {
+    record = {
         "run_id": run_id,
         "stage": spec["stage"],
         "kind": spec["label"],
@@ -134,12 +166,17 @@ def job(plan: str) -> None:
         "workspace": "chanjoongx-halo",
         "app_id": app.app_id,
         "started_utc": started.isoformat(timespec="seconds"),
-        "ended_utc": ended.isoformat(timespec="seconds"),
-        "wall_seconds": round((ended - started).total_seconds(), 1),
-        "exit_codes": [run["returncode"] for run in result["runs"]],
-        "cost_usd": None,
         "whitecircle": spec.get("whitecircle"),
     }
-    with open(RUN_LOG, "a", encoding="utf-8", newline="\n") as handle:
-        handle.write(json.dumps(line) + "\n")
-    print(f"logged {run_id}")
+    _log_record(RUNNERS[service].remote(spec["commands"], spec.get("fetch", []), record))
+
+
+@app.local_entrypoint()
+def collect(run_id: str) -> None:
+    """Logs a run whose local client went away, from the record its remote side kept on the Volume."""
+    record = json.loads(b"".join(volume.read_file(_record_path(run_id))))
+    if record["ended_utc"] is None:
+        raise SystemExit(
+            f"{run_id} has not finished: {len(record['runs'])} of {len(record['commands'])} commands done"
+        )
+    _log_record(record)
