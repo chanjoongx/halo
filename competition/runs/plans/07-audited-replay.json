@@ -1,0 +1,14 @@
+{
+ "stage": "07",
+ "label": "audited-replay",
+ "service": "openrouter",
+ "commands": [
+  "mkdir -p /mnt/halo/whitecircle/07",
+  "python -m scripts.environments.whitecircle.replay_audited_grade offline /mnt/halo/calibration/claims-calibration.jsonl --config competition/configs/08-m.yaml --verdicts competition/runs/04c-judge-test-openrouter-20261203T134438Z/test-gpt-6.1-terra.jsonl --keys-file /mnt/halo/calibration/claims-keys-test.txt --unpaid /mnt/halo/runs/03-step6-heldout-mining-20261202T164007Z/dev-s0/episodes.jsonl --output /mnt/halo/whitecircle/07/replay-offline.jsonl",
+  "python -m scripts.environments.whitecircle.replay_audited_grade live /mnt/halo/calibration/claims-calibration.jsonl --config competition/configs/08-m.yaml --verdicts competition/runs/04c-judge-test-openrouter-20261203T134438Z/test-gpt-6.1-terra.jsonl --keys-file /mnt/halo/calibration/claims-keys-test.txt --sample 48 --output /mnt/halo/whitecircle/07/replay-live.jsonl"
+ ],
+ "fetch": [
+  "/mnt/halo/whitecircle/07/replay-offline.jsonl",
+  "/mnt/halo/whitecircle/07/replay-live.jsonl"
+ ]
+}
