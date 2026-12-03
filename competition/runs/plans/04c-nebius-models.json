@@ -1,0 +1,9 @@
+{
+ "stage": "04c",
+ "label": "nebius-models",
+ "service": "nebius",
+ "commands": [
+  "for u in https://api.tokenfactory.nebius.com/v1 https://api.studio.nebius.com/v1; do echo \"host $u\"; curl -s -m 30 -o /tmp/m.json -w 'http %{http_code}\n' -H \"Authorization: Bearer $NEBIUS_API_KEY\" \"$u/models?verbose=true\"; python -c \"import json; d=json.load(open('/tmp/m.json')); ms=d.get('data', []); print(len(ms), 'models'); [print(m.get('id'), json.dumps(m.get('pricing') or m.get('price') or {})[:160]) for m in ms]\" || true; done"
+ ],
+ "fetch": []
+}
