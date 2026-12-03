@@ -1,0 +1,13 @@
+{
+ "stage": "04c",
+ "label": "judge-groups-openrouter",
+ "service": "openrouter",
+ "commands": [
+  "python -m scripts.environments.whitecircle.claims_reward_arithmetic select /mnt/halo/calibration/toolworlds-base-881a09e755.jsonl --out-dir /mnt/halo/whitecircle/04c/groups",
+  "python -m scripts.environments.whitecircle.judge_claims_audit /mnt/halo/whitecircle/04c/groups/groups-paid.jsonl --keys-file /mnt/halo/whitecircle/04c/groups/groups-paid-keys.txt --checks competition/whitecircle/claims-audit-checks.json --model openai/gpt-6.1-terra --output /mnt/halo/whitecircle/04c/groups/judge-gpt-6.1-terra.jsonl"
+ ],
+ "fetch": [
+  "/mnt/halo/whitecircle/04c/groups/groups-paid-keys.txt",
+  "/mnt/halo/whitecircle/04c/groups/judge-gpt-6.1-terra.jsonl"
+ ]
+}
