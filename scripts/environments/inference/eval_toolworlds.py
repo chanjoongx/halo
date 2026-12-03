@@ -4,7 +4,8 @@ It generates its tasks, builds one ``toolworlds`` environment per vocabulary (th
 schema, parser and turn handling) and drives each episode with ``run_episode``, giving every episode its own sampling
 seed from the run seed, the task and the sample index. It writes the table, the same numbers as JSON and every
 episode as JSONL into ``--output_dir``, then replays every saved episode and prints how many did not replay exactly.
-``--replay <episodes.jsonl>`` only replays a file and rebuilds its table, with no server.
+``--replay <episodes.jsonl>`` only replays a file and rebuilds its table, with no server. ``--rows <rows.jsonl>`` plays
+the rows of a file instead, such as training rows rolled out to filter them.
 
     python -m scripts.environments.inference.eval_toolworlds --base_url "$VLLM_SERVER_URL" --model policy \\
         --seed 0 --set heldout --output_dir /tmp/toolworlds-eval
@@ -56,6 +57,11 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--max-in-flight", type=int, default=32, help="episodes in flight")
     parser.add_argument("--output_dir", default=None, help="default: toolworlds-eval; with --replay, print only")
     parser.add_argument("--replay", default=None, help="only replay this episodes file; no server")
+    parser.add_argument(
+        "--rows",
+        default=None,
+        help="play the task rows of this JSONL file (write_toolworlds_tasks) instead of generating --set's tasks",
+    )
     return parser.parse_args()
 
 
@@ -170,6 +176,25 @@ def _report(meta: dict, episodes: list[dict], output_dir: str | None) -> None:
         handle.write("\n")
 
 
+def _read_rows(path: str, params_version: str) -> tuple[list[dict], dict]:
+    """The rows of a row file and the meta fields that name it; refuses a row of another parameter version."""
+    with open(path, "rb") as handle:
+        data = handle.read()
+    rows = [json.loads(line) for line in data.decode("utf-8").splitlines() if line.strip()]
+    versions = {json.loads(row["params"])["version"] for row in rows}
+    if versions != {params_version}:
+        raise SystemExit(f"{path} holds rows of parameter versions {sorted(versions)}, not {params_version}")
+    seeds = [row["seed"] for row in rows]
+    source = {
+        "set": "rows",
+        "rows_file": path,
+        "rows_sha256": hashlib.sha256(data).hexdigest(),
+        "rows": len(rows),
+        "task_seeds": [min(seeds), max(seeds)],
+    }
+    return rows, source
+
+
 def main() -> None:
     configure_cli_logging()
     args = parse_args()
@@ -180,18 +205,22 @@ def main() -> None:
     args.output_dir = args.output_dir or "toolworlds-eval"
     if not args.base_url:
         raise SystemExit("--base_url is required unless --replay is given")
-    task_set = TASK_SETS[args.set]
     params = load_params(args.params)
-    seeds = seed_block(task_set.split, args.tasks_per_skin, args.task_seed_start)
-    rows = [row for vocabulary, skin in set_pairs(task_set) for row in generate_rows(vocabulary, skin, seeds, params)]
+    if args.rows:
+        rows, source = _read_rows(args.rows, params.version)
+    else:
+        task_set = TASK_SETS[args.set]
+        seeds = seed_block(task_set.split, args.tasks_per_skin, args.task_seed_start)
+        rows = [
+            row for vocabulary, skin in set_pairs(task_set) for row in generate_rows(vocabulary, skin, seeds, params)
+        ]
+        source = {"set": args.set, "tasks_per_skin": args.tasks_per_skin, "task_seeds": [seeds.start, seeds.stop - 1]}
     sampling = {**SAMPLING, **generation_control_fields(RolloutConfig(**SAMPLING))}
     meta = {
         "type": "meta",
         "model": args.model,
         "seed": args.seed,
-        "set": args.set,
-        "tasks_per_skin": args.tasks_per_skin,
-        "task_seeds": [seeds.start, seeds.stop - 1],
+        **source,
         "samples_per_task": args.samples_per_task,
         "params_version": params.version,
         "grade": args.grade,
