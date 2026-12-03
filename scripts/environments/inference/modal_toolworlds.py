@@ -11,6 +11,7 @@ episodes on the Volume. Each launch appends a line to ``competition/runs/runs.js
     MODAL_PROFILE=halo modal run -m scripts.environments.inference.modal_toolworlds::vllm_probe --stage <stage>
     MODAL_PROFILE=halo modal run -m scripts.environments.inference.modal_toolworlds::smoke --stage <stage> --seed 0
     MODAL_PROFILE=halo modal run -m ...::evals --plan <plan.json> --stage <the plan's stage>
+    MODAL_PROFILE=halo TOOLWORLDS_ADAPTER=/mnt/halo/adapters/<run>/<checkpoint> modal run -m ...::evals --plan ... --stage ...
 
 Every entrypoint takes ``--stage``, without a default, so a run id never carries another stage's label.
 """
@@ -53,6 +54,10 @@ VLLM_SERVE = [
 ]  # fmt: skip
 # Every eval server logs each request's sampling parameters (not its text), so the per-episode seed can be seen arriving.
 REQUEST_LOG_FLAGS = ["--enable-log-requests", "--max-log-len", "0"]
+# With TOOLWORLDS_ADAPTER=<adapter directory on the Volume> the server adds that adapter as ``policy`` and the base model
+# answers as ``base``; the eval command is unchanged.
+BASE_NAME = "base"
+ADAPTER = os.environ.get("TOOLWORLDS_ADAPTER", "")
 # "!" keeps Modal from moving the request to an H200, so every eval runs on the same card.
 GPU = "H100!"
 TIMEOUT = 3600
@@ -126,7 +131,14 @@ else:
 halo_image = (
     modal.Image.from_registry(HALO_IMAGE)
     .entrypoint([])
-    .env({"PYTHONPATH": "/workspace", "HF_HOME": f"{MOUNT}/hf", "TOOLWORLDS_COMMIT": COMMIT})
+    .env(
+        {
+            "PYTHONPATH": "/workspace",
+            "HF_HOME": f"{MOUNT}/hf",
+            "TOOLWORLDS_COMMIT": COMMIT,
+            "TOOLWORLDS_ADAPTER": ADAPTER,
+        }
+    )
 )
 if _ARCHIVE is not None:
     halo_image = halo_image.add_local_file(_ARCHIVE, CHECKOUT_ARCHIVE)
@@ -141,13 +153,28 @@ vllm_image = (
         'command -v python || ln -s "$(command -v python3)" /usr/local/bin/python',
         f'mkdir -p /opt/toolworlds && printf %s "$PYTHONPATH" > {VLLM_PYTHONPATH_FILE}',
     )
-    .env({"HF_HOME": f"{MOUNT}/hf", "PYTHONPATH": ""})
+    .env({"HF_HOME": f"{MOUNT}/hf", "PYTHONPATH": "", "TOOLWORLDS_ADAPTER": ADAPTER})
 )
 
 
 def _vllm_env() -> dict[str, str]:
     with open(VLLM_PYTHONPATH_FILE, encoding="utf-8") as handle:
         return {**os.environ, "PYTHONPATH": handle.read()}
+
+
+def _adapter_config(adapter: str) -> dict:
+    with open(os.path.join(adapter, "adapter_config.json"), encoding="utf-8") as handle:
+        return json.load(handle)
+
+
+def _vllm_command(adapter: str, rank: int | None) -> list[str]:
+    """The eval server's launch: the model as ``policy``; with an adapter, the base as ``base`` and the adapter, of
+    LoRA rank ``rank``, as ``policy``."""
+    if not adapter:
+        return [*VLLM_SERVE, *REQUEST_LOG_FLAGS]
+    named = [BASE_NAME if arg == SERVED_NAME else arg for arg in VLLM_SERVE]
+    lora = ["--enable-lora", "--max-lora-rank", str(rank), "--lora-modules", f"{SERVED_NAME}={adapter}"]
+    return [*named, *lora, *REQUEST_LOG_FLAGS]
 
 
 def _install_checkout() -> None:
@@ -238,7 +265,7 @@ def fetch_model() -> dict:
 @modal.web_server(port=PORT, startup_timeout=1500)
 def serve() -> None:
     # vLLM reads its key from VLLM_API_KEY, which keeps the key out of the arguments it logs.
-    command = [*VLLM_SERVE, *REQUEST_LOG_FLAGS]
+    command = _vllm_command(ADAPTER, int(_adapter_config(ADAPTER)["r"]) if ADAPTER else None)
     print("vllm launch:", shlex.join(command), flush=True)
     subprocess.Popen(command, env={**_vllm_env(), "HF_HUB_OFFLINE": "1"})
 
@@ -298,6 +325,7 @@ def eval_jobs(url: str, run_id: str, jobs: list[dict]) -> dict:
             return {"error": "the server did not become healthy within 1500 s"}
         time.sleep(5)
     result = {"server_ready_seconds": round(time.monotonic() - started, 1), "auth": {}, "jobs": []}
+    result["adapter_config"] = _adapter_config(ADAPTER) if ADAPTER else None
     result["auth"]["without_key"] = _get(f"{url}/v1/models")
     for job in jobs:
         out = f"{MOUNT}/runs/{run_id}/{job['name']}"
@@ -398,6 +426,8 @@ def vllm_probe(stage: str) -> None:
 
 @app.local_entrypoint()
 def smoke(stage: str, seed: int = 0, tasks_per_skin: int = 10, task_set: str = "dev", repeats: int = 2) -> None:
+    if ADAPTER:
+        raise SystemExit("smoke serves the base model: unset TOOLWORLDS_ADAPTER, or run evals for an adapter")
     started = datetime.datetime.now(datetime.UTC)
     run_id = _run_id("smoke", started, stage)
     fetched = fetch_model.remote()
@@ -465,7 +495,11 @@ def evals(plan: str, stage: str) -> None:
             "plan": plan,
             "jobs": spec["jobs"],
             "episodes_on_volume": f"halo-toolworlds:/runs/{run_id}",
-            "vllm_command": shlex.join([*VLLM_SERVE, *REQUEST_LOG_FLAGS]),
+            "adapter": ADAPTER or None,
+            "adapter_config": result.get("adapter_config"),
+            "vllm_command": shlex.join(
+                _vllm_command(ADAPTER, int(result["adapter_config"]["r"]) if result.get("adapter_config") else None)
+            ),
             "auth": result.get("auth"),
             "timings": {
                 "model_fetch_seconds": fetched["seconds"],
