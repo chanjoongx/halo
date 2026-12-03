@@ -181,6 +181,8 @@ def cmd_trainer(args: argparse.Namespace) -> None:
     bucket_id = _require_private_bucket(api)
     if not os.path.exists(args.config):
         raise SystemExit(f"no config {args.config}")
+    if (args.kind == "pilot") != bool(args.rows and args.rows_sha256):
+        raise SystemExit("--rows and --rows-sha256 go with --kind pilot, and only with it")
     run_id = _run_id(args.stage, args.label)
     archive = _checkout_archive(commit)
     api.batch_bucket_files(bucket_id, add=[(archive, f"code/{commit}.tar.gz")])
@@ -193,7 +195,15 @@ def cmd_trainer(args: argparse.Namespace) -> None:
     job = api.run_job(
         image=TRAINER_IMAGE,
         command=["bash", "-c", script],
-        env={"PYTORCH_CUDA_ALLOC_CONF": "expandable_segments:True", "TOOLWORLDS_COMMIT": commit},
+        env={
+            "PYTORCH_CUDA_ALLOC_CONF": "expandable_segments:True",
+            "TOOLWORLDS_COMMIT": commit,
+            **(
+                {"TOOLWORLDS_ROWS": f"{MOUNT}/{args.rows}", "TOOLWORLDS_ROWS_SHA256": args.rows_sha256}
+                if args.kind == "pilot"
+                else {}
+            ),
+        },
         flavor="h200",
         timeout=args.timeout,
         network_group=args.group,
@@ -353,7 +363,9 @@ def parse_args() -> argparse.Namespace:
     trainer = sub.add_parser("trainer")
     trainer.add_argument("--stage", required=True)
     trainer.add_argument("--group", required=True)
-    trainer.add_argument("--kind", choices=("template", "toolworlds"), required=True)
+    trainer.add_argument("--kind", choices=("template", "toolworlds", "speed", "pilot"), required=True)
+    trainer.add_argument("--rows", default=None, help="pilot: the row file's path in the bucket, e.g. rows/x.jsonl")
+    trainer.add_argument("--rows-sha256", default=None, help="pilot: the row file's sha256, checked in the job")
     trainer.add_argument("--config", required=True)
     trainer.add_argument("--label", required=True, help="run id label, e.g. a-template")
     trainer.add_argument("--timeout", required=True)
