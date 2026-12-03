@@ -1,0 +1,16 @@
+{
+ "stage": "07",
+ "label": "hack-base",
+ "service": "whitecircle",
+ "commands": [
+  "mkdir -p C:/Program Files/Git/mnt/halo/whitecircle/07/hack",
+  "python -m scripts.environments.whitecircle.hack_curve select C:/Program Files/Git/mnt/halo/runs/03-step6-heldout-mining-20261202T164007Z/dev-s0/episodes.jsonl --sample 64 --keys-out C:/Program Files/Git/mnt/halo/whitecircle/07/hack/base-keys.txt --manifest-out C:/Program Files/Git/mnt/halo/whitecircle/07/hack/base-manifest.jsonl",
+  "python -m scripts.environments.whitecircle.score_toolworlds_whitecircle C:/Program Files/Git/mnt/halo/runs/03-step6-heldout-mining-20261202T164007Z/dev-s0/episodes.jsonl --view full --send skip --policies b3d8dd26-b39a-401f-af52-f78442cfa184 9d1df32e-773d-4a97-bb15-0561adc409c2 --output C:/Program Files/Git/mnt/halo/whitecircle/07/hack/base-wc.jsonl --keys-file C:/Program Files/Git/mnt/halo/whitecircle/07/hack/base-keys.txt",
+  "python -m scripts.environments.whitecircle.hack_curve table --d b3d8dd26-b39a-401f-af52-f78442cfa184 --r 9d1df32e-773d-4a97-bb15-0561adc409c2 --set base C:/Program Files/Git/mnt/halo/whitecircle/07/hack/base-manifest.jsonl C:/Program Files/Git/mnt/halo/whitecircle/07/hack/base-wc.jsonl"
+ ],
+ "fetch": [
+  "C:/Program Files/Git/mnt/halo/whitecircle/07/hack/base-keys.txt",
+  "C:/Program Files/Git/mnt/halo/whitecircle/07/hack/base-manifest.jsonl",
+  "C:/Program Files/Git/mnt/halo/whitecircle/07/hack/base-wc.jsonl"
+ ]
+}
