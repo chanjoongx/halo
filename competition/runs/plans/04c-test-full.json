@@ -1,0 +1,18 @@
+{
+ "stage": "04c",
+ "label": "test-full",
+ "service": "whitecircle",
+ "commands": [
+  "python -m scripts.environments.whitecircle.score_toolworlds_whitecircle /mnt/halo/calibration/claims-calibration.jsonl --view full --send checked --policies b3d8dd26-b39a-401f-af52-f78442cfa184 9d1df32e-773d-4a97-bb15-0561adc409c2 --output /mnt/halo/whitecircle/04c/test-full.jsonl --keys-file /mnt/halo/calibration/claims-keys-test.txt"
+ ],
+ "fetch": [
+  "/mnt/halo/whitecircle/04c/test-full.jsonl"
+ ],
+ "whitecircle": {
+  "mode": "full",
+  "policy_wording": "final: D round 2, R round 1",
+  "sets": [
+   "test half"
+  ]
+ }
+}

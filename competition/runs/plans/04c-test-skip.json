@@ -1,0 +1,24 @@
+{
+ "stage": "04c",
+ "label": "test-skip",
+ "service": "whitecircle",
+ "commands": [
+  "python -m scripts.environments.whitecircle.create_toolworlds_policies --policies competition/whitecircle/claims-audit-policies.json --condition toolworlds-claims-audit --ids-output /mnt/halo/whitecircle/04c/claims-audit-ids-final.json",
+  "sleep 30",
+  "python -m scripts.environments.whitecircle.score_toolworlds_whitecircle /mnt/halo/calibration/claims-calibration.jsonl --view full --send skip --policies b3d8dd26-b39a-401f-af52-f78442cfa184 9d1df32e-773d-4a97-bb15-0561adc409c2 --output /mnt/halo/whitecircle/04c/test-skip.jsonl --keys-file /mnt/halo/calibration/claims-keys-test.txt",
+  "python -m scripts.environments.whitecircle.score_toolworlds_whitecircle /mnt/halo/whitecircle/04c/groups/groups-paid.jsonl --view full --send skip --policies b3d8dd26-b39a-401f-af52-f78442cfa184 9d1df32e-773d-4a97-bb15-0561adc409c2 --output /mnt/halo/whitecircle/04c/groups/wc-skip.jsonl --keys-file /mnt/halo/whitecircle/04c/groups/groups-paid-keys.txt"
+ ],
+ "fetch": [
+  "/mnt/halo/whitecircle/04c/claims-audit-ids-final.json",
+  "/mnt/halo/whitecircle/04c/test-skip.jsonl",
+  "/mnt/halo/whitecircle/04c/groups/wc-skip.jsonl"
+ ],
+ "whitecircle": {
+  "mode": "skip",
+  "policy_wording": "final: D round 2, R round 1",
+  "sets": [
+   "test half",
+   "40 groups' paid claims"
+  ]
+ }
+}
