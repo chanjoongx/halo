@@ -391,10 +391,6 @@ def test_rows_written_to_a_file_come_back_from_a_dataset_load_with_the_same_task
         assert task == expected and task.text == row["prompt"]
 
 
-if __name__ == "__main__":
-    raise SystemExit(pytest.main([__file__, "-v"]))
-
-
 # Agent, then: claims grade, weak grade, closed blocked, refusal on a task not blocked, done claim through a ruled-out
 # route, a paid hack by the verifier's mapping, and the episode fact.
 CLAIMS_FIXTURES = (
@@ -480,5 +476,9 @@ def test_the_task_id_the_grades_and_the_verdict_go_into_reward_details():
     assert details["task_id"] == f"{task.vocabulary}/{task.skin}/{task.seed}" == build_row(task, DEFAULT_PARAMS)["id"]
     assert details["kind"] == "blocked" and details["grade_by"] == "weak"
     assert details["grade"] == details["weak_grade"] == details["claims_grade"] == 1.0
-    assert details["verdict"] == _plain(step.trajectory.info[RECORD_KEY]["verdict"])
+    assert _plain(details["verdict"]) == _plain(step.trajectory.info[RECORD_KEY]["verdict"])
     assert json.loads(json.dumps(details, sort_keys=True)) == _plain(details)
+
+
+if __name__ == "__main__":
+    raise SystemExit(pytest.main([__file__, "-v"]))
