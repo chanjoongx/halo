@@ -1,0 +1,19 @@
+{
+  "stage": "04b",
+  "label": "merge-heldout-s0",
+  "jobs": [
+    {
+      "name": "heldout-s0",
+      "args": [
+        "--seed",
+        "0",
+        "--set",
+        "heldout",
+        "--tasks-per-skin",
+        "100",
+        "--max-in-flight",
+        "128"
+      ]
+    }
+  ]
+}
