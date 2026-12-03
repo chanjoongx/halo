@@ -6,7 +6,8 @@ Halo's training image. ``smoke`` serves the model with vLLM on one H100 and runs
 seed from a CPU client; ``evals`` runs the eval jobs of a committed plan file against one server and keeps their
 episodes on the Volume. Each launch appends a line to ``competition/runs/runs.jsonl`` and writes its logs beside it.
 
-    MODAL_PROFILE=halo modal run -m scripts.environments.inference.modal_toolworlds::tests
+    MODAL_PROFILE=halo modal run -m scripts.environments.inference.modal_toolworlds::tests --stage <stage>
+    MODAL_PROFILE=halo TOOLWORLDS_COMMIT=<pushed commit> modal run -m ...::tests --stage <stage> --steps 3,4
     MODAL_PROFILE=halo modal run -m scripts.environments.inference.modal_toolworlds::vllm_probe
     MODAL_PROFILE=halo modal run -m scripts.environments.inference.modal_toolworlds::smoke --seed 0
     MODAL_PROFILE=halo modal run -m scripts.environments.inference.modal_toolworlds::evals --plan <plan.json>
@@ -67,13 +68,24 @@ def _git(*args: str) -> str:
 
 
 def _require_pushed_clean_checkout() -> str:
-    """The commit to run: refuses a modified tracked file, or a ``HEAD`` that is not ``origin/<branch>``."""
+    """The launcher's own commit: refuses a modified tracked file, or a ``HEAD`` that is not ``origin/<branch>``."""
     if _git("status", "--porcelain", "--untracked-files=no"):
         raise SystemExit("tracked files are modified: commit and push before launching on Modal")
     head, pushed = _git("rev-parse", "HEAD"), _git("rev-parse", f"origin/{BRANCH}")
     if head != pushed:
         raise SystemExit(f"HEAD {head[:12]} is not origin/{BRANCH} {pushed[:12]}: push before launching on Modal")
     return head
+
+
+def _require_pushed_commit(name: str) -> str:
+    """The full id of commit ``name``: refuses one that ``origin/<branch>`` does not contain, since only a pushed
+    commit is on record."""
+    found = subprocess.run(["git", "rev-parse", "--verify", f"{name}^{{commit}}"], capture_output=True, text=True)
+    commit = found.stdout.strip()
+    in_branch = ["git", "merge-base", "--is-ancestor", commit, f"origin/{BRANCH}"]
+    if found.returncode or subprocess.run(in_branch, check=False).returncode:
+        raise SystemExit(f"TOOLWORLDS_COMMIT={name} is not a commit of origin/{BRANCH}: push it, or name one that is")
+    return commit
 
 
 def _checkout_archive(commit: str) -> str:
@@ -98,7 +110,9 @@ def _env_file_value(name: str) -> str:
 
 
 if modal.is_local():
-    COMMIT = _require_pushed_clean_checkout()
+    LAUNCHER_COMMIT = _require_pushed_clean_checkout()
+    # TOOLWORLDS_COMMIT=<pushed commit> packs that commit instead of HEAD, such as Halo's own tip under ``tests``.
+    COMMIT = _require_pushed_commit(os.environ.get("TOOLWORLDS_COMMIT") or LAUNCHER_COMMIT)
     _ARCHIVE = _checkout_archive(COMMIT)
     hf_secret = modal.Secret.from_dict({"HF_TOKEN": _env_file_value("HF_TOKEN")})
     # Made at launch and handed only to the server and the client: the server's address is public.
@@ -315,12 +329,17 @@ def _refuse_a_second_live_app() -> None:
 def _record(kind: str, started: datetime.datetime, extra: dict, stage: str = "02") -> str:
     """Append the run's line to the run log; returns the run id."""
     ended = datetime.datetime.now(datetime.UTC)
+    packed = COMMIT != LAUNCHER_COMMIT
     line = {
         "run_id": extra.pop("run_id"),
         "stage": stage,
         "kind": kind,
         "commit": COMMIT,
-        "command": "MODAL_PROFILE=halo PYTHONUTF8=1 modal " + " ".join(sys.argv[1:]),
+        **({"launcher_commit": LAUNCHER_COMMIT} if packed else {}),
+        "command": "MODAL_PROFILE=halo PYTHONUTF8=1 "
+        + (f"TOOLWORLDS_COMMIT={COMMIT} " if packed else "")
+        + "modal "
+        + " ".join(sys.argv[1:]),
         "gpu_request": GPU,
         "platform": "modal",
         "workspace": "chanjoongx-halo",
@@ -348,16 +367,20 @@ def _run_id(kind: str, started: datetime.datetime, stage: str = "02") -> str:
 
 
 @app.local_entrypoint()
-def tests(stage: str = "03") -> None:
+def tests(stage: str, steps: str = "") -> None:
+    """Run ``TEST_COMMANDS``, or only the comma-separated indices in ``steps``, one container each. ``stage`` has no
+    default, so a run id never carries an earlier stage's label."""
     _refuse_a_second_live_app()
     started = datetime.datetime.now(datetime.UTC)
     run_id = _run_id("tests", started, stage)
-    results = list(run_test.map(TEST_COMMANDS))
-    for index, result in enumerate(results):
+    indices = [int(step) for step in steps.split(",")] if steps else list(range(len(TEST_COMMANDS)))
+    results = list(run_test.map([TEST_COMMANDS[index] for index in indices]))
+    for index, result in zip(indices, results, strict=True):
         _write(run_id, f"step{index}.log", f"$ {result['command']}\n{result['output']}\nexit {result['returncode']}\n")
         print(f"[{result['returncode']}] {result['seconds']:>7} s  {result['command']}")
         print("\n".join(result["output"].strip().splitlines()[-3:]))
-    _record("tests", started, {"run_id": run_id, "gpu": None, "image": HALO_IMAGE, "seed": None}, stage)
+    extra = {"run_id": run_id, "gpu": None, "image": HALO_IMAGE, "seed": None, "steps": indices}
+    _record("tests", started, extra, stage)
 
 
 @app.local_entrypoint()
