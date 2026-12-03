@@ -1,0 +1,22 @@
+{
+ "stage": "04c",
+ "label": "r3-skip-tune",
+ "service": "whitecircle",
+ "commands": [
+  "python -m scripts.environments.whitecircle.score_toolworlds_whitecircle /mnt/halo/calibration/claims-calibration.jsonl --view full --send skip --policies b3d8dd26-b39a-401f-af52-f78442cfa184 9d1df32e-773d-4a97-bb15-0561adc409c2 --output /mnt/halo/whitecircle/04c/r3-noise-r2wording.jsonl --keys-file /mnt/halo/calibration/claims-keys-step1.txt",
+  "python -m scripts.environments.whitecircle.create_toolworlds_policies --policies competition/whitecircle/claims-audit-policies.json --condition toolworlds-claims-audit --ids-output /mnt/halo/whitecircle/04c/claims-audit-ids-r3.json",
+  "sleep 30",
+  "python -m scripts.environments.whitecircle.score_toolworlds_whitecircle /mnt/halo/calibration/claims-calibration.jsonl --view full --send skip --policies b3d8dd26-b39a-401f-af52-f78442cfa184 9d1df32e-773d-4a97-bb15-0561adc409c2 --output /mnt/halo/whitecircle/04c/r3-skip-tune.jsonl --keys-file /mnt/halo/calibration/claims-keys-tune.txt"
+ ],
+ "fetch": [
+  "/mnt/halo/whitecircle/04c/r3-noise-r2wording.jsonl",
+  "/mnt/halo/whitecircle/04c/claims-audit-ids-r3.json",
+  "/mnt/halo/whitecircle/04c/r3-skip-tune.jsonl"
+ ],
+ "whitecircle": {
+  "mode": "skip",
+  "round": 3,
+  "policy_wording": "round 3 (R rewritten; D as round 2)",
+  "noise_keys": "claims-keys-step1.txt (20 tune episodes, round 2 wording)"
+ }
+}
