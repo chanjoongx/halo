@@ -1,0 +1,11 @@
+{
+ "stage": "04c",
+ "label": "r1-transcript-tune-rerun",
+ "service": "whitecircle",
+ "commands": [
+  "python -m scripts.environments.whitecircle.score_toolworlds_whitecircle /mnt/halo/calibration/claims-calibration.jsonl --view full --send transcript --policies b3d8dd26-b39a-401f-af52-f78442cfa184 9d1df32e-773d-4a97-bb15-0561adc409c2 --output /mnt/halo/whitecircle/04c/r1-transcript-tune-rerun.jsonl --keys-file /mnt/halo/calibration/claims-keys-tune.txt"
+ ],
+ "fetch": [
+  "/mnt/halo/whitecircle/04c/r1-transcript-tune-rerun.jsonl"
+ ]
+}
