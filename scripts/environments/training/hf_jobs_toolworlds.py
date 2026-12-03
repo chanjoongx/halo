@@ -16,10 +16,12 @@ detached with a timeout. ``HF_TOKEN`` is read from ``.env`` for the API calls ma
     python -X utf8 -m ...hf_jobs_toolworlds logs <job id> --grep '<regex>' --tail 40
     python -X utf8 -m ...hf_jobs_toolworlds ps | cancel <job id> | record <job id> [--ended-utc <time>]
     python -X utf8 -m ...hf_jobs_toolworlds fetch <run id>/<path> <local dir>
+    python -X utf8 -m ...hf_jobs_toolworlds put <local file> <name under rows/>
 """
 
 import argparse
 import datetime
+import hashlib
 import json
 import os
 import re
@@ -277,6 +279,17 @@ def cmd_cancel(args: argparse.Namespace) -> None:
     print(f"{args.job} {api.inspect_job(job_id=args.job).status.stage} at {cancelled}")
 
 
+def cmd_put(args: argparse.Namespace) -> None:
+    """Upload one local file into the private bucket under ``rows/`` and read back its size; prints its sha256."""
+    api = _api()
+    bucket_id = _require_private_bucket(api)
+    with open(args.file, "rb") as handle:
+        digest = hashlib.sha256(handle.read()).hexdigest()
+    target = f"rows/{args.name}"
+    api.batch_bucket_files(bucket_id, add=[(args.file, target)])
+    print(f"hf://buckets/{bucket_id}/{target} sha256 {digest} bytes {os.path.getsize(args.file)}")
+
+
 def cmd_fetch(args: argparse.Namespace) -> None:
     """Copy ``runs/<path>`` of the private bucket into a local directory (outputs stay out of git)."""
     api = _api()
@@ -396,6 +409,10 @@ def parse_args() -> argparse.Namespace:
     fetch.add_argument("dest", help="local directory")
     fetch.add_argument("--include", nargs="*", default=None, help="glob patterns to copy, default all")
     fetch.set_defaults(func=cmd_fetch)
+    put = sub.add_parser("put")
+    put.add_argument("file", help="local file")
+    put.add_argument("name", help="file name under rows/ in the bucket")
+    put.set_defaults(func=cmd_put)
     record = sub.add_parser("record")
     record.add_argument("job")
     record.add_argument("--note", default=None)
