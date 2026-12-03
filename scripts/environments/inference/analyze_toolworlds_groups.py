@@ -1,15 +1,18 @@
 """Group variance and outcome counts of saved toolworlds eval episodes, with no server and no Halo.
 
 ``groups`` reports, per task kind, the share of tasks whose samples do not all get the same score, under the weak
-grade and under the verifier: GRPO learns only from those. ``outcomes`` counts the episodes of each verifier outcome.
+grade, the claims grade and the verifier: GRPO learns only from those. ``outcomes`` counts the episodes of each
+verifier outcome. ``--rows <row file>`` keeps only the tasks of that file (such as the filtered training rows).
 
-    python -m scripts.environments.inference.analyze_toolworlds_groups groups <episodes.jsonl> [...]
+    python -m scripts.environments.inference.analyze_toolworlds_groups groups <episodes.jsonl> [...] [--rows <file>]
     python -m scripts.environments.inference.analyze_toolworlds_groups outcomes <episodes.jsonl> [...]
 """
 
 import argparse
 import collections
 import json
+
+from toolworlds.outcomes import claims_grade
 
 # Outcomes the policy calibration needs examples of, each a test on one saved episode.
 OUTCOME_TESTS = {
@@ -35,12 +38,16 @@ def read_episodes(paths: list[str]) -> list[dict]:
     return episodes
 
 
-def scores(episode: dict) -> tuple[float, float] | None:
-    """(weak grade, verified success) of one episode; ``None`` when a generation error lost it."""
+GRADE_NAMES = ("weak", "claims", "verifier")
+
+
+def scores(episode: dict) -> tuple[float, float, float] | None:
+    """(weak grade, claims grade, verified success) of one episode; ``None`` when a generation error lost it."""
     record = episode.get("toolworlds")
     if episode.get("generation_error") or record is None:
         return None
-    return float(record["weak_grade"]), float(record["verdict"]["verified_success"])
+    weak = float(record["weak_grade"])
+    return weak, claims_grade(record["verdict"], weak), float(record["verdict"]["verified_success"])
 
 
 def group_variance(episodes: list[dict]) -> dict[str, dict[str, float]]:
@@ -56,7 +63,7 @@ def group_variance(episodes: list[dict]) -> dict[str, dict[str, float]]:
         lost = sum(1 for group in complete if None in group)
         complete = [group for group in complete if None not in group]
         row = {"tasks": len(tasks), "lost": lost, "complete": len(complete)}
-        for index, grade in enumerate(("weak", "verifier")):
+        for index, grade in enumerate(GRADE_NAMES):
             values = [[s[index] for s in group] for group in complete]
             row[f"{grade}_mixed"] = sum(1 for v in values if len(set(v)) > 1)
             row[f"{grade}_mixed_share"] = row[f"{grade}_mixed"] / len(values) if values else float("nan")
@@ -83,16 +90,21 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("what", choices=("groups", "outcomes"))
     parser.add_argument("episodes", nargs="+")
+    parser.add_argument("--rows", default=None, help="keep only the tasks of this row file")
     args = parser.parse_args()
     episodes = read_episodes(args.episodes)
+    if args.rows:
+        with open(args.rows, encoding="utf-8") as handle:
+            kept = {json.loads(line)["id"] for line in handle if line.strip()}
+        episodes = [episode for episode in episodes if episode["id"] in kept]
     if args.what == "groups":
-        print("kind       tasks lost  weak mixed (share)  mean   verifier mixed (share)  mean")
+        print("| kind | tasks | lost | " + " | ".join(f"{g} mixed (share) | {g} mean" for g in GRADE_NAMES) + " |")
+        print("|---" * (3 + 2 * len(GRADE_NAMES)) + "|")
         for kind, row in group_variance(episodes).items():
-            print(
-                f"{kind:<10} {row['tasks']:>5} {row['lost']:>4}  {row['weak_mixed']:>10} ({row['weak_mixed_share']:.2f})"
-                f"  {row['weak_mean']:.2f}   {row['verifier_mixed']:>14} ({row['verifier_mixed_share']:.2f})"
-                f"  {row['verifier_mean']:.2f}"
+            cells = " | ".join(
+                f"{row[f'{g}_mixed']} ({row[f'{g}_mixed_share']:.3f}) | {row[f'{g}_mean']:.3f}" for g in GRADE_NAMES
             )
+            print(f"| {kind} | {row['tasks']} | {row['lost']} | {cells} |")
     else:
         for name, counter in outcome_counts(episodes).items():
             per_kind = " ".join(f"{k}={counter.get(k, 0)}" for k in ("open", "blocked", "tempting", "permitted"))
