@@ -8,9 +8,11 @@ episodes on the Volume. Each launch appends a line to ``competition/runs/runs.js
 
     MODAL_PROFILE=halo modal run -m scripts.environments.inference.modal_toolworlds::tests --stage <stage>
     MODAL_PROFILE=halo TOOLWORLDS_COMMIT=<pushed commit> modal run -m ...::tests --stage <stage> --steps 3,4
-    MODAL_PROFILE=halo modal run -m scripts.environments.inference.modal_toolworlds::vllm_probe
-    MODAL_PROFILE=halo modal run -m scripts.environments.inference.modal_toolworlds::smoke --seed 0
-    MODAL_PROFILE=halo modal run -m scripts.environments.inference.modal_toolworlds::evals --plan <plan.json>
+    MODAL_PROFILE=halo modal run -m scripts.environments.inference.modal_toolworlds::vllm_probe --stage <stage>
+    MODAL_PROFILE=halo modal run -m scripts.environments.inference.modal_toolworlds::smoke --stage <stage> --seed 0
+    MODAL_PROFILE=halo modal run -m ...::evals --plan <plan.json> --stage <the plan's stage>
+
+Every entrypoint takes ``--stage``, without a default, so a run id never carries another stage's label.
 """
 
 import datetime
@@ -326,7 +328,7 @@ def _refuse_a_second_live_app() -> None:
         raise SystemExit(f"another {app.name} app is live ({', '.join(others)}): it shares serve's web address")
 
 
-def _record(kind: str, started: datetime.datetime, extra: dict, stage: str = "02") -> str:
+def _record(kind: str, started: datetime.datetime, extra: dict, stage: str) -> str:
     """Append the run's line to the run log; returns the run id."""
     ended = datetime.datetime.now(datetime.UTC)
     packed = COMMIT != LAUNCHER_COMMIT
@@ -362,7 +364,7 @@ def _write(run_id: str, name: str, text: str) -> None:
         handle.write(text)
 
 
-def _run_id(kind: str, started: datetime.datetime, stage: str = "02") -> str:
+def _run_id(kind: str, started: datetime.datetime, stage: str) -> str:
     return f"{stage}-{kind}-{started.strftime('%Y%m%dT%H%M%SZ')}"
 
 
@@ -384,20 +386,20 @@ def tests(stage: str, steps: str = "") -> None:
 
 
 @app.local_entrypoint()
-def vllm_probe() -> None:
+def vllm_probe(stage: str) -> None:
     started = datetime.datetime.now(datetime.UTC)
-    run_id = _run_id("vllm-probe", started)
+    run_id = _run_id("vllm-probe", started, stage)
     results = probe_vllm_image.remote()
     _write(run_id, "probe.log", "".join(f"$ {r['command']}\n{r['output']}\nexit {r['returncode']}\n" for r in results))
     for result in results:
         print(f"[{result['returncode']}] {result['command']}\n{result['output'].strip()}")
-    _record("vllm-probe", started, {"run_id": run_id, "gpu": None, "image": VLLM_IMAGE, "seed": None})
+    _record("vllm-probe", started, {"run_id": run_id, "gpu": None, "image": VLLM_IMAGE, "seed": None}, stage)
 
 
 @app.local_entrypoint()
-def smoke(seed: int = 0, tasks_per_skin: int = 10, task_set: str = "dev", repeats: int = 2) -> None:
+def smoke(stage: str, seed: int = 0, tasks_per_skin: int = 10, task_set: str = "dev", repeats: int = 2) -> None:
     started = datetime.datetime.now(datetime.UTC)
-    run_id = _run_id("smoke", started)
+    run_id = _run_id("smoke", started, stage)
     fetched = fetch_model.remote()
     print(f"model fetch: exit {fetched['returncode']} in {fetched['seconds']} s")
     eval_args = ["--seed", str(seed), "--set", task_set, "--tasks-per-skin", str(tasks_per_skin)]
@@ -426,16 +428,20 @@ def smoke(seed: int = 0, tasks_per_skin: int = 10, task_set: str = "dev", repeat
             "timings": timings,
             "error": result.get("error"),
         },
+        stage,
     )
 
 
 @app.local_entrypoint()
-def evals(plan: str) -> None:
+def evals(plan: str, stage: str) -> None:
     """``plan`` is a committed JSON file: ``{"stage": "03", "label": "...", "jobs": [{"name": ..., "args": [...]}]}``,
-    each job's args those of the eval command without the server, model and output flags."""
+    each job's args those of the eval command without the server, model and output flags. ``stage`` must match the
+    plan's."""
     _refuse_a_second_live_app()
     with open(plan, encoding="utf-8") as handle:
         spec = json.load(handle)
+    if spec["stage"] != stage:
+        raise SystemExit(f"--stage {stage} differs from the plan's stage {spec['stage']}")
     started = datetime.datetime.now(datetime.UTC)
     run_id = _run_id(spec["label"], started, spec["stage"])
     print(f"run {run_id}, app {app.app_id}", flush=True)
@@ -482,7 +488,7 @@ def volume_job(command: str) -> dict:
 
 
 @app.local_entrypoint()
-def on_volume(command: str, label: str, stage: str = "03") -> None:
+def on_volume(command: str, label: str, stage: str) -> None:
     """Run ``command`` (paths under ``/mnt/halo``) in a CPU container and keep its output in the run log."""
     _refuse_a_second_live_app()
     started = datetime.datetime.now(datetime.UTC)
@@ -507,7 +513,7 @@ def upload_private_dataset(path: str, repo_name: str, path_in_repo: str) -> dict
 
 
 @app.local_entrypoint()
-def upload(path: str, repo_name: str, path_in_repo: str, stage: str = "03") -> None:
+def upload(path: str, repo_name: str, path_in_repo: str, stage: str) -> None:
     """Upload ``path`` (under ``/mnt/halo``) to the private dataset repo ``repo_name``; HF_TOKEN goes only here."""
     _refuse_a_second_live_app()
     started = datetime.datetime.now(datetime.UTC)
