@@ -261,7 +261,9 @@ def cmd_wait(args: argparse.Namespace) -> None:
 def cmd_cancel(args: argparse.Namespace) -> None:
     api = _api()
     api.cancel_job(job_id=args.job)
-    print(f"{args.job} {api.inspect_job(job_id=args.job).status.stage}")
+    # The API gives a cancelled job no finish time or durations; ``record --ended-utc`` takes this one.
+    cancelled = datetime.datetime.now(datetime.UTC).isoformat(timespec="seconds")
+    print(f"{args.job} {api.inspect_job(job_id=args.job).status.stage} at {cancelled}")
 
 
 def _iso(value) -> str | None:
@@ -278,6 +280,11 @@ def cmd_record(args: argparse.Namespace) -> None:
     flavor = str(getattr(job.flavor, "value", job.flavor))
     hardware = prices.get(flavor)
     running = job.durations.running_secs if job.durations else None
+    finished, ended_source = job.finished_at, "api"
+    if finished is None and args.ended_utc:
+        finished, ended_source = datetime.datetime.fromisoformat(args.ended_utc), "cancel time printed by the launcher"
+    if running is None and finished is not None and job.started_at is not None:
+        running = round((finished - job.started_at).total_seconds())
     per_minute = hardware.unit_cost_usd if hardware and hardware.unit_label == "minute" else None
     labels = job.labels or {}
     run_id = labels.get("run", job.id)
@@ -300,7 +307,8 @@ def cmd_record(args: argparse.Namespace) -> None:
         "status_message": job.status.message,
         "created_utc": _iso(job.created_at),
         "started_utc": _iso(job.started_at),
-        "finished_utc": _iso(job.finished_at),
+        "finished_utc": _iso(finished),
+        "finished_source": ended_source,
         "scheduling_seconds": job.durations.scheduling_secs if job.durations else None,
         "running_seconds": running,
         "total_seconds": job.durations.total_secs if job.durations else None,
@@ -364,6 +372,7 @@ def parse_args() -> argparse.Namespace:
     record = sub.add_parser("record")
     record.add_argument("job")
     record.add_argument("--note", default=None)
+    record.add_argument("--ended-utc", default=None, help="end time of a cancelled job, which the API leaves empty")
     record.set_defaults(func=cmd_record)
     return parser.parse_args()
 
