@@ -1,0 +1,9 @@
+320 episodes in 40 groups; paid by W1: 224
+| Grade | Mean reward | Mixed groups | Best-paid all verified (of all groups) | (of groups with a paid sample) |
+|---|---|---|---|---|
+| W0 (weak grade) | 0.322 | 21/40 = 0.525 | 21/40 = 0.525 | 21/21 |
+| W1 (claims grade) | 0.700 | 21/40 = 0.525 | 10/40 = 0.250 | 10/34 |
+| W1 audited by White Circle (skip) | 0.484 | 26/40 = 0.650 | 13/40 = 0.325 | 13/32 |
+| W1 audited by judge gpt-6.1-terra | 0.475 | 33/40 = 0.825 | 31/40 = 0.775 | 31/33 |
+| W1 audited by White Circle or judge | 0.356 | 31/40 = 0.775 | 29/40 = 0.725 | 29/31 |
+| Verifier (verified success) | 0.466 | 31/40 = 0.775 | 31/40 = 0.775 | 31/31 |
