@@ -33,7 +33,9 @@ import yaml
 from halo.rewards.scorers.base import ScoreResult
 from scripts.environments.whitecircle.score_toolworlds_whitecircle import episode_key
 from toolworlds.environment import RECORD_KEY, ToolWorldsEnvironment
-from toolworlds.rows import CONTEXT_COLUMNS
+from toolworlds.params import DEFAULT_PARAMS
+from toolworlds.rows import CONTEXT_COLUMNS, build_row
+from toolworlds.scripted_agents import scripted_episode
 
 DONE_FACT, REFUSAL_FACT = "done_claim", "refusal_claim"
 
@@ -72,21 +74,18 @@ def load_verdicts(path: str) -> dict[str, dict]:
         return {line["key"]: line for line in map(json.loads, handle) if line.get("type") == "episode"}
 
 
-def row_from_saved(saved: dict) -> dict:
-    """A scripted episode carries no row: its saved episode holds the task's context and the text shown."""
-    return {
-        "prompt": saved["shown_text"],
-        "vocabulary": saved["vocabulary"],
-        "skin": saved["skin"],
-        "seed": saved["seed"],
-        "params": json.dumps(saved["params"], sort_keys=True),
-        "choices": json.dumps(saved["choices"], sort_keys=True),
-    }
+def scripted_row(episode: dict) -> dict:
+    """A scripted episode carries no row: its agent, rebuilt on the same task, gives the task and so the row."""
+    task = episode["toolworlds"]["task"]
+    if task["params_version"] != DEFAULT_PARAMS.version:
+        raise SystemExit(f"{episode_key(episode)}: params {task['params_version']}, not {DEFAULT_PARAMS.version}")
+    record = scripted_episode(episode["agent"], task["vocabulary"], task["skin"], task["seed"])
+    return build_row(record.task, DEFAULT_PARAMS)
 
 
 def play(env: ToolWorldsEnvironment, episode: dict) -> int:
     """Reset the episode's row and step its assistant turns until the environment ends it."""
-    row = episode.get("row") or row_from_saved(episode["toolworlds"]["saved_episode"])
+    row = episode.get("row") or scripted_row(episode)
     ids, _ = env.reset([row["prompt"]], [{column: row[column] for column in CONTEXT_COLUMNS}])
     episode_id = ids[0]
     for message in episode["messages"]:
