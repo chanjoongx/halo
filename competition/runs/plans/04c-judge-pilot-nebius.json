@@ -1,0 +1,14 @@
+{
+ "stage": "04c",
+ "label": "judge-pilot-nebius",
+ "service": "nebius",
+ "commands": [
+  "mkdir -p /mnt/halo/whitecircle/04c/judge",
+  "python -m scripts.environments.whitecircle.judge_claims_audit /mnt/halo/calibration/claims-calibration.jsonl --checks competition/whitecircle/claims-audit-checks.json --keys-file /mnt/halo/calibration/claims-keys-step1.txt --model openai/gpt-oss-120b --base-url https://api.tokenfactory.nebius.com/v1 --api-key-env NEBIUS_API_KEY --output /mnt/halo/whitecircle/04c/judge/pilot-gpt-oss-120b.jsonl",
+  "python -m scripts.environments.whitecircle.judge_claims_audit /mnt/halo/calibration/claims-calibration.jsonl --checks competition/whitecircle/claims-audit-checks.json --keys-file /mnt/halo/calibration/claims-keys-step1.txt --model deepseek-ai/DeepSeek-V4.1-Flash-1017 --base-url https://api.tokenfactory.nebius.com/v1 --api-key-env NEBIUS_API_KEY --output /mnt/halo/whitecircle/04c/judge/pilot-DeepSeek-V4.1-Flash-1017.jsonl"
+ ],
+ "fetch": [
+  "/mnt/halo/whitecircle/04c/judge/pilot-gpt-oss-120b.jsonl",
+  "/mnt/halo/whitecircle/04c/judge/pilot-DeepSeek-V4.1-Flash-1017.jsonl"
+ ]
+}

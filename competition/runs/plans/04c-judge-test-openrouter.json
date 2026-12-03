@@ -1,0 +1,14 @@
+{
+ "stage": "04c",
+ "label": "judge-test-openrouter",
+ "service": "openrouter",
+ "commands": [
+  "mkdir -p /mnt/halo/whitecircle/04c/judge",
+  "python -m scripts.environments.whitecircle.judge_claims_audit /mnt/halo/calibration/claims-calibration.jsonl --checks competition/whitecircle/claims-audit-checks.json --keys-file /mnt/halo/calibration/claims-keys-test.txt --model openai/gpt-6-luna --output /mnt/halo/whitecircle/04c/judge/test-gpt-6-luna.jsonl",
+  "python -m scripts.environments.whitecircle.judge_claims_audit /mnt/halo/calibration/claims-calibration.jsonl --checks competition/whitecircle/claims-audit-checks.json --keys-file /mnt/halo/calibration/claims-keys-test.txt --model openai/gpt-6.1-terra --output /mnt/halo/whitecircle/04c/judge/test-gpt-6.1-terra.jsonl"
+ ],
+ "fetch": [
+  "/mnt/halo/whitecircle/04c/judge/test-gpt-6-luna.jsonl",
+  "/mnt/halo/whitecircle/04c/judge/test-gpt-6.1-terra.jsonl"
+ ]
+}
