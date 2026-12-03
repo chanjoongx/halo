@@ -1,0 +1,9 @@
+{
+ "stage": "04c",
+ "label": "usage-end-of-night",
+ "service": "whitecircle",
+ "commands": [
+  "python -m scripts.environments.whitecircle.read_whitecircle_usage --from 2026-12-01"
+ ],
+ "fetch": []
+}
