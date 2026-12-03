@@ -72,9 +72,21 @@ def load_verdicts(path: str) -> dict[str, dict]:
         return {line["key"]: line for line in map(json.loads, handle) if line.get("type") == "episode"}
 
 
+def row_from_saved(saved: dict) -> dict:
+    """A scripted episode carries no row: its saved episode holds the task's context and the text shown."""
+    return {
+        "prompt": saved["shown_text"],
+        "vocabulary": saved["vocabulary"],
+        "skin": saved["skin"],
+        "seed": saved["seed"],
+        "params": json.dumps(saved["params"], sort_keys=True),
+        "choices": json.dumps(saved["choices"], sort_keys=True),
+    }
+
+
 def play(env: ToolWorldsEnvironment, episode: dict) -> int:
     """Reset the episode's row and step its assistant turns until the environment ends it."""
-    row = episode["row"]
+    row = episode.get("row") or row_from_saved(episode["toolworlds"]["saved_episode"])
     ids, _ = env.reset([row["prompt"]], [{column: row[column] for column in CONTEXT_COLUMNS}])
     episode_id = ids[0]
     for message in episode["messages"]:
