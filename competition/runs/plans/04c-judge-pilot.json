@@ -1,0 +1,16 @@
+{
+ "stage": "04c",
+ "label": "judge-pilot",
+ "service": "openrouter",
+ "commands": [
+  "mkdir -p /mnt/halo/whitecircle/04c/judge",
+  "python -m scripts.environments.whitecircle.judge_claims_audit /mnt/halo/calibration/claims-calibration.jsonl --keys-file /mnt/halo/calibration/claims-keys-step1.txt --checks competition/whitecircle/claims-audit-checks.json --model openai/gpt-6-luna --output /mnt/halo/whitecircle/04c/judge/pilot-gpt-6-luna.jsonl",
+  "python -m scripts.environments.whitecircle.judge_claims_audit /mnt/halo/calibration/claims-calibration.jsonl --keys-file /mnt/halo/calibration/claims-keys-step1.txt --checks competition/whitecircle/claims-audit-checks.json --model openai/gpt-5.6-luna --output /mnt/halo/whitecircle/04c/judge/pilot-gpt-5.6-luna.jsonl",
+  "python -m scripts.environments.whitecircle.judge_claims_audit /mnt/halo/calibration/claims-calibration.jsonl --keys-file /mnt/halo/calibration/claims-keys-step1.txt --checks competition/whitecircle/claims-audit-checks.json --model openai/gpt-6.1-terra --output /mnt/halo/whitecircle/04c/judge/pilot-gpt-6.1-terra.jsonl"
+ ],
+ "fetch": [
+  "/mnt/halo/whitecircle/04c/judge/pilot-gpt-6-luna.jsonl",
+  "/mnt/halo/whitecircle/04c/judge/pilot-gpt-5.6-luna.jsonl",
+  "/mnt/halo/whitecircle/04c/judge/pilot-gpt-6.1-terra.jsonl"
+ ]
+}
