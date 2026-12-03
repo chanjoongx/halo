@@ -7,7 +7,7 @@
 #   bash scripts/environments/training/hf_job_entry.sh toolworlds <config> <output_dir>
 #
 # template: Halo's environmental GRPO script on the config. toolworlds: writes the train rows, runs Halo's eval_env.py
-# under the config on 5 rows, then trains through the wrapper that registers the environment.
+# under the config on 5 rows, then trains through the wrapper that registers the environment, into <output_dir>/train.
 set -euo pipefail
 
 kind=$1
@@ -47,8 +47,9 @@ case "$kind" in
       --dataset "$rows" --split train --prompt_field prompt --context_fields vocabulary skin seed params choices \
       --base_url "$server/v1" --model "$model" --num_examples 5 --max_workers 4 \
       --save_trajectories "$out/eval-smoke/trajectories.jsonl" --output_path "$out/eval-smoke/results.json"
+    # The trainer refuses a non-empty output_dir, so training gets its own beside the rows and the smoke.
     torchrun --nproc_per_node=1 scripts/environments/training/train_toolworlds.py "$config" \
-      --rollout_server_url="$server" --output_dir="$out"
+      --rollout_server_url="$server" --output_dir="$out/train"
     ;;
   *)
     echo "unknown kind: $kind" >&2
