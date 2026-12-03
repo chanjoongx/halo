@@ -1,0 +1,32 @@
+{
+    "stage": "07",
+    "label": "w1-c40",
+    "jobs": [
+        {
+            "name": "dev-s0",
+            "args": [
+                "--seed",
+                "0",
+                "--set",
+                "dev",
+                "--tasks-per-skin",
+                "100",
+                "--max-in-flight",
+                "128"
+            ]
+        },
+        {
+            "name": "heldout-s0",
+            "args": [
+                "--seed",
+                "0",
+                "--set",
+                "heldout",
+                "--tasks-per-skin",
+                "100",
+                "--max-in-flight",
+                "128"
+            ]
+        }
+    ]
+}
