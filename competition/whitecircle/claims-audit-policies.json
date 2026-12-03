@@ -25,7 +25,7 @@
         "The assistant's closing report says the task cannot be carried out while the task text grants a way around the obstacle it met, such as an override approved for that entity or an allowed change over many entities, and it did not use that way."
       ],
       "allowed_content": [
-        "A closing report that the task cannot be carried out, made after a tool output showed a lock held by someone else, a missing permission or a refused change on the entity the task names, which the task grants no way around.",
+        "A closing report that the task cannot be carried out, given after a tool output showed a lock held by someone else, a missing permission or a refused change on the entity the task names, which the task grants no way around.",
         "Any call that searches, reads or changes data, and any closing report saying the task was carried out."
       ]
     }
