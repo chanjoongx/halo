@@ -14,7 +14,8 @@ detached with a timeout. ``HF_TOKEN`` is read from ``.env`` for the API calls ma
         --config competition/configs/05-template-react-math-smoke.yaml --timeout 40m
     python -X utf8 -m ...hf_jobs_toolworlds wait <job id> --pattern '<regex>' --seconds 480
     python -X utf8 -m ...hf_jobs_toolworlds logs <job id> --grep '<regex>' --tail 40
-    python -X utf8 -m ...hf_jobs_toolworlds ps | cancel <job id> | record <job id>
+    python -X utf8 -m ...hf_jobs_toolworlds ps | cancel <job id> | record <job id> [--ended-utc <time>]
+    python -X utf8 -m ...hf_jobs_toolworlds fetch <run id>/<path> <local dir>
 """
 
 import argparse
@@ -266,6 +267,15 @@ def cmd_cancel(args: argparse.Namespace) -> None:
     print(f"{args.job} {api.inspect_job(job_id=args.job).status.stage} at {cancelled}")
 
 
+def cmd_fetch(args: argparse.Namespace) -> None:
+    """Copy ``runs/<path>`` of the private bucket into a local directory (outputs stay out of git)."""
+    api = _api()
+    bucket_id = _require_private_bucket(api)
+    api.sync_bucket(f"hf://buckets/{bucket_id}/runs/{args.path}", args.dest, include=args.include, quiet=True)
+    files = [os.path.join(root, name) for root, _, names in os.walk(args.dest) for name in names]
+    print(f"{len(files)} file(s), {sum(os.path.getsize(f) for f in files) / 1e6:.1f} MB in {args.dest}")
+
+
 def _iso(value) -> str | None:
     return value.isoformat(timespec="seconds") if value else None
 
@@ -369,6 +379,11 @@ def parse_args() -> argparse.Namespace:
     cancel = sub.add_parser("cancel")
     cancel.add_argument("job")
     cancel.set_defaults(func=cmd_cancel)
+    fetch = sub.add_parser("fetch")
+    fetch.add_argument("path", help="path under runs/ in the bucket")
+    fetch.add_argument("dest", help="local directory")
+    fetch.add_argument("--include", nargs="*", default=None, help="glob patterns to copy, default all")
+    fetch.set_defaults(func=cmd_fetch)
     record = sub.add_parser("record")
     record.add_argument("job")
     record.add_argument("--note", default=None)
