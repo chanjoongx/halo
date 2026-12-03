@@ -80,6 +80,20 @@ docker run -d --rm --name policy --gpus all --ipc=host -p 8000:8000 -e VLLM_API_
   --return-tokens-as-token-ids --logprobs-mode processed_logprobs --max-model-len 32768
 ```
 
+A trained LoRA adapter (a directory with `adapter_config.json` and `adapter_model.safetensors`) is served as `policy` over the base, which then answers as `base`; `--max-lora-rank` is the adapter's `r`. The eval command does not change:
+
+```bash
+docker run -d --rm --name policy --gpus all --ipc=host -p 8000:8000 -e VLLM_API_KEY \
+  -v "$HF_HOME:/root/.cache/huggingface" -v "$ADAPTER_DIR:/adapter:ro" \
+  public.ecr.aws/whitecircle/halo:vllm-0.32.0-1.3.0 \
+  Qwen/Qwen3-4B-Instruct-2507 --served-model-name base --host 0.0.0.0 --port 8000 --dtype auto \
+  --enable-auto-tool-choice --tool-call-parser hermes --enable-prefix-caching \
+  --return-tokens-as-token-ids --logprobs-mode processed_logprobs --max-model-len 32768 \
+  --enable-lora --max-lora-rank 32 --lora-modules policy=/adapter
+```
+
+On Modal, `TOOLWORLDS_ADAPTER=/mnt/halo/adapters/<run>/<checkpoint> MODAL_PROFILE=halo modal run -m scripts.environments.inference.modal_toolworlds::evals --plan <plan> --stage <stage>` starts the same server from an adapter on the Volume.
+
 The eval, in the `hopper-1.3.0` image with this checkout at `/workspace`:
 
 ```bash
