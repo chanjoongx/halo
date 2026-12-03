@@ -1,0 +1,19 @@
+{
+ "stage": "06",
+ "label": "rowfilter-b",
+ "jobs": [
+  {
+   "name": "c2",
+   "args": [
+    "--seed",
+    "0",
+    "--rows",
+    "/mnt/halo/rows/06/train-c2.jsonl",
+    "--samples-per-task",
+    "8",
+    "--max-in-flight",
+    "256"
+   ]
+  }
+ ]
+}
