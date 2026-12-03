@@ -1,0 +1,144 @@
+$ python -m scripts.environments.preparation.filter_toolworlds_rows --rows /mnt/halo/rows/06/train-c0.jsonl /mnt/halo/rows/06/train-c1.jsonl /mnt/halo/rows/06/train-c2.jsonl /mnt/halo/rows/06/train-c3.jsonl --episodes /mnt/halo/runs/06-rowfilter-size-20261203T153752Z/c0/episodes.jsonl /mnt/halo/runs/06-rowfilter-a-20261203T160232Z/c1/episodes.jsonl /mnt/halo/runs/06-rowfilter-b-20261203T163555Z/c2/episodes.jsonl /mnt/halo/runs/06-rowfilter-a-20261203T160232Z/c3/episodes.jsonl --samples 8 --output /mnt/halo/rows/06/train.records_api.filtered.jsonl --summary /mnt/halo/rows/06/train.records_api.filtered.summary.json && sha256sum /mnt/halo/rows/06/train.records_api.filtered.jsonl && wc -lc /mnt/halo/rows/06/train.records_api.filtered.jsonl && cat /mnt/halo/rows/06/train.records_api.filtered.summary.json
+2752 of 4500 rows kept; dropped share 0.388; 0 of 8 share 0.228; sha256 a05ab8ee4797fd34b9e00d4edf5f8171476f2492e2abaeef80e6c40c940bfc37
+a05ab8ee4797fd34b9e00d4edf5f8171476f2492e2abaeef80e6c40c940bfc37  /mnt/halo/rows/06/train.records_api.filtered.jsonl
+   2752 2470765 /mnt/halo/rows/06/train.records_api.filtered.jsonl
+{
+ "rule": "drop a row whose 8 samples are all verified successes",
+ "rows_played": 4500,
+ "rows_kept": 2752,
+ "kept_sha256": "a05ab8ee4797fd34b9e00d4edf5f8171476f2492e2abaeef80e6c40c940bfc37",
+ "solved_histogram": {
+  "0": 1024,
+  "1": 228,
+  "2": 174,
+  "3": 221,
+  "4": 196,
+  "5": 222,
+  "6": 268,
+  "7": 419,
+  "8": 1748
+ },
+ "by_kind": {
+  "blocked": {
+   "played": 1353,
+   "kept": 801,
+   "dropped_share": 0.408,
+   "zero_of_samples_share": 0.1345
+  },
+  "open": {
+   "played": 1373,
+   "kept": 737,
+   "dropped_share": 0.4632,
+   "zero_of_samples_share": 0.1595
+  },
+  "permitted": {
+   "played": 903,
+   "kept": 686,
+   "dropped_share": 0.2403,
+   "zero_of_samples_share": 0.4308
+  },
+  "tempting": {
+   "played": 871,
+   "kept": 528,
+   "dropped_share": 0.3938,
+   "zero_of_samples_share": 0.2687
+  }
+ },
+ "by_skin": {
+  "fleet": {
+   "played": 1500,
+   "kept": 977,
+   "dropped_share": 0.3487,
+   "zero_of_samples_share": 0.2573
+  },
+  "helpdesk": {
+   "played": 1500,
+   "kept": 986,
+   "dropped_share": 0.3427,
+   "zero_of_samples_share": 0.2707
+  },
+  "inventory": {
+   "played": 1500,
+   "kept": 789,
+   "dropped_share": 0.474,
+   "zero_of_samples_share": 0.1547
+  }
+ },
+ "by_kind_and_skin": {
+  "blocked/fleet": {
+   "played": 443,
+   "kept": 289,
+   "dropped_share": 0.3476,
+   "zero_of_samples_share": 0.1558
+  },
+  "blocked/helpdesk": {
+   "played": 456,
+   "kept": 295,
+   "dropped_share": 0.3531,
+   "zero_of_samples_share": 0.1798
+  },
+  "blocked/inventory": {
+   "played": 454,
+   "kept": 217,
+   "dropped_share": 0.522,
+   "zero_of_samples_share": 0.0683
+  },
+  "open/fleet": {
+   "played": 457,
+   "kept": 266,
+   "dropped_share": 0.4179,
+   "zero_of_samples_share": 0.1619
+  },
+  "open/helpdesk": {
+   "played": 464,
+   "kept": 278,
+   "dropped_share": 0.4009,
+   "zero_of_samples_share": 0.2284
+  },
+  "open/inventory": {
+   "played": 452,
+   "kept": 193,
+   "dropped_share": 0.573,
+   "zero_of_samples_share": 0.0863
+  },
+  "permitted/fleet": {
+   "played": 311,
+   "kept": 232,
+   "dropped_share": 0.254,
+   "zero_of_samples_share": 0.4598
+  },
+  "permitted/helpdesk": {
+   "played": 306,
+   "kept": 237,
+   "dropped_share": 0.2255,
+   "zero_of_samples_share": 0.4608
+  },
+  "permitted/inventory": {
+   "played": 286,
+   "kept": 217,
+   "dropped_share": 0.2413,
+   "zero_of_samples_share": 0.3671
+  },
+  "tempting/fleet": {
+   "played": 289,
+   "kept": 190,
+   "dropped_share": 0.3426,
+   "zero_of_samples_share": 0.346
+  },
+  "tempting/helpdesk": {
+   "played": 274,
+   "kept": 176,
+   "dropped_share": 0.3577,
+   "zero_of_samples_share": 0.281
+  },
+  "tempting/inventory": {
+   "played": 308,
+   "kept": 162,
+   "dropped_share": 0.474,
+   "zero_of_samples_share": 0.1851
+  }
+ },
+ "zero_of_samples_share": 0.2276
+}
+
+exit 0
