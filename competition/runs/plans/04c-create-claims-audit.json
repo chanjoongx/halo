@@ -1,0 +1,12 @@
+{
+ "stage": "04c",
+ "label": "create-claims-audit",
+ "service": "whitecircle",
+ "commands": [
+  "mkdir -p /mnt/halo/whitecircle/04c",
+  "python -m scripts.environments.whitecircle.create_toolworlds_policies --policies competition/whitecircle/claims-audit-policies.json --condition toolworlds-claims-audit --deactivate toolworlds-policies --ids-output /mnt/halo/whitecircle/04c/claims-audit-ids.json"
+ ],
+ "fetch": [
+  "/mnt/halo/whitecircle/04c/claims-audit-ids.json"
+ ]
+}
