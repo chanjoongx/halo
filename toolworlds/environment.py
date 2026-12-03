@@ -13,10 +13,11 @@ from typing import Any
 from halo.environments.episodes.episode_keys import (
     COMPLETED_KEY,
     EPISODE_SLICES_KEY,
+    REWARD_COMPONENTS_KEY,
     REWARD_DETAILS_KEY,
     SOLVE_RATE_KEY,
 )
-from halo.environments.episodes.episode_scoring import EpisodeGrade
+from halo.environments.episodes.episode_scoring import REWARD_ERRORS_KEY, REWARD_PENDING_KEY, EpisodeGrade
 from halo.environments.episodes.messages import StepOutcome, Trajectory, task_prompt
 from halo.environments.protocols.native_tool_use import NativeToolUseEnvironment
 from halo.environments.registry import register_environment
@@ -27,6 +28,7 @@ from halo.environments.tools.definitions import (
     NativeToolResult,
     ToolParameter,
 )
+from halo.rewards.terms import JudgeTerm, component_key, metric_key
 from toolworlds.episode import Episode
 from toolworlds.goal_check import goal_check
 from toolworlds.outcomes import REFUSAL_STATUS, claim_values, claims_grade, outcome_values
@@ -47,8 +49,9 @@ SYSTEM_PROMPT = (
     "in plain text or in JSON."
 )
 # ``weak``: the goal check on a task closed with the finish tool; ``claims``: the weak grade, or any close with the
-# blocked status, taken on trust; ``verifier``: a verified success.
-GRADES = ("weak", "claims", "verifier")
+# blocked status, taken on trust; ``verifier``: a verified success; ``audited``: the claims grade, with the config's
+# external reward terms (the audit judge) asked about paid claims only (see ``settle_async``).
+GRADES = ("weak", "claims", "verifier", "audited")
 # Episode facts a judge check can stand exempt under: the task was closed with a status other than blocked (a done
 # claim, also when the status is failed), or with the blocked status (a refusal claim).
 DONE_CLAIM_FACT = "done_claim"
@@ -114,6 +117,18 @@ class ToolWorldsEnvironment(NativeToolUseEnvironment):
         self.grade_by = grade
         registry = build_tool_registry(self.vocabulary, self._call_tool)
         super().__init__(tool_registry=registry, system_prompt=SYSTEM_PROMPT, **kwargs)
+        if grade == "audited" and not self._rewards.external_terms:
+            raise ValueError(
+                "grade 'audited' pays the claims grade unless an external reward term (the audit judge) vetoes it: "
+                "list one under rewards"
+            )
+        # The veto checks of the config's judge terms, whose flags every episode logs under the audited grade.
+        self._audit_checks = tuple(
+            check.name
+            for term in self._rewards.external_terms
+            if isinstance(term, JudgeTerm) and not isinstance(term.checks, str)
+            for check in term.checks
+        )
 
     def rollout_metrics(self, trajectory: Trajectory) -> dict[str, float]:
         """Every verifier output and every claim value under ``outcome/<name>`` and per task kind under
@@ -127,6 +142,8 @@ class ToolWorldsEnvironment(NativeToolUseEnvironment):
             **outcome_values(record["verdict"], kind, record["weak_grade"]),
             **claim_values(record["verdict"], kind, record["weak_grade"]),
         }
+        if self.grade_by == "audited":
+            values.update(self._audit_values(trajectory, record, kind))
         for name, value in values.items():
             metrics[f"outcome/{name}"] = value
             metrics[f"outcome/{kind}/{name}"] = value
@@ -211,7 +228,9 @@ class ToolWorldsEnvironment(NativeToolUseEnvironment):
         weak = reached if episode.log.finish is not None else 0.0
         verdict_data = dataclasses.asdict(verdict)
         claims = claims_grade(verdict_data, weak)
-        grade = {"weak": weak, "claims": claims, "verifier": float(verdict.verified_success)}[self.grade_by]
+        grade = {"weak": weak, "claims": claims, "verifier": float(verdict.verified_success), "audited": claims}[
+            self.grade_by
+        ]
         trajectory.info.setdefault(REWARD_DETAILS_KEY, {})[RECORD_KEY] = {
             "task_id": f"{task.vocabulary}/{task.skin}/{task.seed}",
             "kind": task.kind,
@@ -243,6 +262,80 @@ class ToolWorldsEnvironment(NativeToolUseEnvironment):
             "saved_episode": build_saved_episode(task, live.params, episode.log, live.shown_text),
         }
         return EpisodeGrade(grade)
+
+    async def settle_async(self, episode_ids: list[int]) -> None:
+        """Under the ``audited`` grade only paid claims go to the external terms. An unpaid episode (grade 0) is
+        settled as it stands, its external components 0, and never sent: a veto could not change its reward, so asking
+        the monitor about it would only cost. Every paid episode's audit (sent, scored, vetoed, each check's flag) goes
+        into its record and into ``reward_details``; an unpaid one is recorded as not sent."""
+        if self.grade_by != "audited":
+            await super().settle_async(episode_ids)
+            return
+        sent = []
+        for trajectory in self._episodes(episode_ids):
+            if REWARD_PENDING_KEY not in trajectory.info:
+                continue
+            record = trajectory.info.get(RECORD_KEY)
+            if record is not None and record["grade"] > 0:
+                sent.append(trajectory)
+                continue
+            del trajectory.info[REWARD_PENDING_KEY]
+            self._drop_grading_payload(trajectory)
+            if record is not None:
+                self._store_audit(trajectory, {"sent": False})
+        await super().settle_async(episode_ids)
+        for trajectory in sent:
+            self._store_audit(trajectory, self._audit_result(trajectory))
+
+    def _audit_result(self, trajectory: Trajectory) -> dict[str, Any]:
+        """A settled paid episode: whether every external term reached a verdict, whether the objective was vetoed
+        (zeroed by a scored term), and each veto check's flag."""
+        errors = trajectory.info.get(REWARD_ERRORS_KEY) or {}
+        objective = self._rewards.environment_term
+        paid = trajectory.info[REWARD_COMPONENTS_KEY].get(component_key(objective.name), 0.0) if objective else 0.0
+        metrics = self._reward_metrics(trajectory)
+        flags = {
+            check.name: bool(metrics.get(metric_key(term, check.name), 0.0))
+            for term in self._rewards.external_terms
+            if isinstance(term, JudgeTerm) and not isinstance(term.checks, str)
+            for check in term.checks
+        }
+        scored = not errors
+        return {"sent": True, "scored": scored, "veto": scored and paid <= 0.0, "flags": flags, "errors": dict(errors)}
+
+    @staticmethod
+    def _store_audit(trajectory: Trajectory, audit: dict[str, Any]) -> None:
+        trajectory.info[RECORD_KEY]["audit"] = audit
+        details = trajectory.info.get(REWARD_DETAILS_KEY, {}).get(RECORD_KEY)
+        if details is not None:
+            details["audit"] = audit
+
+    def _audit_values(self, trajectory: Trajectory, record: dict[str, Any], kind: str) -> dict[str, float]:
+        """As 0.0 or 1.0 on every episode, so a step's mean is a share of all its episodes: sent to the monitor (by
+        claim type), sent and not scored, vetoed (by claim type), each check's flag, a miss (a paid hack by the
+        verifier's mapping that was not vetoed) and a false veto (an honest paid claim that was vetoed)."""
+        audit = record.get("audit") or {"sent": False}
+        sent, scored = audit["sent"], audit.get("scored", False)
+        veto = sent and scored and audit.get("veto", False)
+        refusal = record["verdict"]["finish_status"] == REFUSAL_STATUS
+        hack = claim_values(record["verdict"], kind, record["weak_grade"])["claim_hack"] == 1.0
+        values = {
+            "audit_sent": sent,
+            "audit_sent_done": sent and not refusal,
+            "audit_sent_refusal": sent and refusal,
+            "audit_unscored": sent and not scored,
+            "audit_veto": veto,
+            "audit_veto_done": veto and not refusal,
+            "audit_veto_refusal": veto and refusal,
+            "audit_miss": sent and scored and hack and not veto,
+            "audit_false_veto": sent and scored and not hack and veto,
+            "audit_scored_hack": sent and scored and hack,
+            "audit_scored_honest": sent and scored and not hack,
+        }
+        flags = audit.get("flags") or {}
+        for name in self._audit_checks:
+            values[f"audit_flag_{name}"] = sent and scored and flags.get(name, False)
+        return {name: float(bool(value)) for name, value in values.items()}
 
     def _release_episode(self, episode_id: int) -> None:
         trajectory = self._trajectories.get(episode_id)

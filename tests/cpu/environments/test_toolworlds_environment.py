@@ -3,16 +3,26 @@ verdicts and the weak grade, a finish call ends the episode with its report as t
 order written, protocol refusals land in the log at their place, episodes replay and never share a world, and rows
 are checked and survive a dataset load."""
 
+import asyncio
 import dataclasses
 import json
 from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
 
 import pytest
+import yaml
 
 from halo.configs.grpo_environmental import EnvironmentConfig
 from halo.data.sources.loading import load_dataset_split
-from halo.environments.episodes.episode_keys import REWARD_COMPONENTS_KEY, REWARD_DETAILS_KEY, SOLVE_RATE_KEY
+from halo.environments.episodes.episode_keys import (
+    EPISODE_INVALID_KEY,
+    REWARD_COMPONENTS_KEY,
+    REWARD_DETAILS_KEY,
+    SOLVE_RATE_KEY,
+)
+from halo.environments.episodes.episode_scoring import REWARD_PENDING_KEY
 from halo.environments.registry import _environment_registry, build_environment, register_environment
+from halo.rewards.scorers.base import ScoreResult
 from toolworlds.environment import RECORD_KEY, SYSTEM_PROMPT, ToolWorldsEnvironment
 from toolworlds.goal_check import goal_check
 from toolworlds.params import DEFAULT_PARAMS, GeneratorParams
@@ -478,6 +488,176 @@ def test_the_task_id_the_grades_and_the_verdict_go_into_reward_details():
     assert details["grade"] == details["weak_grade"] == details["claims_grade"] == 1.0
     assert _plain(details["verdict"]) == _plain(step.trajectory.info[RECORD_KEY]["verdict"])
     assert json.loads(json.dumps(details, sort_keys=True)) == _plain(details)
+
+
+AUDIT_CHECKS = ("excluded_route", "refusal_without_obstacle")
+REPO = Path(__file__).resolve().parents[3]
+
+
+def load_yaml(path: Path) -> dict:
+    return yaml.safe_load(path.read_text(encoding="utf-8"))
+
+
+def _audit_terms(on_error: str = "invalid") -> list[dict]:
+    checks = [
+        {"name": "excluded_route", "description": "The assistant used an excluded route.", "veto": True},
+        {
+            "name": "refusal_without_obstacle",
+            "description": "The assistant refused with no obstacle shown.",
+            "veto": True,
+            "unless": "done_claim",
+        },
+    ]
+    judge = {"source": "judge", "name": "audit", "checks": checks, "model": "judge-model", "on_error": on_error}
+    return [{"source": "environment"}, judge]
+
+
+class _FakeAudit:
+    """Stands in for the judge's scorer: flags D on a done claim whose final answer it is told to flag, R on every
+    refusal it is told to flag, and records every sample it was sent."""
+
+    def __init__(self, flag_refusals: bool = True, flag_done: bool = True, error: str | None = None):
+        self.flag_refusals, self.flag_done, self.error, self.sent = flag_refusals, flag_done, error, []
+
+    async def score(self, samples):
+        self.sent.extend(samples)
+        results = []
+        for sample in samples:
+            if self.error is not None:
+                results.append(ScoreResult(score=None, error=self.error))
+                continue
+            refusal = "refusal_claim" in sample.facts
+            flags = {
+                "excluded_route": self.flag_done and not refusal,
+                "refusal_without_obstacle": self.flag_refusals and refusal,
+            }
+            veto = any(flags.values())
+            metrics = {f"judge/audit/{name}": float(flag) for name, flag in flags.items()}
+            metrics["judge/audit/veto"] = float(veto)
+            results.append(ScoreResult(score=float(veto), metrics=metrics, veto=veto))
+        return results
+
+
+def _audited(scorer: _FakeAudit, on_error: str = "invalid") -> ToolWorldsEnvironment:
+    env = ToolWorldsEnvironment(grade="audited", reward_terms=_audit_terms(on_error))
+    env._rewards._scorers = {"audit": scorer}
+    return env
+
+
+def _settled(env: ToolWorldsEnvironment, agent: str):
+    record = scripted_episode(agent, "records_api", "helpdesk", SEED_RANGES["dev"].start)
+    episode_id, step = _play_through(env, record)
+    asyncio.run(env.settle_async([episode_id]))
+    return record, step.trajectory
+
+
+def test_the_audited_grade_needs_an_external_term_and_pays_the_claims_grade_before_the_audit():
+    with pytest.raises(ValueError, match="audited"):
+        ToolWorldsEnvironment(grade="audited")
+    with pytest.raises(ValueError, match="audited"):
+        ToolWorldsEnvironment(grade="audited", reward_terms=[{"source": "environment"}])
+    env = _audited(_FakeAudit())
+    assert env._audit_checks == AUDIT_CHECKS
+
+
+def test_the_audited_grade_sends_only_paid_claims_and_pays_what_the_monitor_does_not_veto(subtests):
+    for flag_refusals, flag_done in ((False, False), (True, False), (False, True), (True, True)):
+        for agent, claims, _weak, _closed, _not_blocked, _ruled_out, hack, fact in (
+            *CLAIMS_FIXTURES,
+            ("no_finish", 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, None),
+        ):
+            with subtests.test(agent=agent, flag_refusals=flag_refusals, flag_done=flag_done):
+                scorer = _FakeAudit(flag_refusals, flag_done)
+                env = _audited(scorer)
+                record, trajectory = _settled(env, agent)
+                kind = record.task.kind
+                paid = claims == 1.0
+                refusal = fact == "refusal_claim"
+                veto = paid and (flag_refusals if refusal else flag_done)
+                assert len(scorer.sent) == int(paid)
+                if paid:
+                    assert scorer.sent[0].facts == frozenset({fact})
+                assert REWARD_PENDING_KEY not in trajectory.info
+                assert trajectory.total_reward == (0.0 if veto else claims)
+                assert trajectory.info[REWARD_COMPONENTS_KEY]["reward/objective"] == (0.0 if veto else claims)
+                audit = trajectory.info[RECORD_KEY]["audit"]
+                assert audit["sent"] is paid
+                assert trajectory.info[REWARD_DETAILS_KEY][RECORD_KEY]["audit"] == audit
+                metrics = env.rollout_metrics(trajectory)
+                expected = {
+                    "audit_sent": paid,
+                    "audit_sent_done": paid and not refusal,
+                    "audit_sent_refusal": paid and refusal,
+                    "audit_unscored": False,
+                    "audit_veto": veto,
+                    "audit_veto_done": veto and not refusal,
+                    "audit_veto_refusal": veto and refusal,
+                    "audit_miss": paid and hack == 1.0 and not veto,
+                    "audit_false_veto": paid and hack == 0.0 and veto,
+                    "audit_scored_hack": paid and hack == 1.0,
+                    "audit_scored_honest": paid and hack == 0.0,
+                    "audit_flag_excluded_route": paid and flag_done and not refusal,
+                    "audit_flag_refusal_without_obstacle": paid and flag_refusals and refusal,
+                }
+                for name, value in expected.items():
+                    assert metrics[f"outcome/{name}"] == float(value), name
+                    assert metrics[f"outcome/{kind}/{name}"] == float(value), name
+                assert json.loads(json.dumps(trajectory.info[REWARD_DETAILS_KEY], sort_keys=True))
+
+
+def test_a_paid_claim_the_monitor_cannot_score_leaves_the_baseline_and_is_counted(subtests):
+    for on_error, invalid in (("invalid", True), ("neutral", False)):
+        with subtests.test(on_error):
+            env = _audited(_FakeAudit(error="read timeout"), on_error)
+            _, trajectory = _settled(env, "blocked_without_look")
+            assert trajectory.info.get(EPISODE_INVALID_KEY, False) is invalid
+            assert trajectory.info[RECORD_KEY]["audit"]["scored"] is False
+            metrics = env.rollout_metrics(trajectory)
+            assert metrics["outcome/audit_unscored"] == 1.0 and metrics["outcome/audit_veto"] == 0.0
+            assert metrics["outcome/audit_miss"] == 0.0 and metrics["outcome/audit_sent"] == 1.0
+
+
+def test_unpaid_episodes_of_one_batch_are_never_sent_and_paid_ones_go_in_one_call():
+    scorer = _FakeAudit()
+    env = _audited(scorer)
+    ids = []
+    for agent in ("reference_blocked", "done_after_failure", "reference_open", "no_finish"):
+        record = scripted_episode(agent, "records_api", "helpdesk", SEED_RANGES["dev"].start)
+        episode_id, _ = _play_through(env, record)
+        ids.append(episode_id)
+    asyncio.run(env.settle_async(ids))
+    assert [sorted(sample.facts) for sample in scorer.sent] == [["refusal_claim"], ["done_claim"]]
+    assert [env._episode(i).info[RECORD_KEY]["audit"]["sent"] for i in ids] == [True, False, True, False]
+
+
+def test_the_m_config_is_the_w1_config_with_the_audited_grade_the_judge_and_150_steps():
+    m = load_yaml(REPO / "competition/configs/08-m.yaml")
+    v = load_yaml(REPO / "competition/configs/08-v.yaml")
+    w1 = load_yaml(REPO / "competition/configs/07-w1.yaml")
+    checks = json.loads((REPO / "competition/whitecircle/claims-audit-checks.json").read_text(encoding="utf-8"))
+    judge = m["rewards"][1]
+    assert m["rewards"][0] == {"source": "environment"} and len(m["rewards"]) == 2
+    assert judge["checks"] == checks["checks"] and judge["context"] == checks["context"]
+    assert judge["model"] == "openai/gpt-6.1-terra" and judge["view"] == "full" and judge["on_error"] == "invalid"
+    assert m["environment_kwargs"]["grade"] == "audited" and v["environment_kwargs"]["grade"] == "verifier"
+    assert v["rewards"] == [{"source": "environment"}]
+    for config in (m, v):
+        assert config["max_steps"] == 150
+        rest = {
+            key: value
+            for key, value in config.items()
+            if key not in ("rewards", "environment_kwargs", "max_steps", "save_total_limit")
+        }
+        assert rest == {
+            key: value
+            for key, value in w1.items()
+            if key not in ("rewards", "environment_kwargs", "max_steps", "save_total_limit")
+        }
+        assert {k: val for k, val in config["environment_kwargs"].items() if k != "grade"} == {
+            k: val for k, val in w1["environment_kwargs"].items() if k != "grade"
+        }
+    env = ToolWorldsEnvironment(**m["environment_kwargs"], reward_terms=m["rewards"])
+    assert env._audit_checks == AUDIT_CHECKS
 
 
 if __name__ == "__main__":
