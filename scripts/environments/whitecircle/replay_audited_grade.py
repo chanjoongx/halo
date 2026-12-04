@@ -231,6 +231,10 @@ def main() -> None:
                     counts["live_veto"] += bool(audit.get("veto"))
                     counts["saved_veto"] += line["saved_veto"]
                     counts["live_cost_usd_x1e6"] += round(1e6 * line["judge_metrics"].get("judge/audit/cost_usd", 0.0))
+                    # A host that returns no cost (OpenAI's own API) is priced from these tokens.
+                    counts["live_completion_tokens"] += round(
+                        line["judge_metrics"].get("judge/audit/completion_tokens", 0.0)
+                    )
                 out.write(json.dumps(line, sort_keys=True) + "\n")
                 counts[f"{source}_episodes"] += 1
                 counts[f"{source}_paid"] += line["claims_grade"] > 0

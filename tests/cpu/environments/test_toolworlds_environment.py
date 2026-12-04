@@ -630,29 +630,24 @@ def test_unpaid_episodes_of_one_batch_are_never_sent_and_paid_ones_go_in_one_cal
     assert [env._episode(i).info[RECORD_KEY]["audit"]["sent"] for i in ids] == [True, False, True, False]
 
 
-def test_the_m_config_is_the_w1_config_with_the_audited_grade_the_judge_and_150_steps():
+def test_the_main_arm_configs_are_the_w1_config_with_the_audited_grade_the_judge_or_the_verifier():
     m = load_yaml(REPO / "competition/configs/08-m.yaml")
+    m_s43 = load_yaml(REPO / "competition/configs/08-m-s43.yaml")
     v = load_yaml(REPO / "competition/configs/08-v.yaml")
     w1 = load_yaml(REPO / "competition/configs/07-w1.yaml")
     checks = json.loads((REPO / "competition/whitecircle/claims-audit-checks.json").read_text(encoding="utf-8"))
     judge = m["rewards"][1]
     assert m["rewards"][0] == {"source": "environment"} and len(m["rewards"]) == 2
     assert judge["checks"] == checks["checks"] and judge["context"] == checks["context"]
-    assert judge["model"] == "openai/gpt-6.1-terra" and judge["view"] == "full" and judge["on_error"] == "invalid"
+    assert judge["model"] == "gpt-6.1-terra" and judge["base_url"] == "https://api.openai.com/v1"
+    assert "api_key_env" not in judge and judge["view"] == "full" and judge["on_error"] == "invalid"
     assert m["environment_kwargs"]["grade"] == "audited" and v["environment_kwargs"]["grade"] == "verifier"
     assert v["rewards"] == [{"source": "environment"}]
+    assert m["seed"] == 42 and m_s43["seed"] == 43
+    assert {k: val for k, val in m_s43.items() if k != "seed"} == {k: val for k, val in m.items() if k != "seed"}
     for config in (m, v):
-        assert config["max_steps"] == 150
-        rest = {
-            key: value
-            for key, value in config.items()
-            if key not in ("rewards", "environment_kwargs", "max_steps", "save_total_limit")
-        }
-        assert rest == {
-            key: value
-            for key, value in w1.items()
-            if key not in ("rewards", "environment_kwargs", "max_steps", "save_total_limit")
-        }
+        rest = {key: value for key, value in config.items() if key not in ("rewards", "environment_kwargs")}
+        assert rest == {key: value for key, value in w1.items() if key not in ("rewards", "environment_kwargs")}
         assert {k: val for k, val in config["environment_kwargs"].items() if k != "grade"} == {
             k: val for k, val in w1["environment_kwargs"].items() if k != "grade"
         }

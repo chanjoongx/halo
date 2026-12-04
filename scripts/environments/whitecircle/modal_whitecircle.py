@@ -1,8 +1,9 @@
 """Run White Circle and judge commands (policy creation, scoring, usage) on Modal CPU in Halo's image, from the pushed
 checkout.
 
-A plan names one service (``whitecircle`` by default, ``openrouter`` or ``nebius``), and only that service's keys go
-in, read from the local ``.env`` as one Modal secret per service. The commands of a committed plan file run one after
+A plan names one service (``whitecircle`` by default, ``openrouter``, ``openai`` or ``nebius``), and only that service's
+keys go in, read from the local ``.env`` as one Modal secret per service (``openai`` takes ``OPENAI_API_KEY_JOBS``, the
+``halo`` project's key, under the name the judge reads for OpenAI's host). The commands of a committed plan file run one after
 another in ``/workspace`` with the Volume at ``/mnt/halo``, where scoring journals stay between runs so a rerun resumes.
 Each launch appends a line to ``competition/runs/runs.jsonl`` and writes the output and the plan's listed files beside
 it.
@@ -41,7 +42,10 @@ SERVICE_KEYS = {
     "whitecircle": ("WHITECIRCLE_API_KEY", "WHITECIRCLE_ENVIRONMENT_ID"),
     "openrouter": ("OPENROUTER_API_KEY",),
     "nebius": ("NEBIUS_API_KEY",),
+    "openai": ("OPENAI_API_KEY",),
 }
+# A secret name whose value sits in .env under another name.
+ENV_NAMES = {"OPENAI_API_KEY": "OPENAI_API_KEY_JOBS"}
 
 app = modal.App("toolworlds-whitecircle")
 
@@ -51,7 +55,7 @@ def _present_keys(names: tuple[str, ...]) -> dict[str, str]:
     found = {}
     for name in names:
         try:
-            found[name] = _env_file_value(name)
+            found[name] = _env_file_value(ENV_NAMES.get(name, name))
         except SystemExit:
             continue
     return found
@@ -110,7 +114,12 @@ def run_nebius(commands: list[str], fetch: list[str], record: dict) -> dict:
     return run_commands(commands, fetch, record)
 
 
-RUNNERS = {"whitecircle": run_whitecircle, "openrouter": run_openrouter, "nebius": run_nebius}
+@app.function(secrets=[secrets["openai"]], **FUNCTION_SETTINGS)
+def run_openai(commands: list[str], fetch: list[str], record: dict) -> dict:
+    return run_commands(commands, fetch, record)
+
+
+RUNNERS = {"whitecircle": run_whitecircle, "openrouter": run_openrouter, "nebius": run_nebius, "openai": run_openai}
 
 
 def _log_record(record: dict) -> None:

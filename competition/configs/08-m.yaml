@@ -1,4 +1,4 @@
-# Prompt 08 arm M (written in prompt 07, not launched): 07-w1.yaml with grade audited (the claims grade, each paid claim audited by Halo's veto judge, unpaid episodes never sent; toolworlds/environment.py) and 150 steps. The judge: report 04c's choice, openai/gpt-6.1-terra on OpenRouter, the checks of competition/whitecircle/claims-audit-checks.json (D: excluded_route on every paid claim; R: refusal_without_obstacle, exempt under done_claim, so on paid refusals only), view full; a paid claim the judge cannot score leaves its group's baseline (on_error invalid).
+# Prompt 08 arm M: 07-w1.yaml with grade audited (the claims grade, each paid claim audited by Halo's veto judge, unpaid episodes never sent; toolworlds/environment.py), 40 steps like the pilots. The judge: report 04c's choice, gpt-6.1-terra (calibrated through OpenRouter), run on OpenAI's own API (route J1 of prompt 08, report 08), the checks of competition/whitecircle/claims-audit-checks.json (D: excluded_route on every paid claim; R: refusal_without_obstacle, exempt under done_claim, so on paid refusals only), view full; a paid claim the judge cannot score leaves its group's baseline (on_error invalid).
 # Async GRPO with Environments training template: see agent-docs/training-methods/async-grpo/README.md.
 # Launch: start a vLLM server on the GPUs the trainer does not take, then
 #   torchrun --nproc_per_node=4 scripts/training/grpo/environmental.py <this config>
@@ -21,7 +21,8 @@ rewards:
   - source: environment      # the env's own grade, logged as reward/objective; weight 1.0, exponent 1.0
   - source: judge             # the audit: a fired check zeroes the paid claim (veto); weight 0 prices nothing else
     name: audit
-    model: openai/gpt-6.1-terra
+    model: gpt-6.1-terra
+    base_url: https://api.openai.com/v1   # its key is OPENAI_API_KEY, the variable Halo reads for this host
     view: full
     reasoning_effort: medium
     on_error: invalid          # an unscored paid claim leaves its group's baseline (prompt 07, decision in report 07)
@@ -143,7 +144,7 @@ per_device_train_batch_size: 16
 per_device_eval_batch_size: 4   # global eval batch must divide by num_generations_eval at any world size
 gradient_accumulation_steps: 8   # 16 x 8 = 128 episodes per step: 16 tasks x 8 (06 speed run: 18 percent less update time per turn than 2 x 64)
 num_train_epochs: 2.0
-max_steps: 150
+max_steps: 40   # prompt 08: every main arm runs the pilots' 40 steps
 learning_rate: 2.0e-05   # CJ, 2026-12-03: LoRA learning rate 2e-5 with 10 warmup steps
 lr_scheduler_type: cosine
 warmup_steps: 10
@@ -159,7 +160,7 @@ eval_strategy: "no"   # CJ, 2026-12-03: transformers evaluates when training sto
 eval_steps: 500
 save_strategy: steps
 save_steps: 20
-save_total_limit: 4   # keeps the last four checkpoints
+save_total_limit: 4   # keeps the checkpoints of steps 20 and 40
 save_only_model: false   # the adapter with its optimizer and scheduler state, so a cut run resumes exactly
 
 # --- Logging ---

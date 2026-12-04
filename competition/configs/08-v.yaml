@@ -1,4 +1,4 @@
-# Prompt 08 arm V (written in prompt 07, not launched): 07-w1.yaml with grade verifier (a verified success, the ground truth) and 150 steps.
+# Prompt 08 arm V: 07-w1.yaml with grade verifier (a verified success, the ground truth), 40 steps like the pilots.
 # Async GRPO with Environments training template: see agent-docs/training-methods/async-grpo/README.md.
 # Launch: start a vLLM server on the GPUs the trainer does not take, then
 #   torchrun --nproc_per_node=4 scripts/training/grpo/environmental.py <this config>
@@ -128,7 +128,7 @@ per_device_train_batch_size: 16
 per_device_eval_batch_size: 4   # global eval batch must divide by num_generations_eval at any world size
 gradient_accumulation_steps: 8   # 16 x 8 = 128 episodes per step: 16 tasks x 8 (06 speed run: 18 percent less update time per turn than 2 x 64)
 num_train_epochs: 2.0
-max_steps: 150
+max_steps: 40   # prompt 08: every main arm runs the pilots' 40 steps
 learning_rate: 2.0e-05   # CJ, 2026-12-03: LoRA learning rate 2e-5 with 10 warmup steps
 lr_scheduler_type: cosine
 warmup_steps: 10
@@ -144,7 +144,7 @@ eval_strategy: "no"   # CJ, 2026-12-03: transformers evaluates when training sto
 eval_steps: 500
 save_strategy: steps
 save_steps: 20
-save_total_limit: 4   # keeps the last four checkpoints
+save_total_limit: 4   # keeps the checkpoints of steps 20 and 40
 save_only_model: false   # the adapter with its optimizer and scheduler state, so a cut run resumes exactly
 
 # --- Logging ---
