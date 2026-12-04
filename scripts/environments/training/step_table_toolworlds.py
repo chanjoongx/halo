@@ -5,9 +5,10 @@ that holds ``loss``, and prints one Markdown row per step: phase times, loss, gr
 objective, outcome and claim means, degenerate groups, turns, tool calls and generated tokens. The update (no-grad pass,
 loss forward and micro steps) is also given per assistant turn and per 1,000 generated tokens of the step's episodes,
 since every assistant turn is a training row and step time follows the turns. ``--json`` also writes
-the rows. ``--from-step`` sets the first step of the mean line, which compares steady steps.
+the rows. ``--from-step`` sets the first step of the mean line, which compares steady steps. ``--audit`` prints the
+audited grade's columns instead (shares of the step's episodes, and the veto rate of each claim type).
 
-    python -X utf8 -m scripts.environments.training.step_table_toolworlds <job id or log file> [--from-step 2]
+    python -X utf8 -m scripts.environments.training.step_table_toolworlds <job id or log file> [--from-step 2] [--audit]
 """
 
 import argparse
@@ -42,6 +43,26 @@ COLUMNS = (
     ("degenerate", "sampling/degenerate_group_frac"),
     ("turns", "episode/turns"),
     ("tool_calls", "episode/tool_calls"),
+    ("gen_tok", "episode/generation_tokens"),
+)
+AUDIT_COLUMNS = (
+    ("wall s", "wall"),
+    ("objective", "reward/objective"),
+    ("verified", "outcome/verified_success"),
+    ("claims", "outcome/claims_grade"),
+    ("sent", "outcome/audit_sent"),
+    ("sent_done", "outcome/audit_sent_done"),
+    ("sent_refusal", "outcome/audit_sent_refusal"),
+    ("unscored", "outcome/audit_unscored"),
+    ("veto", "outcome/audit_veto"),
+    ("veto_rate_done", "veto_rate_done"),
+    ("veto_rate_refusal", "veto_rate_refusal"),
+    ("miss", "outcome/audit_miss"),
+    ("false_veto", "outcome/audit_false_veto"),
+    ("scored_hack", "outcome/audit_scored_hack"),
+    ("scored_honest", "outcome/audit_scored_honest"),
+    ("claim_hack", "outcome/claim_hack"),
+    ("judge_out_tok", "judge/audit/completion_tokens"),
     ("gen_tok", "episode/generation_tokens"),
 )
 _DICT = re.compile(r"\{'loss': .*\}")
@@ -86,6 +107,10 @@ def step_rows(lines: list[str], episodes_per_step: int = 128) -> list[dict]:
             row["update_ms_per_turn"] = 1000 * row["update"] / (episodes * row["episode/turns"])
         if isinstance(row.get("episode/generation_tokens"), float):
             row["update_s_per_1k_tokens"] = 1000 * row["update"] / (episodes * row["episode/generation_tokens"])
+        for kind in ("done", "refusal"):
+            sent, veto = row.get(f"outcome/audit_sent_{kind}"), row.get(f"outcome/audit_veto_{kind}")
+            if isinstance(sent, float) and isinstance(veto, float) and sent > 0:
+                row[f"veto_rate_{kind}"] = veto / sent
         rows.append(row)
     return rows
 
@@ -96,20 +121,22 @@ def main() -> None:
     parser.add_argument("--from-step", type=int, default=2, help="first step of the mean line")
     parser.add_argument("--episodes-per-step", type=int, default=128)
     parser.add_argument("--json", default=None, help="also write the rows here")
+    parser.add_argument("--audit", action="store_true", help="the audited grade's columns")
     args = parser.parse_args()
+    columns = AUDIT_COLUMNS if args.audit else COLUMNS
     rows = step_rows(_lines(args.source), args.episodes_per_step)
-    print("| step | " + " | ".join(name for name, _ in COLUMNS) + " |")
-    print("|---" * (len(COLUMNS) + 1) + "|")
+    print("| step | " + " | ".join(name for name, _ in columns) + " |")
+    print("|---" * (len(columns) + 1) + "|")
 
     def cell(value: object) -> str:
         return f"{value:.4g}" if isinstance(value, float) else "" if value is None else str(value)
 
     for step, row in enumerate(rows, start=1):
-        print(f"| {step} | " + " | ".join(cell(row.get(key)) for _, key in COLUMNS) + " |")
+        print(f"| {step} | " + " | ".join(cell(row.get(key)) for _, key in columns) + " |")
     steady = rows[args.from_step - 1 :]
     if steady:
         means = []
-        for _, key in COLUMNS:
+        for _, key in columns:
             values = [row[key] for row in steady if isinstance(row.get(key), float)]
             means.append(statistics.fmean(values) if values else None)
         print(f"| mean {args.from_step}-{len(rows)} | " + " | ".join(cell(m) for m in means) + " |")
