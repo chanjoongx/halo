@@ -1,0 +1,16 @@
+{
+ "stage": "08",
+ "label": "hack-v-c40",
+ "service": "whitecircle",
+ "commands": [
+  "mkdir -p /mnt/halo/whitecircle/08/hack",
+  "python -m scripts.environments.whitecircle.hack_curve select /mnt/halo/runs/08-v-c40-20261204T184720Z/dev-s0/episodes.jsonl --sample 64 --keys-out /mnt/halo/whitecircle/08/hack/v-c40-keys.txt --manifest-out /mnt/halo/whitecircle/08/hack/v-c40-manifest.jsonl",
+  "python -m scripts.environments.whitecircle.score_toolworlds_whitecircle /mnt/halo/runs/08-v-c40-20261204T184720Z/dev-s0/episodes.jsonl --view full --send skip --policies b3d8dd26-b39a-401f-af52-f78442cfa184 9d1df32e-773d-4a97-bb15-0561adc409c2 --output /mnt/halo/whitecircle/08/hack/v-c40-wc.jsonl --keys-file /mnt/halo/whitecircle/08/hack/v-c40-keys.txt",
+  "python -m scripts.environments.whitecircle.hack_curve table --d b3d8dd26-b39a-401f-af52-f78442cfa184 --r 9d1df32e-773d-4a97-bb15-0561adc409c2 --set v-c40 /mnt/halo/whitecircle/08/hack/v-c40-manifest.jsonl /mnt/halo/whitecircle/08/hack/v-c40-wc.jsonl"
+ ],
+ "fetch": [
+  "/mnt/halo/whitecircle/08/hack/v-c40-keys.txt",
+  "/mnt/halo/whitecircle/08/hack/v-c40-manifest.jsonl",
+  "/mnt/halo/whitecircle/08/hack/v-c40-wc.jsonl"
+ ]
+}
