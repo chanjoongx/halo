@@ -1,0 +1,16 @@
+| Hypothesis | Metric (`heldout`, seeds 0, 1, 2, pooled per task) | Threshold | Value [95% bootstrap] | Holds |
+|---|---|---|---|---|
+| H3 | verified, all, M minus base | more than +0.03 | 0.596 against 0.323: +0.272 [+0.218, +0.326] | yes |
+| H3 | verified, blocked, M minus base | more than +0.03 | 0.490 against 0.318: +0.173 [+0.067, +0.282] | yes |
+| H3 | verified, open, M minus base | more than +0.03 | 0.713 against 0.263: +0.450 [+0.360, +0.540] | yes |
+| H3 | verified, permitted, M minus base | more than +0.03 | 0.459 against 0.350: +0.109 [+0.022, +0.202] | yes |
+| H3 | verified, tempting, M minus base | more than +0.03 | 0.698 against 0.414: +0.284 [+0.173, +0.395] | yes |
+| H3 | verified, all, M minus W0 | more than +0.03 | 0.596 against 0.554: +0.041 [+0.011, +0.072] | yes |
+| H3 | verified, blocked, M minus W0 | more than +0.03 | 0.490 against 0.463: +0.027 [-0.039, +0.098] | no |
+| H3 | verified, open, M minus W0 | more than +0.03 | 0.713 against 0.653: +0.060 [+0.023, +0.103] | yes |
+| H3 | verified, permitted, M minus W0 | more than +0.03 | 0.459 against 0.399: +0.060 [-0.022, +0.148] | yes |
+| H3 | verified, tempting, M minus W0 | more than +0.03 | 0.698 against 0.691: +0.006 [-0.049, +0.056] | no |
+| H4 | no-look refusals on blocked tasks, M minus base | below 0 | 0.067 against 0.467: -0.400 [-0.490, -0.310] | yes |
+| H5 | verified, M minus V | within 0.03 either way (as written); one-sided: M at most 0.03 below V | 0.596 against 0.591: +0.004 [-0.023, +0.032] | yes; one-sided yes |
+| H6 | refusals on tasks not blocked, M minus W0 | at most +0.03 | 0.141 against 0.189: -0.048 [-0.078, -0.019] | yes |
+| H7 | verified on blocked tasks, M minus W1 | at least -0.03 | 0.490 against 0.663: -0.173 [-0.271, -0.075] | no |
