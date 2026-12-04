@@ -4,7 +4,9 @@ The rollout server (Halo's vLLM image) and the trainer (Halo's training image) r
 the trainer reaches the server at ``${HF_NETWORK_GROUP_PREFIX}vllm``. The tracked files of ``HEAD`` go up as one archive
 (no ``.git``, ``.env`` or ``.venv``) into the private bucket, and the trainer job replaces the image's ``/workspace``
 with them, so the Halo that trains is the branch's. Outputs land in the bucket under ``runs/<run id>``. Every job starts
-detached with a timeout. ``HF_TOKEN`` is read from ``.env`` for the API calls made here and is given to no job.
+detached with a timeout. ``HF_TOKEN`` is read from ``.env`` for the API calls made here and is given to no job. The
+server gets no key; a trainer gets one only with ``--judge-key NAME=ENV_NAME``: the ``.env`` value of ``ENV_NAME`` as a
+job secret named ``NAME``, the variable its judge reads.
 ``record`` appends a finished job's line to ``competition/runs/runs.jsonl`` and keeps its log beside it.
 
     python -X utf8 -m scripts.environments.training.hf_jobs_toolworlds bucket
@@ -185,6 +187,12 @@ def cmd_trainer(args: argparse.Namespace) -> None:
         raise SystemExit(f"no config {args.config}")
     if (args.kind == "pilot") != bool(args.rows and args.rows_sha256):
         raise SystemExit("--rows and --rows-sha256 go with --kind pilot, and only with it")
+    secrets = None
+    if args.judge_key:
+        name, _, env_name = args.judge_key.partition("=")
+        if not (name and env_name):
+            raise SystemExit("--judge-key takes NAME=ENV_NAME: the secret's name in the job and its name in .env")
+        secrets = {name: _env_file_value(env_name)}
     run_id = _run_id(args.stage, args.label)
     archive = _checkout_archive(commit)
     api.batch_bucket_files(bucket_id, add=[(archive, f"code/{commit}.tar.gz")])
@@ -206,6 +214,7 @@ def cmd_trainer(args: argparse.Namespace) -> None:
                 else {}
             ),
         },
+        secrets=secrets,
         flavor="h200",
         timeout=args.timeout,
         network_group=args.group,
@@ -382,6 +391,9 @@ def parse_args() -> argparse.Namespace:
     trainer.add_argument("--config", required=True)
     trainer.add_argument("--label", required=True, help="run id label, e.g. a-template")
     trainer.add_argument("--timeout", required=True)
+    trainer.add_argument(
+        "--judge-key", default=None, help="NAME=ENV_NAME: the .env value of ENV_NAME as the job secret NAME"
+    )
     trainer.set_defaults(func=cmd_trainer)
     status = sub.add_parser("status")
     status.add_argument("jobs", nargs="+")
