@@ -86,8 +86,8 @@ def paired(a: dict[str, dict], b: dict[str, dict], field: str, kind: str, seed: 
         "field": field,
         "kind": kind,
         "tasks": len(ids),
-        "a": statistics.fmean(a[i][field] for i in ids),
-        "b": statistics.fmean(b[i][field] for i in ids),
+        "a_value": statistics.fmean(a[i][field] for i in ids),
+        "b_value": statistics.fmean(b[i][field] for i in ids),
         "diff": statistics.fmean(diffs),
         "low": boots[int(0.025 * RESAMPLES)],
         "high": boots[int(0.975 * RESAMPLES) - 1],
@@ -136,7 +136,7 @@ def main() -> None:
             result = paired(arms[a][0], arms[b][0], field, kind, args.seed)
             out["pairs"].append({"a": a, "b": b, **result})
             print(
-                f"| {a} | {b} | {field} | {kind} | {result['tasks']} | {result['a']:.3f} | {result['b']:.3f} "
+                f"| {a} | {b} | {field} | {kind} | {result['tasks']} | {result['a_value']:.3f} | {result['b_value']:.3f} "
                 f"| {result['diff']:+.3f} [{result['low']:+.3f}, {result['high']:+.3f}] |"
             )
     if args.json:
