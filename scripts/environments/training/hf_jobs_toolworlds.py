@@ -7,6 +7,9 @@ with them, so the Halo that trains is the branch's. Outputs land in the bucket u
 detached with a timeout. ``HF_TOKEN`` is read from ``.env`` for the API calls made here and is given to no job. The
 server gets no key; a trainer gets one only with ``--judge-key NAME=ENV_NAME``: the ``.env`` value of ``ENV_NAME`` as a
 job secret named ``NAME``, the variable its judge reads.
+``check-server`` and ``check-client`` are the general check's two jobs (``general_check_server.sh``, which serves the
+base and the adapters of ``competition/general_check/items.json`` until the client releases it, and
+``general_check_client.sh``, which runs the benchmarks and writes to ``runs/<run id>`` of the bucket).
 ``record`` appends a finished job's line to ``competition/runs/runs.jsonl`` and keeps its log beside it.
 
     python -X utf8 -m scripts.environments.training.hf_jobs_toolworlds bucket
@@ -14,6 +17,8 @@ job secret named ``NAME``, the variable its judge reads.
     python -X utf8 -m ...hf_jobs_toolworlds server --stage 05 --group <group> --timeout 2h30m
     python -X utf8 -m ...hf_jobs_toolworlds trainer --stage 05 --group <group> --kind template \\
         --config competition/configs/05-template-react-math-smoke.yaml --timeout 40m
+    python -X utf8 -m ...hf_jobs_toolworlds check-server --stage 09 --group <group> --timeout 45m
+    python -X utf8 -m ...hf_jobs_toolworlds check-client --stage 09 --group <group> --timeout 90m [--mode dry-run]
     python -X utf8 -m ...hf_jobs_toolworlds wait <job id> --pattern '<regex>' --seconds 480
     python -X utf8 -m ...hf_jobs_toolworlds logs <job id> --grep '<regex>' --tail 40
     python -X utf8 -m ...hf_jobs_toolworlds ps | cancel <job id> | record <job id> [--ended-utc <time>]
@@ -89,6 +94,12 @@ def _checkout_archive(commit: str) -> str:
     if excluded:
         raise SystemExit(f"the archive holds files that must stay local: {excluded[:5]}")
     return path
+
+
+def _upload_checkout(api: HfApi, bucket_id: str, commit: str) -> str:
+    """The archive of ``commit`` into the bucket; returns the shell line that unpacks it in a job."""
+    api.batch_bucket_files(bucket_id, add=[(_checkout_archive(commit), f"code/{commit}.tar.gz")])
+    return f"tar -xzf {MOUNT}/code/{commit}.tar.gz"
 
 
 def _env_file_value(name: str) -> str:
@@ -194,12 +205,10 @@ def cmd_trainer(args: argparse.Namespace) -> None:
             raise SystemExit("--judge-key takes NAME=ENV_NAME: the secret's name in the job and its name in .env")
         secrets = {name: _env_file_value(env_name)}
     run_id = _run_id(args.stage, args.label)
-    archive = _checkout_archive(commit)
-    api.batch_bucket_files(bucket_id, add=[(archive, f"code/{commit}.tar.gz")])
+    unpack = _upload_checkout(api, bucket_id, commit)
     out = f"{MOUNT}/runs/{run_id}"
     script = (
-        "set -euo pipefail; find /workspace -mindepth 1 -delete; "
-        f"tar -xzf {MOUNT}/code/{commit}.tar.gz -C /workspace; cd /workspace; "
+        f"set -euo pipefail; find /workspace -mindepth 1 -delete; {unpack} -C /workspace; cd /workspace; "
         f"exec bash scripts/environments/training/hf_job_entry.sh {args.kind} {args.config} {out}"
     )
     job = api.run_job(
@@ -220,6 +229,60 @@ def cmd_trainer(args: argparse.Namespace) -> None:
         network_group=args.group,
         volumes=[Volume(type="bucket", source=bucket_id, mount_path=MOUNT)],
         labels=_labels(args.stage, run_id, f"trainer-{args.kind}", commit),
+    )
+    _print_job(job, run_id)
+    print(f"outputs hf://buckets/{bucket_id}/runs/{run_id}")
+
+
+def cmd_check_server(args: argparse.Namespace) -> None:
+    """The general check's server: Halo's vLLM image on one GPU under the alias ``vllm``, the bucket mounted for the
+    adapters, no secret; it ends when the client releases it, or at the timeout."""
+    api = _api()
+    commit = _require_pushed_clean_checkout()
+    bucket_id = _require_private_bucket(api)
+    run_id = _run_id(args.stage, "check-server")
+    unpack = _upload_checkout(api, bucket_id, commit)
+    script = (
+        f"set -euo pipefail; mkdir -p /tmp/checkout; {unpack} -C /tmp/checkout; cd /tmp/checkout; "
+        f"exec bash scripts/environments/inference/general_check_server.sh {MOUNT}"
+    )
+    job = api.run_job(
+        image=VLLM_IMAGE,
+        command=["bash", "-c", script],
+        flavor=args.flavor,
+        timeout=args.timeout,
+        network_group=args.group,
+        network_aliases=[SERVER_ALIAS],
+        volumes=[Volume(type="bucket", source=bucket_id, mount_path=MOUNT)],
+        labels=_labels(args.stage, run_id, "check-server", commit),
+    )
+    _print_job(job, run_id)
+
+
+def cmd_check_client(args: argparse.Namespace) -> None:
+    """The general check's client: Halo's training image on a CPU flavor, the branch's checkout, outputs in the
+    bucket under ``runs/<run id>``. ``--mode dry-run`` needs no group: it serves a mock inside the job."""
+    api = _api()
+    commit = _require_pushed_clean_checkout()
+    bucket_id = _require_private_bucket(api)
+    if args.mode == "full" and not args.group:
+        raise SystemExit("--group is required for the full check: the client reaches the server inside it")
+    run_id = _run_id(args.stage, "check" if args.mode == "full" else "check-dry")
+    unpack = _upload_checkout(api, bucket_id, commit)
+    out = f"{MOUNT}/runs/{run_id}"
+    script = (
+        f"set -euo pipefail; find /workspace -mindepth 1 -delete; {unpack} -C /workspace; cd /workspace; "
+        f"exec bash scripts/environments/inference/general_check_client.sh {out} {args.mode}"
+    )
+    job = api.run_job(
+        image=TRAINER_IMAGE,
+        command=["bash", "-c", script],
+        env={"TOOLWORLDS_COMMIT": commit},
+        flavor=args.flavor,
+        timeout=args.timeout,
+        network_group=args.group,
+        volumes=[Volume(type="bucket", source=bucket_id, mount_path=MOUNT)],
+        labels=_labels(args.stage, run_id, f"check-client-{args.mode}", commit),
     )
     _print_job(job, run_id)
     print(f"outputs hf://buckets/{bucket_id}/runs/{run_id}")
@@ -395,6 +458,19 @@ def parse_args() -> argparse.Namespace:
         "--judge-key", default=None, help="NAME=ENV_NAME: the .env value of ENV_NAME as the job secret NAME"
     )
     trainer.set_defaults(func=cmd_trainer)
+    check_server = sub.add_parser("check-server")
+    check_server.add_argument("--stage", required=True)
+    check_server.add_argument("--group", required=True)
+    check_server.add_argument("--timeout", required=True)
+    check_server.add_argument("--flavor", default="h200")
+    check_server.set_defaults(func=cmd_check_server)
+    check_client = sub.add_parser("check-client")
+    check_client.add_argument("--stage", required=True)
+    check_client.add_argument("--group", default=None)
+    check_client.add_argument("--timeout", required=True)
+    check_client.add_argument("--flavor", default="cpu-upgrade")
+    check_client.add_argument("--mode", choices=("full", "dry-run"), default="full")
+    check_client.set_defaults(func=cmd_check_client)
     status = sub.add_parser("status")
     status.add_argument("jobs", nargs="+")
     status.set_defaults(func=cmd_status)
