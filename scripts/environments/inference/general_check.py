@@ -217,13 +217,18 @@ def cmd_gsm8k(args: argparse.Namespace) -> None:
 
 
 def _get_json(url: str, timeout: float = 30) -> tuple[int, dict | None]:
+    """The reply's status and its JSON body; ``None`` for a body that is not JSON (vLLM's ``/health`` sends none)."""
     try:
         with urllib.request.urlopen(url, timeout=timeout) as reply:
-            return reply.status, json.load(reply)
+            status, raw = reply.status, reply.read()
     except urllib.error.HTTPError as exc:
         return exc.code, None
-    except (urllib.error.URLError, TimeoutError, OSError, ValueError):
+    except (urllib.error.URLError, TimeoutError, OSError):
         return 0, None
+    try:
+        return status, json.loads(raw)
+    except ValueError:
+        return status, None
 
 
 def cmd_wait_server(args: argparse.Namespace) -> None:
@@ -231,12 +236,20 @@ def cmd_wait_server(args: argparse.Namespace) -> None:
     wanted = set(_read_items(args.items)["models"])
     root = args.base_url.rsplit("/v1", 1)[0]
     started = time.monotonic()
+    polls = 0
     while time.monotonic() - started < args.seconds:
         status, body = _get_json(f"{args.base_url}/models")
         served = {m["id"] for m in (body or {}).get("data", [])}
-        if _get_json(f"{root}/health")[0] == 200 and status == 200 and wanted <= served:
+        health = _get_json(f"{root}/health")[0]
+        if health == 200 and status == 200 and wanted <= served:
             print(f"server ready after {time.monotonic() - started:.0f} s, models {sorted(served)}", flush=True)
             return
+        polls += 1
+        if polls % 6 == 0:
+            print(
+                f"waiting {time.monotonic() - started:.0f} s: health {health}, models {status} {sorted(served)}",
+                flush=True,
+            )
         time.sleep(10)
     raise SystemExit(f"the server did not list {sorted(wanted)} within {args.seconds} s")
 
@@ -256,7 +269,10 @@ class _MockHandler(http.server.BaseHTTPRequestHandler):
 
     def do_GET(self) -> None:
         if self.path == "/health":
-            self._send(200, {})
+            # As vLLM answers it: 200 and no body.
+            self.send_response(200)
+            self.send_header("Content-Length", "0")
+            self.end_headers()
         elif self.path == "/v1/models":
             self._send(200, {"object": "list", "data": [{"id": m, "object": "model"} for m in self.models]})
         else:

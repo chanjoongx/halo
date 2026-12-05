@@ -89,8 +89,11 @@ if [ "$mode" = single ]; then
 ' | grep -v 'dist-packages' | paste -sd: -)
   env -u PYTHONPATH LD_LIBRARY_PATH="$libs" PATH="$work/vllm/bin:$PATH" VLLM_USE_V2_MODEL_RUNNER=1     VLLM_ENFORCE_STRICT_TOOL_CALLING=0 bash scripts/environments/inference/general_check_server.sh "${out%/runs/*}"     > "$work/out/logs/server.log" 2>&1 &
   server_pid=$!
+  # The server's milestones and errors also go to the job log, which is all that can be read while the job runs.
+  tail -F "$work/out/logs/server.log" 2>/dev/null | grep --line-buffered -E     'server:|gpu_mem|Error|error|Traceback|Loading weights|Capturing|compil|Starting vLLM|startup complete|LoRA'     | cut -c1-240 | sed -u 's/^/server log: /' &
 fi
-python -m scripts.environments.inference.general_check wait-server --base-url "$base_url" --seconds 2400 &
+# A server in this job is up within minutes or not at all; one in another job may still be pulling its image.
+python -m scripts.environments.inference.general_check wait-server --base-url "$base_url"   --seconds "$([ "$mode" = single ] && echo 900 || echo 2400)" &
 waiter=$!
 while kill -0 "$waiter" 2>/dev/null; do
   if [ -n "$server_pid" ] && ! kill -0 "$server_pid" 2>/dev/null; then
