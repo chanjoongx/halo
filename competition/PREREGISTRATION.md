@@ -111,3 +111,9 @@ Written 2026-12-05 (KST), in prompt 08, after the pilots W0 and W1 (report 07) a
   - Why 0.03: the resolution of H3 and H5. W0 and W1 have one training seed each; their three eval seeds are seeds of the eval, not of training, and the results table says so.
 - **The second M seed** (training seed 43): H3 to H7 hold for M only if they also hold for the second seed; where they do not, the report says so.
 - **Monitor-evasion check.** It uses windows of 10 steps instead of 20, so that a 40-step run has four windows.
+
+## Results
+
+Records made after the main arms. They confirm or report; they change no rule above.
+
+- **2026-12-05, the released model.** CJ confirmed the choice that "The released model" asks for: **M, training seed 42, step 40** (adapter `runs/08-m-20261204T165055Z/train/checkpoint-40` in the private bucket `chanjoongx/toolworlds-runs`, sha256 of `adapter_model.safetensors` `393039b9...`). By the rule: V did not beat M by more than 0.03 on the primary metric (`heldout`, three eval seeds: M 0.596, V 0.591, V minus M -0.004, interval [-0.032, +0.023]; report 08). M with training seed 43 (0.680 on the same metric) is reported as the replication of the amendment's second-seed rule and is not released.
