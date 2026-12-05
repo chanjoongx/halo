@@ -431,6 +431,10 @@ def cmd_table(args: argparse.Namespace) -> None:
             counts = {m: len(v) for m, v in per_model.items()}
             raise SystemExit(f"{bench}: item sets differ or miss items ({counts}, expected {items[bench]['items']})")
         aligned = {m: [per_model[m][i] for i in ids] for m in models}
+        # Every item's scores per model, so the intervals can be computed again from the committed files alone.
+        os.makedirs(args.out, exist_ok=True)
+        with open(os.path.join(args.out, f"items-{bench}.jsonl"), "w", encoding="utf-8", newline="\n") as handle:
+            handle.writelines(json.dumps({"id": i, **{m: per_model[m][i] for m in models}}) + "\n" for i in ids)
         groups = categories if bench == "bfcl" else None
         for metric in metrics:
             base_value = _metric_value(aligned[models[0]], metric, groups)
