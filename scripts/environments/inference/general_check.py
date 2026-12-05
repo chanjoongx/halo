@@ -35,6 +35,11 @@ from openai import OpenAI
 from tokenizers import Tokenizer
 
 ITEMS = "competition/general_check/items.json"
+# The letter a reply's answer statement names ("Answer: **C**", "The answer is (B)", "Correct choice is: D. 0,4"),
+# not a choice discussed on the way ("option D fails"); the last statement is the final answer. Lowercase letters are words.
+MMLU_ANSWER = re.compile(
+    r"(?i:\banswer\b|\b(?:correct|right|best)\s+(?:choice|option)\b)(?:\s*(?:is|:))?[\s:*(\[]*([A-J])(?![A-Za-z0-9])"
+)
 # bfcl-eval asks for at most this many tokens (its OSS handler: min(4096, context left)).
 BFCL_MAX_TOKENS = 4096
 CUT_MARGIN = 8
@@ -339,16 +344,35 @@ def _gsm8k_items(folder: str) -> dict[str, dict]:
     }
 
 
+def mmlu_final_letter(reply: str) -> str | None:
+    """The letter of the reply's last answer statement, or ``None`` when it makes none."""
+    found = MMLU_ANSWER.findall(reply)
+    return found[-1] if found else None
+
+
 def _mmlu_items(folder: str) -> dict[str, dict]:
-    """Halo's per-example results: one sample per item at temperature 0; an unscored sample counts as wrong, and Halo's
-    own ``length_capped`` says whether the reply hit the token limit."""
+    """One sample per item at temperature 0. ``accuracy`` grades the reply's last answer statement and falls back to
+    Halo's verdict when it makes none: Halo's ``exam_qa`` grades the first letter-like mention, which in a reply that
+    restates the options or reasons first is not the answer. ``accuracy_exam_qa`` is Halo's verdict as given. An
+    unscored sample counts as wrong; Halo's ``length_capped`` says whether the reply hit the token limit."""
     with open(os.path.join(folder, "results.json"), encoding="utf-8") as handle:
         results = json.load(handle)
+    replies, expected = {}, {}
+    with open(os.path.join(folder, "trajectories.jsonl"), encoding="utf-8") as handle:
+        for line in handle:
+            episode = json.loads(line)
+            if episode.get("type") == "episode":
+                replies[str(episode["id"])] = episode["info"].get("final_response") or ""
+                expected[str(episode["id"])] = episode["info"]["expected_answer"]
     out = {}
     for r in results:
-        sample = r["samples"][0]
-        out[str(r["id"])] = {
-            "accuracy": float(bool(sample.get("success"))),
+        sample, key = r["samples"][0], str(r["id"])
+        halo = float(bool(sample.get("success")))
+        letter = mmlu_final_letter(replies[key])
+        out[key] = {
+            "accuracy": halo if letter is None else float(letter == expected[key]),
+            "accuracy_exam_qa": halo,
+            "answer_statement": letter is not None,
             "unscored": sample.get("success") is None or "error" in sample,
             "cut": bool((sample.get("stats") or {}).get("length_capped")),
         }
@@ -426,7 +450,7 @@ def cmd_table(args: argparse.Namespace) -> None:
     readers = {
         "ifeval": (lambda f: _ifeval_items(f, cut), ["prompt_strict", "inst_strict", "prompt_loose", "inst_loose"]),
         "gsm8k": (_gsm8k_items, ["accuracy"]),
-        "mmlu": (_mmlu_items, ["accuracy"]),
+        "mmlu": (_mmlu_items, ["accuracy", "accuracy_exam_qa"]),
         "bfcl": (lambda f: _bfcl_items(f, categories), ["accuracy"]),
     }
     table = []
@@ -470,6 +494,7 @@ def cmd_table(args: argparse.Namespace) -> None:
             counts = [("cut_at_limit", len(ids), sum(r["cut"] for r in aligned[m]))]
             if bench == "mmlu":
                 counts.append(("unscored", len(ids), sum(r["unscored"] for r in aligned[m])))
+                counts.append(("no_answer_statement", len(ids), sum(not r["answer_statement"] for r in aligned[m])))
             for category in categories if bench == "bfcl" else []:
                 rows = [r for r in aligned[m] if r["category"] == category]
                 counts.append((f"accuracy:{category}", len(rows), round(_metric_value(rows, "accuracy", None), 4)))

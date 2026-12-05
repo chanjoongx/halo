@@ -12,6 +12,7 @@ from scripts.environments.inference.general_check import (
     _paired_bootstrap,
     _same_number,
     extract_final_number,
+    mmlu_final_letter,
 )
 
 
@@ -28,6 +29,22 @@ from scripts.environments.inference.general_check import (
 )
 def test_the_final_number_is_the_last_boxed_one_else_the_last_one(reply, expected):
     assert extract_final_number(reply) == expected
+
+
+@pytest.mark.parametrize(
+    ("reply", "expected"),
+    [
+        ("Choices restated:\nA. 8\nB. 2\nC. 24\n...\n### Final Answer:\n**C. 24**\nAnswer: **C**", "C"),
+        ("Option A is wrong because ... so the answer is (B).", "B"),
+        ("The correct answer is: **B**\n\nOption D only covers later events, so not D.\n\n**B**", "B"),
+        ("Correct choice is:  **D. False, True**", "D"),
+        ("The answer is a tie between two readings, so I cannot pick.", None),
+        ("A. 8 is too small, B. 2 too; it must be 24.", None),
+        ("Final answer: D\n\nOn reflection the answer is C.", "C"),
+    ],
+)
+def test_the_mmlu_letter_is_the_last_answer_statement(reply, expected):
+    assert mmlu_final_letter(reply) == expected
 
 
 def test_numbers_compare_by_value():
