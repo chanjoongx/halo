@@ -19,6 +19,7 @@ base and the adapters of ``competition/general_check/items.json`` until the clie
         --config competition/configs/05-template-react-math-smoke.yaml --timeout 40m
     python -X utf8 -m ...hf_jobs_toolworlds check-server --stage 09 --group <group> --timeout 45m
     python -X utf8 -m ...hf_jobs_toolworlds check-client --stage 09 --group <group> --timeout 90m [--mode dry-run]
+    python -X utf8 -m ...hf_jobs_toolworlds check-client --stage 09 --timeout 45m --mode single
     python -X utf8 -m ...hf_jobs_toolworlds wait <job id> --pattern '<regex>' --seconds 480
     python -X utf8 -m ...hf_jobs_toolworlds logs <job id> --grep '<regex>' --tail 40
     python -X utf8 -m ...hf_jobs_toolworlds ps | cancel <job id> | record <job id> [--ended-utc <time>]
@@ -260,14 +261,17 @@ def cmd_check_server(args: argparse.Namespace) -> None:
 
 
 def cmd_check_client(args: argparse.Namespace) -> None:
-    """The general check's client: Halo's training image on a CPU flavor, the branch's checkout, outputs in the
-    bucket under ``runs/<run id>``. ``--mode dry-run`` needs no group: it serves a mock inside the job."""
+    """The general check's client: Halo's training image, the branch's checkout, outputs in the bucket under
+    ``runs/<run id>``. ``full`` reaches the check-server job of its group from a CPU flavor; ``single`` serves the
+    models inside the job itself on an H200, where Hugging Face offers no CPU flavor beside one; ``dry-run`` serves
+    a mock inside a CPU job."""
     api = _api()
     commit = _require_pushed_clean_checkout()
     bucket_id = _require_private_bucket(api)
     if args.mode == "full" and not args.group:
         raise SystemExit("--group is required for the full check: the client reaches the server inside it")
-    run_id = _run_id(args.stage, "check" if args.mode == "full" else "check-dry")
+    flavor = args.flavor or ("h200" if args.mode == "single" else "cpu-upgrade")
+    run_id = _run_id(args.stage, "check-dry" if args.mode == "dry-run" else "check")
     unpack = _upload_checkout(api, bucket_id, commit)
     out = f"{MOUNT}/runs/{run_id}"
     script = (
@@ -278,7 +282,7 @@ def cmd_check_client(args: argparse.Namespace) -> None:
         image=TRAINER_IMAGE,
         command=["bash", "-c", script],
         env={"TOOLWORLDS_COMMIT": commit},
-        flavor=args.flavor,
+        flavor=flavor,
         timeout=args.timeout,
         network_group=args.group,
         volumes=[Volume(type="bucket", source=bucket_id, mount_path=MOUNT)],
@@ -468,8 +472,8 @@ def parse_args() -> argparse.Namespace:
     check_client.add_argument("--stage", required=True)
     check_client.add_argument("--group", default=None)
     check_client.add_argument("--timeout", required=True)
-    check_client.add_argument("--flavor", default="cpu-upgrade")
-    check_client.add_argument("--mode", choices=("full", "dry-run"), default="full")
+    check_client.add_argument("--flavor", default=None, help="default: h200 for --mode single, else cpu-upgrade")
+    check_client.add_argument("--mode", choices=("full", "single", "dry-run"), default="full")
     check_client.set_defaults(func=cmd_check_client)
     status = sub.add_parser("status")
     status.add_argument("jobs", nargs="+")

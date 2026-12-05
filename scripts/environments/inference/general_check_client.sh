@@ -4,9 +4,11 @@
 # (general_check.py), MMLU (Halo's eval_env.py, exam_qa) and BFCL (bfcl-eval) for every model of
 # competition/general_check/items.json against the server job "vllm" of its network group, the three models of a
 # benchmark at once, copies the outputs to <output dir> after each benchmark, and releases the server at the end.
-# dry-run: a mock server inside this job and a few items per benchmark, to test the client before a GPU is paid for.
+# single: the job serves the models itself (general_check_server.sh on this job's GPU), since Hugging Face offers no
+# CPU flavor where an H200 runs. dry-run: a mock server inside this job and a few items per benchmark, to test the
+# client before a GPU is paid for.
 #
-#   bash scripts/environments/inference/general_check_client.sh <output dir> [full|dry-run]
+#   bash scripts/environments/inference/general_check_client.sh <output dir> [full|single|dry-run]
 set -euo pipefail
 
 out=$1
@@ -15,7 +17,7 @@ items=competition/general_check/items.json
 work=/tmp/gc
 mkdir -p "$work/out/logs" "$work/out/env" "$out"
 host="${HF_NETWORK_GROUP_PREFIX:-}vllm"
-[ "$mode" = dry-run ] && host=127.0.0.1
+[ "$mode" = full ] || host=127.0.0.1
 base_url="http://$host:8000/v1"
 # One value of the items file; a list or a mapping prints as its items (keys) separated by spaces.
 setting() { python -c "import json; v = json.load(open('$items'))$1; print(' '.join(v) if isinstance(v, (dict, list)) else v)"; }
@@ -50,6 +52,14 @@ echo "client: PYTHONPATH=${PYTHONPATH:-} LD_LIBRARY_PATH=${LD_LIBRARY_PATH:-}"
 # declaring it, and reads the tokenizer through transformers, which it does not declare either. The venvs run without
 # the image's PYTHONPATH and LD_LIBRARY_PATH (tool), which would load the image's libtorch under the venv's torch.
 unset UV_SYSTEM_PYTHON UV_BREAK_SYSTEM_PACKAGES
+server_pid=""
+if [ "$mode" = single ]; then
+  # Halo's vLLM image holds none of Halo's own packages, which MMLU's eval_env.py needs, so the engine comes to this
+  # image instead: the vLLM release the image is built on, in a venv of its own, installed beside the client's venvs.
+  engine=$(setting "['server']['engine_package']")
+  (uv venv -q --python "$(command -v python3)" "$work/vllm" && uv pip install -q --python "$work/vllm/bin/python" "$engine"     && uv pip freeze --python "$work/vllm/bin/python" > "$work/out/env/vllm.txt") > "$work/out/logs/vllm-install.log" 2>&1 &
+  engine_install=$!
+fi
 uv venv -q --python "$(command -v python3)" "$work/lm"
 uv pip install -q --python "$work/lm/bin/python" "lm-eval[api,ifeval]==0.4.13"
 uv venv -q --python "$(command -v python3)" "$work/bfcl"
@@ -70,7 +80,29 @@ if [ "$mode" = dry-run ]; then
   limit=3
   python -m scripts.environments.inference.general_check mock-server --port 8000 > "$work/out/logs/mock.log" 2>&1 &
 fi
-python -m scripts.environments.inference.general_check wait-server --base-url "$base_url" --seconds 2400
+if [ "$mode" = single ]; then
+  wait "$engine_install" || { echo "client: the engine install failed"; tail -20 "$work/out/logs/vllm-install.log"; exit 1; }
+  echo "client: engine venv ready $(date -u +%H:%M:%S)"
+  # The engine runs without the image's PYTHONPATH and its torch library folders, keeping the driver and CUDA compat
+  # folders, and with the two serving settings Halo's vLLM image sets in its environment (Dockerfile.vllm).
+  libs=$(printf '%s' "${LD_LIBRARY_PATH:-}" | tr ':' '
+' | grep -v 'dist-packages' | paste -sd: -)
+  env -u PYTHONPATH LD_LIBRARY_PATH="$libs" PATH="$work/vllm/bin:$PATH" VLLM_USE_V2_MODEL_RUNNER=1     VLLM_ENFORCE_STRICT_TOOL_CALLING=0 bash scripts/environments/inference/general_check_server.sh "${out%/runs/*}"     > "$work/out/logs/server.log" 2>&1 &
+  server_pid=$!
+fi
+python -m scripts.environments.inference.general_check wait-server --base-url "$base_url" --seconds 2400 &
+waiter=$!
+while kill -0 "$waiter" 2>/dev/null; do
+  if [ -n "$server_pid" ] && ! kill -0 "$server_pid" 2>/dev/null; then
+    echo "client: the server ended before it was ready"
+    tail -30 "$work/out/logs/server.log" | cut -c1-240
+    kill "$waiter"
+    exit 1
+  fi
+  sleep 5
+done
+wait "$waiter"
+echo "client: server ready $(date -u +%H:%M:%S)"
 
 run() {
   local bench=$1 m=$2 dir="$work/out/$1/$2"
