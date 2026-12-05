@@ -27,6 +27,7 @@ bfcl_package=$(setting "['bfcl']['package']")
 bfcl_model=$(setting "['bfcl']['model']")
 bfcl_categories=$(setting "['bfcl']['categories']" | tr ' ' ',')
 failed=0
+tool() { env -u PYTHONPATH -u LD_LIBRARY_PATH "$@"; }
 
 save() { cp -r "$work/out/." "$out/" || echo "client: copy to $out failed"; }
 release() {
@@ -42,10 +43,12 @@ trap release EXIT
 
 echo "client: mode=$mode out=$out server=$base_url models=[$models] commit=${TOOLWORLDS_COMMIT:-unknown} $(date -u +%H:%M:%S)"
 python -c "import halo; print('client: halo from', halo.__file__)"
+echo "client: PYTHONPATH=${PYTHONPATH:-} LD_LIBRARY_PATH=${LD_LIBRARY_PATH:-}"
 
 # The tools get venvs of their own, apart from Halo's interpreter and from each other: bfcl-eval pins numpy 1.26.4,
 # which the pyarrow under lm-eval's datasets refuses. bfcl imports qwen-agent, which imports soundfile without
-# declaring it, and reads the tokenizer through transformers, which it does not declare either.
+# declaring it, and reads the tokenizer through transformers, which it does not declare either. The venvs run without
+# the image's PYTHONPATH and LD_LIBRARY_PATH (tool), which would load the image's libtorch under the venv's torch.
 unset UV_SYSTEM_PYTHON UV_BREAK_SYSTEM_PACKAGES
 uv venv -q --python "$(command -v python3)" "$work/lm"
 uv pip install -q --python "$work/lm/bin/python" "lm-eval[api,ifeval]==0.4.13"
@@ -74,7 +77,7 @@ run() {
   mkdir -p "$dir"
   case $bench in
     ifeval)
-      "$work/lm/bin/lm_eval" --model local-chat-completions \
+      tool "$work/lm/bin/lm_eval" --model local-chat-completions \
         --model_args "model=$m,base_url=$base_url/chat/completions,num_concurrent=$conc,max_retries=3,tokenized_requests=False,timeout=$timeout" \
         --tasks ifeval --apply_chat_template --gen_kwargs "max_gen_toks=$max_tokens,temperature=0" \
         --log_samples --output_path "$dir" --seed "$(setting "['ifeval']['seed']")" ${limit:+--limit $limit} ;;
@@ -94,9 +97,9 @@ run() {
         ids="--run-ids"
       fi
       (cd "$work/models" && BFCL_PROJECT_ROOT="$dir" LOCAL_SERVER_ENDPOINT="$host" LOCAL_SERVER_PORT=8000 \
-        "$work/bfcl/bin/bfcl" generate --model "$bfcl_model" --test-category "$bfcl_categories" --temperature 0 \
+        tool "$work/bfcl/bin/bfcl" generate --model "$bfcl_model" --test-category "$bfcl_categories" --temperature 0 \
         --num-threads "$conc" --skip-server-setup --local-model-path "$m" $ids)
-      BFCL_PROJECT_ROOT="$dir" "$work/bfcl/bin/bfcl" evaluate --model "$bfcl_model" --test-category "$bfcl_categories" \
+      BFCL_PROJECT_ROOT="$dir" tool "$work/bfcl/bin/bfcl" evaluate --model "$bfcl_model" --test-category "$bfcl_categories" \
         ${limit:+--partial-eval} ;;
   esac
 }

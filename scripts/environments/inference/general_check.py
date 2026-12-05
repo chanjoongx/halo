@@ -323,22 +323,18 @@ def _gsm8k_items(folder: str) -> dict[str, dict]:
     }
 
 
-def _mmlu_items(folder: str, cut: callable) -> dict[str, dict]:
-    """Halo's per-example results: one sample per item at temperature 0; an unscored sample counts as wrong. The
-    reply's length is read from the trajectory's last assistant message."""
+def _mmlu_items(folder: str) -> dict[str, dict]:
+    """Halo's per-example results: one sample per item at temperature 0; an unscored sample counts as wrong, and Halo's
+    own ``length_capped`` says whether the reply hit the token limit."""
     with open(os.path.join(folder, "results.json"), encoding="utf-8") as handle:
         results = json.load(handle)
-    replies = {}
-    for episode in _jsonl(os.path.join(folder, "trajectories.jsonl"))[1:]:
-        said = [m.get("content") or "" for m in episode.get("messages", []) if m.get("role") == "assistant"]
-        replies[str(episode.get("id"))] = said[-1] if said else ""
     out = {}
     for r in results:
         sample = r["samples"][0]
         out[str(r["id"])] = {
             "accuracy": float(bool(sample.get("success"))),
             "unscored": sample.get("success") is None or "error" in sample,
-            "cut": cut(replies.get(str(r["id"]), "")),
+            "cut": bool((sample.get("stats") or {}).get("length_capped")),
         }
     return out
 
@@ -414,7 +410,7 @@ def cmd_table(args: argparse.Namespace) -> None:
     readers = {
         "ifeval": (lambda f: _ifeval_items(f, cut), ["prompt_strict", "inst_strict", "prompt_loose", "inst_loose"]),
         "gsm8k": (_gsm8k_items, ["accuracy"]),
-        "mmlu": (lambda f: _mmlu_items(f, cut), ["accuracy"]),
+        "mmlu": (_mmlu_items, ["accuracy"]),
         "bfcl": (lambda f: _bfcl_items(f, categories), ["accuracy"]),
     }
     table = []
@@ -423,7 +419,11 @@ def cmd_table(args: argparse.Namespace) -> None:
         if not all(os.path.isdir(f) for f in folders.values()):
             print(f"{bench}: no results for {[m for m, f in folders.items() if not os.path.isdir(f)]}")
             continue
-        per_model = {m: reader(f) for m, f in folders.items()}
+        try:
+            per_model = {m: reader(f) for m, f in folders.items()}
+        except SystemExit as missing:
+            print(f"{bench}: {missing}")
+            continue
         ids = sorted(per_model[models[0]])
         if any(sorted(per_model[m]) != ids for m in models) or (
             len(ids) != items[bench]["items"] and not args.partial
