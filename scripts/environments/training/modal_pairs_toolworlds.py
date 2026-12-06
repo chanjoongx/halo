@@ -169,7 +169,7 @@ def _relay_handler(target):
 
     async def handle(reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> None:
         try:
-            host, port = target()
+            host, port = await asyncio.to_thread(target)  # a target may read the Dict, a blocking call
             upstream_reader, upstream_writer = await asyncio.open_connection(host, port)
         except (OSError, KeyError) as exc:
             _log(f"relay: no connection to the target ({exc!r})")
@@ -755,5 +755,60 @@ def nettest(stage: str, pin: bool = True, stale_seconds: int = 90) -> None:
             "started_utc": started.isoformat(timespec="seconds"),
             "ended_utc": datetime.datetime.now(datetime.UTC).isoformat(timespec="seconds"),
             "result": result,
+        }
+    )
+
+
+# The placement probe: short H200 containers that report where they landed, unpinned and pinned to a cloud, to learn
+# how a server and a trainer can share a cloud and a region (i6pn's reach).
+
+
+@app.function(image=conductor_image, gpu=GPU, i6pn=True, cpu=1.0, memory=2048, timeout=300)
+def probe(cloud: str) -> dict:
+    return {"asked": cloud, **_placement()}
+
+
+@app.local_entrypoint()
+def placements(
+    stage: str, unpinned: int = 4, clouds: str = "aws,oci", per_cloud: int = 2, wait_seconds: int = 240
+) -> None:
+    started = datetime.datetime.now(datetime.UTC)
+    run_id = f"{stage}-placements-{started.strftime('%Y%m%dT%H%M%SZ')}"
+    print(f"run {run_id}, app {app.app_id}", flush=True)
+    calls = [("auto", probe.spawn("auto")) for _ in range(unpinned)]
+    for cloud in filter(None, clouds.split(",")):
+        try:
+            pinned = probe.with_options(cloud=cloud)
+            calls += [(cloud, pinned.spawn(cloud)) for _ in range(per_cloud)]
+        except Exception as exc:
+            calls.append((cloud, repr(exc)))
+    deadline, results = time.time() + wait_seconds, []
+    for asked, call in calls:
+        if isinstance(call, str):
+            results.append({"asked": asked, "error": call})
+            continue
+        try:
+            results.append(call.get(timeout=max(1, deadline - time.time())))
+        except Exception as exc:
+            call.cancel(terminate_containers=True)
+            results.append({"asked": asked, "error": repr(exc)[:300]})
+    for result in results:
+        print(json.dumps({k: v for k, v in result.items() if k != "v6"}), flush=True)
+    _append_run_log(
+        {
+            "run_id": run_id,
+            "stage": stage,
+            "kind": "modal-placement-probe",
+            "commit": COMMIT,
+            "command": "TOOLWORLDS_PAIR_LABEL=placements MODAL_PROFILE=halo TZ=KST-9 PYTHONUTF8=1 modal "
+            + " ".join(sys.argv[1:]),
+            "platform": "modal",
+            "workspace": "chanjoongx-halo",
+            "app_name": app.name,
+            "app_id": app.app_id,
+            "gpu": GPU,
+            "started_utc": started.isoformat(timespec="seconds"),
+            "ended_utc": datetime.datetime.now(datetime.UTC).isoformat(timespec="seconds"),
+            "result": [{k: v for k, v in r.items() if k != "v6"} for r in results],
         }
     )
