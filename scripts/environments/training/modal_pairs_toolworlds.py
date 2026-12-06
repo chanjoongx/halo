@@ -132,6 +132,7 @@ def _placement() -> dict:
     return {
         "v6": address,
         "prefix": ":".join(address.split(":")[:3]),
+        "network": ":".join(address.split(":")[:2]),
         "interface": _interface_of(address),
         "host": socket.gethostname(),
         "region": os.environ.get("MODAL_REGION"),
@@ -140,8 +141,12 @@ def _placement() -> dict:
 
 
 def _nccl_env(placement: dict) -> dict[str, str]:
-    """NCCL over i6pn; a host id of its own, so two containers on one machine are not taken for one host."""
+    """NCCL over i6pn with its socket transport, Halo's recipe for containers with no fabric between them (the images'
+    aws-ofi-nccl otherwise takes libfabric's tcp provider on the container's IPv4 NIC, which no other container
+    reaches); a host id of its own, so two containers on one machine are not taken for one host."""
     env = {
+        "NCCL_NET": "Socket",
+        "NCCL_IB_DISABLE": "1",
         "NCCL_SOCKET_FAMILY": "AF_INET6",
         "NCCL_HOSTID": f"{placement['host']}-{placement['v6']}",
         "NCCL_DEBUG": "INFO",
@@ -510,7 +515,8 @@ def _sync_to_bucket(run_id: str) -> dict:
 def _select_pair(spec: dict, server_function: modal.Function, trainer_function: modal.Function) -> dict:
     """Keep a pool of server and trainer candidates until a trainer reaches a server over i6pn, then keep that pair and
     end the rest. Modal pins no cloud and H200s land across regions and clouds, while i6pn joins only containers of
-    one network, so the pair is found by trying routes. A candidate with no candidate of the other kind in its /48 after
+    one network, so the pair is found by trying routes. A candidate with no candidate of the other kind in its network
+    (the first 32 bits of its i6pn address: candidates that shared them routed in every test) after
     ``spec["patience_seconds"]``, or not placed after ``spec["placement_seconds"]``, is replaced, up to
     ``spec["candidate_cap"]`` of each kind. Returns the calls, the placements and a log; ``server`` is ``None`` when
     the search found no route within ``spec["search_seconds"]``."""
@@ -533,7 +539,7 @@ def _select_pair(spec: dict, server_function: modal.Function, trainer_function: 
     def drop(name: str, why: str) -> None:
         store[f"{run_id}:verdict:{name}"] = "drop"
         calls.pop(name).cancel(terminate_containers=True)
-        where = {k: placed[name][k] for k in ("region", "cloud", "prefix")} if name in placed else {}
+        where = {k: placed[name].get(k) for k in ("region", "cloud", "prefix", "network")} if name in placed else {}
         log.append({"candidate": name, "end": why, "lived_seconds": round(time.time() - born[name]), **where})
 
     for kind, count in (("server", spec["server_candidates"]), ("trainer", spec["trainer_candidates"])):
@@ -564,12 +570,12 @@ def _select_pair(spec: dict, server_function: modal.Function, trainer_function: 
                 }
         now = time.time()
         for name in list(calls):
-            other = [placed[n]["prefix"] for n in calls if kinds[n] != kinds[name] and n in placed]
+            other = [placed[n]["network"] for n in calls if kinds[n] != kinds[name] and n in placed]
             if name not in placed and now - born[name] > spec["placement_seconds"]:
                 drop(name, "not placed")
                 spawn(kinds[name])
             elif name in placed and now - placed[name]["at"] > spec["patience_seconds"]:
-                if placed[name]["prefix"] not in other or now - placed[name]["at"] > 4 * spec["patience_seconds"]:
+                if placed[name]["network"] not in other or now - placed[name]["at"] > 4 * spec["patience_seconds"]:
                     drop(name, "no route")
                     spawn(kinds[name])
         time.sleep(3)
