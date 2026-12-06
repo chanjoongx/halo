@@ -129,6 +129,7 @@ def _placement() -> dict:
     address = _i6pn_address()
     return {
         "v6": address,
+        "prefix": ":".join(address.split(":")[:3]),
         "interface": _interface_of(address),
         "host": socket.gethostname(),
         "region": os.environ.get("MODAL_REGION"),
@@ -701,12 +702,13 @@ def net_trainer(spec: dict) -> dict:
 def net_conductor(spec: dict) -> dict:
     run_id = spec["run_id"]
     store = modal.Dict.from_name(PAIRS_DICT, create_if_missing=True)
-    server_call = net_server.spawn(spec)
+    gpu = {"gpu": GPU} if spec["gpu"] else {}
+    server_call = net_server.with_options(**gpu).spawn(spec)
     placement = _wait_for(store, f"{run_id}:server", 900)
     if placement is None:
         server_call.cancel(terminate_containers=True)
         return {"error": "net_server never started"}
-    trainer_call = _pinned(net_trainer, placement, spec, "trainer_minutes").spawn(spec)
+    trainer_call = net_trainer.with_options(**gpu, timeout=int(spec["trainer_minutes"] * 60)).spawn(spec)
     checks = _wait_for(store, f"{run_id}:trainer_checks", 900)
     store_check = _wait_for(store, f"{run_id}:store_check", 120)
     cancelled = time.time()
@@ -726,12 +728,12 @@ def net_conductor(spec: dict) -> dict:
 
 
 @app.local_entrypoint()
-def nettest(stage: str, pin: bool = True, stale_seconds: int = 90) -> None:
+def nettest(stage: str, gpu: bool = False, stale_seconds: int = 90) -> None:
     started = datetime.datetime.now(datetime.UTC)
     run_id = f"{stage}-nettest-{started.strftime('%Y%m%dT%H%M%SZ')}"
     spec = {
         "run_id": run_id,
-        "pin": pin,
+        "gpu": gpu,
         "trainer_minutes": 30,
         "stale_seconds": stale_seconds,
         "trainer_grace_seconds": 900,
@@ -751,7 +753,7 @@ def nettest(stage: str, pin: bool = True, stale_seconds: int = 90) -> None:
             "workspace": "chanjoongx-halo",
             "app_name": app.name,
             "app_id": app.app_id,
-            "gpu": None,
+            "gpu": GPU if gpu else None,
             "started_utc": started.isoformat(timespec="seconds"),
             "ended_utc": datetime.datetime.now(datetime.UTC).isoformat(timespec="seconds"),
             "result": result,
