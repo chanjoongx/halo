@@ -31,7 +31,7 @@ WRITE_TOOLS = {
         "update_reservation_flights", "update_reservation_passengers",
     },
 }  # fmt: skip
-# Nebius list prices of moonshotai/Kimi-K3.1-Pro, USD per token (live list read 2026-12-07 01:40 KST).
+# Nebius list prices of moonshotai/Kimi-K3.1-Pro, USD per token (live list read 2026-12-07 01:21 KST).
 PRICE_IN, PRICE_OUT = 2.0e-6, 10.0e-6
 
 
