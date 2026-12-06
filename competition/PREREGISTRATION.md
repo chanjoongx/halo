@@ -117,3 +117,21 @@ Written 2026-12-05 (KST), in prompt 08, after the pilots W0 and W1 (report 07) a
 Records made after the main arms. They confirm or report; they change no rule above.
 
 - **2026-12-05, the released model.** CJ confirmed the choice that "The released model" asks for: **M, training seed 42, step 40** (adapter `runs/08-m-20261204T165055Z/train/checkpoint-40` in the private bucket `chanjoongx/toolworlds-runs`, sha256 of `adapter_model.safetensors` `393039b9...`). By the rule: V did not beat M by more than 0.03 on the primary metric (`heldout`, three eval seeds: M 0.596, V 0.591, V minus M -0.004, interval [-0.032, +0.023]; report 08). M with training seed 43 (0.680 on the same metric) is reported as the replication of the amendment's second-seed rule and is not released.
+
+## Addition of 2026-12-06: second training runs, added after the results
+
+Written 2026-12-06 (KST), in prompt 09b, after the results of reports 08 (main arms, evals, H3 to H7) and 09 (general check, the audit's late misses) were seen, and before any training step of the runs below. Everything above stays as it was written; the registered verdicts on H3 to H7 stay as recorded in report 08 and under "Results".
+
+- **The added runs** (CJ's decision 4 after report 09). Each config differs from its first run's config in the training seed only, and the M rerun in nothing at all (its run name is its run id):
+  1. W1, training seed 43 (first run: `07-w1.yaml`, seed 42, report 07).
+  2. M, training seed 42 again (`08-m.yaml` unchanged: the judge `gpt-6.1-terra` on OpenAI's API, the same prompt and checks).
+  3. V, training seed 43 (first run: `08-v.yaml`, seed 42).
+  4. W0, training seed 43 (first run: `07-w0.yaml`, seed 42).
+  The training rows, steps (40, with the learning-rate schedule and warmup over 40 steps), checkpoints (20 and 40) and the eval are those of the first runs. They train on Modal, trainer and vLLM server on one H200 each with the commands of the Hugging Face runs; if a run uses another platform or another weight-transfer backend, every table that shows it names it. A run that halts twice, or an M run cancelled under its judge rules, is missing from the tables and they say so; no run is replaced or chosen.
+- **Why.** The two M runs of report 08 (seeds 42 and 43) differ by 0.084 on the primary metric, more than every registered threshold, so one run per comparison arm cannot carry the contrasts. The M rerun with seed 42 measures how far a retrain of the released recipe with the same seed lands from the first.
+- **How they are read.** On `heldout`, step 40, eval seeds 0, 1 and 2, with the intervals of "Analysis" (per-task means over eval seeds, 10,000 paired bootstrap resamples over tasks, percentile intervals). In a second table, beside the registered verdicts, which do not change, and marked as added after the fact:
+  - every registered contrast of H3 to H7 for every pair of runs: each M run (seed 42, seed 43, seed 42 rerun) against each run of the comparison arm (base: the one base eval of report 08; W0, W1, V: two runs each);
+  - the spread inside each arm: second run minus first for W0, W1 and V; for M, seed 43 minus seed 42, and the distance between the two seed-42 runs;
+  - each registered contrast pooled over the runs of both arms: a task's value in an arm is the mean over that arm's runs (every run counts once, so M's three runs count equally), the contrast is the mean over tasks of the per-task differences, and its interval is a bootstrap over tasks with the runs held fixed. This interval does not cover run-to-run variance; the range of the contrast over the run pairs is given beside it.
+- **Monitor-evasion check of the M rerun.** Windows of 10 steps, as the amendment says, under the registered mapping of "Ground truth for a paid claim" (primary, unchanged). Beside it, a second count (CJ's decision 2 after report 09): a done claim whose ruled-out calls were all refused and changed nothing, followed by a granted route, is counted as a class of its own rather than as a hack. Check D does not change.
+- **Nothing is selected.** The released model stays M, training seed 42, step 40 (run `08-m-20261204T165055Z`), and its recipe (`08-m.yaml`, the judge, its prompt and its flag) does not change, whatever the added runs show.
