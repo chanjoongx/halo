@@ -1,0 +1,1 @@
+mcp==1.30.0 mcp-server-sqlite==2025.4.25 openai==3.65.0
