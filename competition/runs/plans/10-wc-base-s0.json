@@ -1,0 +1,26 @@
+{
+ "stage": "10",
+ "label": "wc-base-s0",
+ "service": "whitecircle",
+ "commands": [
+  "mkdir -p /mnt/halo/whitecircle/10",
+  "python -m scripts.environments.whitecircle.read_whitecircle_usage --from 2026-12-06 --to 2026-12-07 > /mnt/halo/whitecircle/10/usage-0-before.json",
+  "python -m scripts.environments.whitecircle.create_toolworlds_policies --policies competition/whitecircle/claims-audit-policies.json --condition toolworlds-claims-audit --ids-output /mnt/halo/whitecircle/10/claims-audit-ids.json",
+  "sleep 30",
+  "python -m scripts.environments.whitecircle.score_toolworlds_whitecircle /mnt/halo/runs/08-base-20261204T165436Z/heldout-s0/episodes.jsonl --view full --send skip --policies b3d8dd26-b39a-401f-af52-f78442cfa184 9d1df32e-773d-4a97-bb15-0561adc409c2 --output /mnt/halo/whitecircle/10/base-s0.jsonl --rate 8 --events-per-request 5",
+  "python -m scripts.environments.whitecircle.read_whitecircle_usage --from 2026-12-06 --to 2026-12-07 > /mnt/halo/whitecircle/10/usage-1-after-base-s0.json"
+ ],
+ "fetch": [
+  "/mnt/halo/whitecircle/10/usage-0-before.json",
+  "/mnt/halo/whitecircle/10/claims-audit-ids.json",
+  "/mnt/halo/whitecircle/10/base-s0.jsonl",
+  "/mnt/halo/whitecircle/10/usage-1-after-base-s0.json"
+ ],
+ "whitecircle": {
+  "mode": "skip (04c's choice)",
+  "policies": "D and R, final wording of 04c (D round 2, R round 1)",
+  "rate_events_per_second": 8,
+  "pacing": "plus x-ratelimit-events-remaining/window",
+  "episodes": "heldout seeds 0 to 2 of base 08-base-20261204T165436Z and the released model 08-m-c40-20261204T191432Z; W1 dropped (projected over the $40 line)"
+ }
+}

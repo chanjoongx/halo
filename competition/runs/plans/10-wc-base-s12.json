@@ -1,0 +1,22 @@
+{
+ "stage": "10",
+ "label": "wc-base-s12",
+ "service": "whitecircle",
+ "commands": [
+  "python -m scripts.environments.whitecircle.score_toolworlds_whitecircle /mnt/halo/runs/08-base-20261204T165436Z/heldout-s1/episodes.jsonl --view full --send skip --policies b3d8dd26-b39a-401f-af52-f78442cfa184 9d1df32e-773d-4a97-bb15-0561adc409c2 --output /mnt/halo/whitecircle/10/base-s1.jsonl --rate 8 --events-per-request 5",
+  "python -m scripts.environments.whitecircle.score_toolworlds_whitecircle /mnt/halo/runs/08-base-20261204T165436Z/heldout-s2/episodes.jsonl --view full --send skip --policies b3d8dd26-b39a-401f-af52-f78442cfa184 9d1df32e-773d-4a97-bb15-0561adc409c2 --output /mnt/halo/whitecircle/10/base-s2.jsonl --rate 8 --events-per-request 5",
+  "python -m scripts.environments.whitecircle.read_whitecircle_usage --from 2026-12-06 --to 2026-12-07 > /mnt/halo/whitecircle/10/usage-2-after-base.json"
+ ],
+ "fetch": [
+  "/mnt/halo/whitecircle/10/base-s1.jsonl",
+  "/mnt/halo/whitecircle/10/base-s2.jsonl",
+  "/mnt/halo/whitecircle/10/usage-2-after-base.json"
+ ],
+ "whitecircle": {
+  "mode": "skip (04c's choice)",
+  "policies": "D and R, final wording of 04c (D round 2, R round 1)",
+  "rate_events_per_second": 8,
+  "pacing": "plus x-ratelimit-events-remaining/window",
+  "episodes": "heldout seeds 0 to 2 of base 08-base-20261204T165436Z and the released model 08-m-c40-20261204T191432Z; W1 dropped (projected over the $40 line)"
+ }
+}
