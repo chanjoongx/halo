@@ -9,20 +9,21 @@ other dials: the trainer reaches the server at ``http://127.0.0.1:8000`` (relaye
 server's workers reach the trainer's store at ``127.0.0.1:51216`` (relayed to the trainer's store on its loopback).
 NCCL itself joins over i6pn (``NCCL_SOCKET_FAMILY=AF_INET6`` on the i6pn interface, a host id per container).
 
-Modal pins no cloud, so a CPU conductor starts server and trainer candidates in rounds, keeps the first pair whose
+Modal pins no cloud, so a CPU conductor keeps a pool of server and trainer candidates, keeps the first pair whose
 trainer reaches its server over i6pn and ends the rest before any work; then it waits for the trainer, releases the
 server, and copies ``runs/<run id>`` from the Volume into the private bucket, where the Hugging Face runs keep theirs.
 The server also stops when the trainer's heartbeat goes stale, so a cancelled trainer releases it.
 
     TOOLWORLDS_PAIR_LABEL=<label> MODAL_PROFILE=halo TZ=KST-9 PYTHONUTF8=1 modal run --detach \\
         -m scripts.environments.training.modal_pairs_toolworlds::pair --stage 09b --label <label> \\
-        --config competition/configs/<config> [--trainer-minutes 160 --server-minutes 170 --rounds 4]
+        --config competition/configs/<config> [--trainer-minutes 160 --server-minutes 170 --search-minutes 30]
     TOOLWORLDS_JUDGE_KEY=OPENAI_API_KEY=OPENAI_API_KEY_JOBS TOOLWORLDS_PAIR_LABEL=... modal run ... ::pair ...
     TOOLWORLDS_PAIR_LABEL=nettest MODAL_PROFILE=halo modal run -m ...modal_pairs_toolworlds::nettest --stage 09b
     TOOLWORLDS_PAIR_LABEL=record MODAL_PROFILE=halo modal run -m ...modal_pairs_toolworlds::record --run-id <run id>
 """
 
 import asyncio
+import collections
 import datetime
 import json
 import os
@@ -396,17 +397,25 @@ def server(spec: dict) -> dict:
 
 
 def _trainer_side(spec: dict) -> tuple[modal.Dict, dict, dict] | None:
-    """The trainer's half before its work: publish the placement as a candidate, report which server candidates of
-    its round it reaches over i6pn, and once chosen beat, relay the server in and the store out. Returns the store,
+    """The trainer's half before its work: publish the placement as a candidate, report which server candidates it
+    reaches over i6pn until the conductor's verdict, and once chosen beat, relay the server in and the store out. Returns the store,
     this placement and the server's, or ``None`` when dropped."""
     run_id = spec["run_id"]
     store = modal.Dict.from_name(PAIRS_DICT, create_if_missing=True)
     placement = _placement()
     store[f"{run_id}:candidate:{spec['candidate']}"] = placement
     _log(f"trainer candidate {spec['candidate']} placement {placement}")
-    servers = _wait_for(store, f"{run_id}:servers:{spec['round']}", spec["selection_seconds"]) or {}
-    store[f"{run_id}:routes:{spec['candidate']}"] = [name for name, where in servers.items() if _reachable(where, 5)]
-    if not _chosen(store, spec, "trainer"):
+    tested, routes, deadline = set(), [], time.time() + spec["selection_seconds"]
+    while (verdict := store.get(f"{run_id}:verdict:{spec['candidate']}")) is None and time.time() < deadline:
+        for name, where in (store.get(f"{run_id}:servers") or {}).items():
+            if name not in tested:
+                tested.add(name)
+                if _reachable(where, 5):
+                    routes.append(name)
+                    store[f"{run_id}:routes:{spec['candidate']}"] = routes
+        time.sleep(3)
+    _log(f"trainer candidate {spec['candidate']}: {verdict or 'no verdict'}; routes {routes}")
+    if verdict != "go":
         return None
     store[f"{run_id}:trainer"] = placement
     _beat(store, f"{run_id}:heartbeat")
@@ -499,64 +508,74 @@ def _sync_to_bucket(run_id: str) -> dict:
 
 
 def _select_pair(spec: dict, server_function: modal.Function, trainer_function: modal.Function) -> dict:
-    """Start server and trainer candidates in rounds until a trainer reaches a server over i6pn, then keep that pair and
+    """Keep a pool of server and trainer candidates until a trainer reaches a server over i6pn, then keep that pair and
     end the rest. Modal pins no cloud and H200s land across regions and clouds, while i6pn joins only containers of
-    one region and cloud, so the pair is found by trying routes. Returns the calls, the placements and a log of the
-    rounds; ``server`` is ``None`` when no round gave a route."""
+    one network, so the pair is found by trying routes. A candidate with no candidate of the other kind in its /48 after
+    ``spec["patience_seconds"]``, or not placed after ``spec["placement_seconds"]``, is replaced, up to
+    ``spec["candidate_cap"]`` of each kind. Returns the calls, the placements and a log; ``server`` is ``None`` when
+    the search found no route within ``spec["search_seconds"]``."""
     run_id = spec["run_id"]
     store = modal.Dict.from_name(PAIRS_DICT, create_if_missing=True)
-    rounds = []
-    for number in range(spec["rounds"]):
-        servers = {
-            f"r{number}s{i}": server_function.spawn({**spec, "candidate": f"r{number}s{i}"})
-            for i in range(spec["server_candidates"])
-        }
-        trainers = {
-            f"r{number}t{i}": trainer_function.spawn({**spec, "candidate": f"r{number}t{i}", "round": number})
-            for i in range(spec["trainer_candidates"])
-        }
-        calls = {**servers, **trainers}
-        placed, first, deadline = {}, None, time.time() + spec["placement_seconds"]
-        # Every candidate placed, or a minute past the first server and trainer to be placed.
-        while time.time() < deadline and len(placed) < len(calls):
-            for name in calls.keys() - placed.keys():
-                if (where := store.get(f"{run_id}:candidate:{name}")) is not None:
-                    placed[name] = where
-            if first is None and placed.keys() & servers.keys() and placed.keys() & trainers.keys():
-                first = time.time()
-            if first is not None and time.time() - first > 60:
-                break
-            time.sleep(2)
-        store[f"{run_id}:servers:{number}"] = {name: placed[name] for name in servers if name in placed}
-        routes = {}
-        for name in trainers.keys() & placed.keys():
-            routes[name] = _wait_for(store, f"{run_id}:routes:{name}", 60) or []
-        pair = next(((s, t) for t in sorted(routes) for s in routes[t]), None)
-        rounds.append(
-            {
-                "round": number,
-                "placed": {
-                    name: {k: where[k] for k in ("region", "cloud", "prefix")} for name, where in placed.items()
-                },
-                "routes": routes,
-                "pair": pair,
-            }
-        )
-        _log(f"round {number}: {rounds[-1]}")
-        for name, call in calls.items():
-            chosen = pair is not None and name in pair
-            store[f"{run_id}:verdict:{name}"] = "go" if chosen else "drop"
-            if not chosen:
-                call.cancel(terminate_containers=True)
-        if pair is not None:
-            return {
-                "server": servers[pair[0]],
-                "trainer": trainers[pair[1]],
-                "server_placement": placed[pair[0]],
-                "trainer_placement": placed[pair[1]],
-                "rounds": rounds,
-            }
-    return {"server": None, "rounds": rounds}
+    functions = {"server": server_function, "trainer": trainer_function}
+    calls, kinds, born, placed, log = {}, {}, {}, {}, []
+    spawned = collections.Counter()
+
+    def spawn(kind: str) -> None:
+        if spawned[kind] < spec["candidate_cap"]:
+            name = f"{kind[0]}{spawned[kind]}"
+            spawned[kind] += 1
+            calls[name], kinds[name], born[name] = (
+                functions[kind].spawn({**spec, "candidate": name}),
+                kind,
+                time.time(),
+            )
+
+    def drop(name: str, why: str) -> None:
+        store[f"{run_id}:verdict:{name}"] = "drop"
+        calls.pop(name).cancel(terminate_containers=True)
+        where = {k: placed[name][k] for k in ("region", "cloud", "prefix")} if name in placed else {}
+        log.append({"candidate": name, "end": why, "lived_seconds": round(time.time() - born[name]), **where})
+
+    for kind, count in (("server", spec["server_candidates"]), ("trainer", spec["trainer_candidates"])):
+        for _ in range(count):
+            spawn(kind)
+    started, deadline = time.time(), time.time() + spec["search_seconds"]
+    while time.time() < deadline and calls:
+        for name in calls.keys() - placed.keys():
+            if (where := store.get(f"{run_id}:candidate:{name}")) is not None:
+                placed[name] = {**where, "at": time.time()}
+        store[f"{run_id}:servers"] = {n: placed[n] for n in calls if kinds[n] == "server" and n in placed}
+        for name in [n for n in calls if kinds[n] == "trainer"]:
+            servers = [s for s in store.get(f"{run_id}:routes:{name}") or [] if s in calls]
+            if servers:
+                pair = (servers[0], name)
+                for other in [n for n in calls if n not in pair]:
+                    drop(other, "another pair was kept")
+                for chosen in pair:
+                    store[f"{run_id}:verdict:{chosen}"] = "go"
+                return {
+                    "server": calls[pair[0]],
+                    "trainer": calls[pair[1]],
+                    "server_placement": placed[pair[0]],
+                    "trainer_placement": placed[pair[1]],
+                    "search_seconds": round(time.time() - started),
+                    "spawned": dict(spawned),
+                    "log": log,
+                }
+        now = time.time()
+        for name in list(calls):
+            other = [placed[n]["prefix"] for n in calls if kinds[n] != kinds[name] and n in placed]
+            if name not in placed and now - born[name] > spec["placement_seconds"]:
+                drop(name, "not placed")
+                spawn(kinds[name])
+            elif name in placed and now - placed[name]["at"] > spec["patience_seconds"]:
+                if placed[name]["prefix"] not in other or now - placed[name]["at"] > 4 * spec["patience_seconds"]:
+                    drop(name, "no route")
+                    spawn(kinds[name])
+        time.sleep(3)
+    for name in list(calls):
+        drop(name, "search ended")
+    return {"server": None, "search_seconds": round(time.time() - started), "spawned": dict(spawned), "log": log}
 
 
 @app.function(image=conductor_image, volumes={MOUNT: volume}, secrets=[hf_secret], timeout=MAX_TIMEOUT)
@@ -570,9 +589,9 @@ def conductor(spec: dict) -> dict:
         server.with_options(timeout=int(spec["server_minutes"] * 60)),
         trainer.with_options(timeout=int(spec["trainer_minutes"] * 60)),
     )
-    result["rounds"] = pair["rounds"]
+    result["search"] = {k: pair[k] for k in ("search_seconds", "spawned", "log")}
     if pair["server"] is None:
-        return {**result, "error": f"no trainer reached a server in {spec['rounds']} rounds"}
+        return {**result, "error": "no trainer reached a server within the search"}
     server_call, trainer_call = pair["server"], pair["trainer"]
     result.update(
         server_call=server_call.object_id,
@@ -643,9 +662,8 @@ def pair(
     kind: str = "pilot",
     trainer_minutes: float = 160,
     server_minutes: float = 170,
-    rounds: int = 4,
-    server_candidates: int = 2,
-    trainer_candidates: int = 3,
+    search_minutes: int = 30,
+    candidate_cap: int = 16,
 ) -> None:
     """Launch one pair under a run id of its own; the launch line goes into the run log before the conductor starts,
     the record line when it returns."""
@@ -666,11 +684,13 @@ def pair(
         "trainer_minutes": trainer_minutes,
         "server_minutes": server_minutes,
         "app_id": app.app_id,
-        "rounds": rounds,
-        "server_candidates": server_candidates,
-        "trainer_candidates": trainer_candidates,
-        "placement_seconds": 900,
-        "selection_seconds": 1200,
+        "server_candidates": 3,
+        "trainer_candidates": 4,
+        "candidate_cap": candidate_cap,
+        "patience_seconds": 60,
+        "placement_seconds": 300,
+        "search_seconds": search_minutes * 60,
+        "selection_seconds": search_minutes * 60 + 300,
         "server_ready_seconds": 1800,
         "stale_seconds": 300,
         "trainer_grace_seconds": 3600,
@@ -697,7 +717,7 @@ def pair(
         "vllm_command": shlex.join(hf.VLLM_SERVE),
         "rows": f"{ROWS} (sha256 {ROWS_SHA256})",
         "timeouts_minutes": {"trainer": trainer_minutes, "server": server_minutes},
-        "candidates": {"rounds": rounds, "servers": server_candidates, "trainers": trainer_candidates},
+        "pair_search": {"minutes": search_minutes, "candidate_cap": candidate_cap, "pool": "3 servers, 4 trainers"},
         "trainer_secrets": JUDGE_SECRET_NAMES,
         "outputs": f"halo-toolworlds:/runs/{run_id}, then hf://buckets/chanjoongx/toolworlds-runs/runs/{run_id}",
         "started_utc": started.isoformat(timespec="seconds"),
@@ -782,8 +802,9 @@ def net_conductor(spec: dict) -> dict:
     store = modal.Dict.from_name(PAIRS_DICT, create_if_missing=True)
     gpu = {"gpu": GPU} if spec["gpu"] else {}
     pair = _select_pair(spec, net_server.with_options(**gpu), net_trainer.with_options(**gpu))
+    search = {k: pair[k] for k in ("search_seconds", "spawned", "log")}
     if pair["server"] is None:
-        return {"error": "no pair", "rounds": pair["rounds"]}
+        return {"error": "no pair", **search}
     checks = _wait_for(store, f"{run_id}:trainer_checks", 300)
     store_check = _wait_for(store, f"{run_id}:store_check", 120)
     cancelled = time.time()
@@ -793,7 +814,9 @@ def net_conductor(spec: dict) -> dict:
     except Exception as exc:
         server_result = {"error": repr(exc)}
     return {
-        "rounds": pair["rounds"],
+        **search,
+        "server_placement": pair["server_placement"],
+        "trainer_placement": pair["trainer_placement"],
         "trainer_checks": checks,
         "store_check_from_server": store_check,
         "server": server_result,
@@ -806,9 +829,8 @@ def nettest(
     stage: str,
     gpu: bool = False,
     stale_seconds: int = 90,
-    rounds: int = 3,
-    server_candidates: int = 2,
-    trainer_candidates: int = 3,
+    search_minutes: int = 20,
+    candidate_cap: int = 12,
 ) -> None:
     started = datetime.datetime.now(datetime.UTC)
     run_id = f"{stage}-nettest-{started.strftime('%Y%m%dT%H%M%SZ')}"
@@ -817,11 +839,13 @@ def nettest(
         "gpu": gpu,
         "stale_seconds": stale_seconds,
         "trainer_grace_seconds": 900,
-        "rounds": rounds,
-        "server_candidates": server_candidates,
-        "trainer_candidates": trainer_candidates,
-        "placement_seconds": 600,
-        "selection_seconds": 900,
+        "server_candidates": 3,
+        "trainer_candidates": 4,
+        "candidate_cap": candidate_cap,
+        "patience_seconds": 60,
+        "placement_seconds": 300,
+        "search_seconds": search_minutes * 60,
+        "selection_seconds": search_minutes * 60 + 300,
     }
     print(f"run {run_id}, app {app.app_id}", flush=True)
     result = net_conductor.remote(spec)
