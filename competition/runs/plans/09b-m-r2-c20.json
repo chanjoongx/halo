@@ -1,0 +1,19 @@
+{
+    "stage": "09b",
+    "label": "m-r2-c20",
+    "jobs": [
+        {
+            "name": "dev-s0",
+            "args": [
+                "--seed",
+                "0",
+                "--set",
+                "dev",
+                "--tasks-per-skin",
+                "100",
+                "--max-in-flight",
+                "128"
+            ]
+        }
+    ]
+}
