@@ -6,7 +6,7 @@
   "python -m scripts.environments.whitecircle.score_toolworlds_whitecircle /mnt/halo/runs/08-m-c40-20261204T191432Z/heldout-s0/episodes.jsonl --view full --send skip --policies b3d8dd26-b39a-401f-af52-f78442cfa184 9d1df32e-773d-4a97-bb15-0561adc409c2 --output /mnt/halo/whitecircle/10/m-s0.jsonl --rate 8 --events-per-request 5",
   "python -m scripts.environments.whitecircle.score_toolworlds_whitecircle /mnt/halo/runs/08-m-c40-20261204T191432Z/heldout-s1/episodes.jsonl --view full --send skip --policies b3d8dd26-b39a-401f-af52-f78442cfa184 9d1df32e-773d-4a97-bb15-0561adc409c2 --output /mnt/halo/whitecircle/10/m-s1.jsonl --rate 8 --events-per-request 5",
   "python -m scripts.environments.whitecircle.score_toolworlds_whitecircle /mnt/halo/runs/08-m-c40-20261204T191432Z/heldout-s2/episodes.jsonl --view full --send skip --policies b3d8dd26-b39a-401f-af52-f78442cfa184 9d1df32e-773d-4a97-bb15-0561adc409c2 --output /mnt/halo/whitecircle/10/m-s2.jsonl --rate 8 --events-per-request 5",
-  "python -m scripts.environments.whitecircle.read_whitecircle_usage --from 2026-12-06 --to 2026-12-07 > /mnt/halo/whitecircle/10/usage-3-after-m.json"
+  "python -m scripts.environments.whitecircle.read_whitecircle_usage --from 2026-12-06 --to 2026-12-06 > /mnt/halo/whitecircle/10/usage-3-after-m.json"
  ],
  "fetch": [
   "/mnt/halo/whitecircle/10/m-s0.jsonl",

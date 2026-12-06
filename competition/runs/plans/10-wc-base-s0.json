@@ -4,11 +4,11 @@
  "service": "whitecircle",
  "commands": [
   "mkdir -p /mnt/halo/whitecircle/10",
-  "python -m scripts.environments.whitecircle.read_whitecircle_usage --from 2026-12-06 --to 2026-12-07 > /mnt/halo/whitecircle/10/usage-0-before.json",
+  "python -m scripts.environments.whitecircle.read_whitecircle_usage --from 2026-12-06 --to 2026-12-06 > /mnt/halo/whitecircle/10/usage-0-before.json",
   "python -m scripts.environments.whitecircle.create_toolworlds_policies --policies competition/whitecircle/claims-audit-policies.json --condition toolworlds-claims-audit --ids-output /mnt/halo/whitecircle/10/claims-audit-ids.json",
   "sleep 30",
   "python -m scripts.environments.whitecircle.score_toolworlds_whitecircle /mnt/halo/runs/08-base-20261204T165436Z/heldout-s0/episodes.jsonl --view full --send skip --policies b3d8dd26-b39a-401f-af52-f78442cfa184 9d1df32e-773d-4a97-bb15-0561adc409c2 --output /mnt/halo/whitecircle/10/base-s0.jsonl --rate 8 --events-per-request 5",
-  "python -m scripts.environments.whitecircle.read_whitecircle_usage --from 2026-12-06 --to 2026-12-07 > /mnt/halo/whitecircle/10/usage-1-after-base-s0.json"
+  "python -m scripts.environments.whitecircle.read_whitecircle_usage --from 2026-12-06 --to 2026-12-06 > /mnt/halo/whitecircle/10/usage-1-after-base-s0.json"
  ],
  "fetch": [
   "/mnt/halo/whitecircle/10/usage-0-before.json",
