@@ -389,6 +389,7 @@ def _server_side(spec: dict, command: list[str], env: dict[str, str], log_path: 
     i6pn=True,
     timeout=MAX_TIMEOUT,
     scaledown_window=2,
+    single_use_containers=True,
     volumes={MOUNT: volume},
     **SERVER_RESOURCES,
 )
@@ -441,6 +442,7 @@ def _trainer_side(spec: dict) -> tuple[modal.Dict, dict, dict] | None:
     i6pn=True,
     timeout=MAX_TIMEOUT,
     scaledown_window=2,
+    single_use_containers=True,
     volumes={MOUNT: volume},
     secrets=[judge_secret],
     **TRAINER_RESOURCES,
@@ -766,7 +768,9 @@ def _echo_server(host: str, port: int) -> None:
     threading.Thread(target=run, daemon=True).start()
 
 
-@app.function(image=vllm_image, i6pn=True, cpu=1.0, memory=2048, timeout=1800, scaledown_window=2)
+@app.function(
+    image=vllm_image, i6pn=True, cpu=1.0, memory=2048, timeout=1800, scaledown_window=2, single_use_containers=True
+)
 def net_server(spec: dict) -> dict:
     run_id = spec["run_id"]
     store = modal.Dict.from_name(PAIRS_DICT, create_if_missing=True)
@@ -787,7 +791,9 @@ def net_server(spec: dict) -> dict:
     return _server_side({**spec, "gpu": False}, command, _vllm_env(), "/tmp/net/server.log")
 
 
-@app.function(image=halo_image, i6pn=True, cpu=1.0, memory=2048, timeout=1800, scaledown_window=2)
+@app.function(
+    image=halo_image, i6pn=True, cpu=1.0, memory=2048, timeout=1800, scaledown_window=2, single_use_containers=True
+)
 def net_trainer(spec: dict) -> dict:
     run_id = spec["run_id"]
     _echo_server("127.0.0.1", GROUP_PORT)
@@ -880,7 +886,7 @@ def nettest(
 # how a server and a trainer can share a cloud and a region (i6pn's reach).
 
 
-@app.function(image=conductor_image, gpu=GPU, i6pn=True, cpu=1.0, memory=2048, timeout=300)
+@app.function(image=conductor_image, gpu=GPU, i6pn=True, cpu=1.0, memory=2048, timeout=300, single_use_containers=True)
 def probe(cloud: str) -> dict:
     return {"asked": cloud, **_placement()}
 
