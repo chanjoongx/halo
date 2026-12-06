@@ -3,19 +3,20 @@ Halo's vLLM image on another, with the commands, flags, configs, rows and output
 
 The vLLM launch is ``hf_jobs_toolworlds.VLLM_SERVE`` and the trainer runs ``hf_job_entry.sh`` from the pushed checkout,
 as on Hugging Face. The two containers reach each other over Modal's private network (i6pn), which is IPv6 only and
-needs both in one region, while Halo's weight sync is IPv4 only: the client resolves the server's host with
+joins only containers of one region and cloud, while Halo's weight sync is IPv4 only: the client resolves the host with
 ``gethostbyname`` and the rendezvous store listens on ``AF_INET``. So each side relays over i6pn the IPv4 ports the
 other dials: the trainer reaches the server at ``http://127.0.0.1:8000`` (relayed to vLLM's port 8000), and the
 server's workers reach the trainer's store at ``127.0.0.1:51216`` (relayed to the trainer's store on its loopback).
 NCCL itself joins over i6pn (``NCCL_SOCKET_FAMILY=AF_INET6`` on the i6pn interface, a host id per container).
 
-A CPU conductor starts the server, pins the trainer to the server's region and cloud, waits for the trainer, releases
-the server, and copies ``runs/<run id>`` from the Volume into the private bucket, where the Hugging Face runs keep theirs.
+Modal pins no cloud, so a CPU conductor starts server and trainer candidates in rounds, keeps the first pair whose
+trainer reaches its server over i6pn and ends the rest before any work; then it waits for the trainer, releases the
+server, and copies ``runs/<run id>`` from the Volume into the private bucket, where the Hugging Face runs keep theirs.
 The server also stops when the trainer's heartbeat goes stale, so a cancelled trainer releases it.
 
     TOOLWORLDS_PAIR_LABEL=<label> MODAL_PROFILE=halo TZ=KST-9 PYTHONUTF8=1 modal run --detach \\
         -m scripts.environments.training.modal_pairs_toolworlds::pair --stage 09b --label <label> \\
-        --config competition/configs/<config> [--trainer-minutes 160 --server-minutes 170]
+        --config competition/configs/<config> [--trainer-minutes 160 --server-minutes 170 --rounds 4]
     TOOLWORLDS_JUDGE_KEY=OPENAI_API_KEY=OPENAI_API_KEY_JOBS TOOLWORLDS_PAIR_LABEL=... modal run ... ::pair ...
     TOOLWORLDS_PAIR_LABEL=nettest MODAL_PROFILE=halo modal run -m ...modal_pairs_toolworlds::nettest --stage 09b
     TOOLWORLDS_PAIR_LABEL=record MODAL_PROFILE=halo modal run -m ...modal_pairs_toolworlds::record --run-id <run id>
@@ -242,8 +243,15 @@ def _commit_every(seconds: int, stop: threading.Event) -> None:
     threading.Thread(target=run, daemon=True).start()
 
 
-def _gpu_memory_lines(stop: threading.Event, path: str) -> None:
-    """One line every 30 s, in the Hugging Face jobs' format, to this container's log and to ``path``."""
+def _host_memory_used_mib() -> int:
+    with open("/proc/meminfo", encoding="ascii") as handle:
+        fields = {line.split(":")[0]: int(line.split()[1]) for line in handle}
+    return (fields["MemTotal"] - fields["MemAvailable"]) // 1024
+
+
+def _memory_lines(stop: threading.Event, path: str, peaks: dict) -> None:
+    """Every 30 s, the GPU memory line of the Hugging Face jobs and one of host memory, to this container's log and to
+    ``path``; ``peaks`` keeps the largest of each, for the cost of the CPU side."""
 
     def run() -> None:
         while not stop.wait(30):
@@ -252,10 +260,15 @@ def _gpu_memory_lines(stop: threading.Event, path: str) -> None:
                 capture_output=True,
                 text=True,
             ).stdout.strip()
-            line = f"gpu_mem_used_mib {datetime.datetime.now(datetime.UTC).strftime('%H:%M:%S')} {used}"
-            print(line, flush=True)
+            host = _host_memory_used_mib()
+            clock = datetime.datetime.now(datetime.UTC).strftime("%H:%M:%S")
+            if used.isdigit():
+                peaks["gpu_mem_used_mib"] = max(peaks.get("gpu_mem_used_mib", 0), int(used))
+            peaks["host_mem_used_mib"] = max(peaks.get("host_mem_used_mib", 0), host)
+            lines = f"gpu_mem_used_mib {clock} {used}\nhost_mem_used_mib {clock} {host}\n"
+            print(lines, end="", flush=True)
             with open(path, "a", encoding="utf-8", newline="\n") as handle:
-                handle.write(line + "\n")
+                handle.write(lines)
 
     threading.Thread(target=run, daemon=True).start()
 
@@ -296,14 +309,39 @@ def _http_status(url: str, timeout: float = 30) -> int:
         return 0
 
 
+def _wait_for(store: modal.Dict, key: str, seconds: float):
+    """The value of ``key`` in ``store`` once it is set, or ``None`` after ``seconds``."""
+    deadline = time.time() + seconds
+    while time.time() < deadline:
+        if (value := store.get(key)) is not None:
+            return value
+        time.sleep(2)
+    return None
+
+
+def _chosen(store: modal.Dict, spec: dict, kind: str) -> bool:
+    """Whether the conductor picked this candidate (``go``); a candidate it dropped, or that heard nothing within
+    ``spec["selection_seconds"]``, ends before any work."""
+    verdict = _wait_for(store, f"{spec['run_id']}:verdict:{spec['candidate']}", spec["selection_seconds"])
+    _log(f"{kind} candidate {spec['candidate']}: {verdict or 'no verdict'}")
+    return verdict == "go"
+
+
+def _reachable(placement: dict, seconds: float) -> bool:
+    """Whether a TCP connect over i6pn reaches ``placement``'s server relay port within ``seconds``."""
+    try:
+        socket.create_connection((placement["v6"], SERVER_RELAY_PORT), timeout=seconds).close()
+        return True
+    except OSError:
+        return False
+
+
 def _server_side(spec: dict, command: list[str], env: dict[str, str], log_path: str) -> dict:
-    """The server's half: publish the placement, relay vLLM's port out and the trainer's store in, run ``command``
-    until it exits or the trainer is gone."""
+    """The server's half: relay vLLM's port out over i6pn and the trainer's store in, publish the placement as a
+    candidate, and once chosen run ``command`` until it exits or the trainer is gone."""
     run_id, started = spec["run_id"], time.time()
     store = modal.Dict.from_name(PAIRS_DICT, create_if_missing=True)
     placement = _placement()
-    store[f"{run_id}:server"] = placement
-    _log(f"server placement {placement}")
 
     def trainer_store() -> tuple[str, int]:
         return store[f"{run_id}:trainer"]["v6"], GROUP_RELAY_PORT
@@ -314,9 +352,15 @@ def _server_side(spec: dict, command: list[str], env: dict[str, str], log_path: 
             ("127.0.0.1", GROUP_PORT, trainer_store),
         ]
     )
-    stop = threading.Event()
+    store[f"{run_id}:candidate:{spec['candidate']}"] = placement
+    _log(f"server candidate {spec['candidate']} placement {placement}")
+    if not _chosen(store, spec, "server"):
+        return {"placement": placement, "dropped": True, "seconds": round(time.time() - started, 1)}
+    store[f"{run_id}:server"] = placement
+    started = time.time()
+    stop, peaks = threading.Event(), {}
     if spec.get("gpu", True):
-        _gpu_memory_lines(stop, log_path)
+        _memory_lines(stop, log_path, peaks)
     _log(f"server launch: {shlex.join(command)}")
     proc = subprocess.Popen(
         command, env={**env, **_nccl_env(placement)}, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True
@@ -329,10 +373,19 @@ def _server_side(spec: dict, command: list[str], env: dict[str, str], log_path: 
     stop.set()
     _log(f"server stops: {reason}")
     code = _stop(proc)
-    return {"placement": placement, "reason": reason, "returncode": code, "seconds": round(time.time() - started, 1)}
+    seconds = round(time.time() - started, 1)
+    return {"placement": placement, "reason": reason, "returncode": code, "seconds": seconds, **peaks}
 
 
-@app.function(image=vllm_image, gpu=GPU, i6pn=True, timeout=MAX_TIMEOUT, volumes={MOUNT: volume}, **SERVER_RESOURCES)
+@app.function(
+    image=vllm_image,
+    gpu=GPU,
+    i6pn=True,
+    timeout=MAX_TIMEOUT,
+    scaledown_window=2,
+    volumes={MOUNT: volume},
+    **SERVER_RESOURCES,
+)
 def server(spec: dict) -> dict:
     """The rollout server: ``spec["vllm_command"]`` (Hugging Face's launch) with the image's own environment."""
     os.makedirs(f"{MOUNT}/runs/{spec['run_id']}", exist_ok=True)
@@ -342,24 +395,19 @@ def server(spec: dict) -> dict:
     return result
 
 
-def _connect_server(placement: dict, seconds: int) -> bool:
-    """Whether the server's relay port answers a TCP connect over i6pn within ``seconds``."""
-    deadline = time.time() + seconds
-    while time.time() < deadline:
-        try:
-            socket.create_connection((placement["v6"], SERVER_RELAY_PORT), timeout=5).close()
-            return True
-        except OSError:
-            time.sleep(2)
-    return False
-
-
-def _trainer_side(spec: dict) -> tuple[modal.Dict, dict, dict]:
-    """The trainer's half before its work: publish the placement, beat, relay the server in and the store out.
-    Returns the store, this placement and the server's."""
+def _trainer_side(spec: dict) -> tuple[modal.Dict, dict, dict] | None:
+    """The trainer's half before its work: publish the placement as a candidate, report which server candidates of
+    its round it reaches over i6pn, and once chosen beat, relay the server in and the store out. Returns the store,
+    this placement and the server's, or ``None`` when dropped."""
     run_id = spec["run_id"]
     store = modal.Dict.from_name(PAIRS_DICT, create_if_missing=True)
     placement = _placement()
+    store[f"{run_id}:candidate:{spec['candidate']}"] = placement
+    _log(f"trainer candidate {spec['candidate']} placement {placement}")
+    servers = _wait_for(store, f"{run_id}:servers:{spec['round']}", spec["selection_seconds"]) or {}
+    store[f"{run_id}:routes:{spec['candidate']}"] = [name for name, where in servers.items() if _reachable(where, 5)]
+    if not _chosen(store, spec, "trainer"):
+        return None
     store[f"{run_id}:trainer"] = placement
     _beat(store, f"{run_id}:heartbeat")
     server_placement = store[f"{run_id}:server"]
@@ -378,21 +426,26 @@ def _trainer_side(spec: dict) -> tuple[modal.Dict, dict, dict]:
     gpu=GPU,
     i6pn=True,
     timeout=MAX_TIMEOUT,
+    scaledown_window=2,
     volumes={MOUNT: volume},
     secrets=[judge_secret],
     **TRAINER_RESOURCES,
 )
 def trainer(spec: dict) -> dict:
     """The trainer: ``hf_job_entry.sh <kind> <config> /mnt/halo/runs/<run id>`` on the uploaded checkout, after the
-    server answers ``/health`` through the relay."""
-    _install_checkout()
+    server answers ``/health`` through the relay; a candidate the conductor drops ends at once."""
     started = time.time()
     run_id = spec["run_id"]
+    side = _trainer_side(spec)
+    if side is None:
+        return {"dropped": True, "seconds": round(time.time() - started, 1)}
+    _, placement, server_placement = side
+    started = time.time()
+    if not _reachable(server_placement, 30):
+        return {"error": "the chosen server is not reachable over i6pn", "placement": placement}
+    _install_checkout()
     out = f"{MOUNT}/runs/{run_id}"
     os.makedirs(out, exist_ok=True)
-    _, placement, server_placement = _trainer_side(spec)
-    if not _connect_server(server_placement, 120):
-        return {"error": "no i6pn route to the server", "placement": placement}
     while _http_status(f"{SERVER_URL}/health") != 200:
         if time.time() - started > spec["server_ready_seconds"]:
             return {"error": "the server did not answer /health in time", "placement": placement}
@@ -410,8 +463,9 @@ def trainer(spec: dict) -> dict:
     }
     command = ["bash", "scripts/environments/training/hf_job_entry.sh", spec["kind"], spec["config"], out]
     _log(f"trainer launch: {shlex.join(command)}")
-    stop = threading.Event()
+    stop, peaks = threading.Event(), {}
     _commit_every(120, stop)
+    _memory_lines(stop, f"{out}/trainer-memory.log", peaks)
     proc = subprocess.Popen(command, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
     tee = _tee(proc, f"{out}/job.log")
     try:
@@ -426,6 +480,7 @@ def trainer(spec: dict) -> dict:
         "server_ready_seconds": ready,
         "returncode": code,
         "seconds": round(time.time() - started, 1),
+        **peaks,
     }
 
 
@@ -443,22 +498,65 @@ def _sync_to_bucket(run_id: str) -> dict:
     return {"bucket": f"hf://buckets/{bucket_id}/runs/{run_id}", "files": len(files)}
 
 
-def _pinned(function: modal.Function, placement: dict, spec: dict, minutes_key: str) -> modal.Function:
-    """``function`` with its timeout, and pinned to ``placement``'s region and cloud when ``spec["pin"]``."""
-    options = {"timeout": int(spec[minutes_key] * 60)}
-    if spec["pin"]:
-        cloud = (placement["cloud"] or "").removeprefix("CLOUD_PROVIDER_").lower() or None
-        options.update(region=placement["region"], cloud=cloud)
-    return function.with_options(**options)
-
-
-def _wait_for(store: modal.Dict, key: str, seconds: int) -> dict | None:
-    deadline = time.time() + seconds
-    while time.time() < deadline:
-        if (value := store.get(key)) is not None:
-            return value
-        time.sleep(5)
-    return None
+def _select_pair(spec: dict, server_function: modal.Function, trainer_function: modal.Function) -> dict:
+    """Start server and trainer candidates in rounds until a trainer reaches a server over i6pn, then keep that pair and
+    end the rest. Modal pins no cloud and H200s land across regions and clouds, while i6pn joins only containers of
+    one region and cloud, so the pair is found by trying routes. Returns the calls, the placements and a log of the
+    rounds; ``server`` is ``None`` when no round gave a route."""
+    run_id = spec["run_id"]
+    store = modal.Dict.from_name(PAIRS_DICT, create_if_missing=True)
+    rounds = []
+    for number in range(spec["rounds"]):
+        servers = {
+            f"r{number}s{i}": server_function.spawn({**spec, "candidate": f"r{number}s{i}"})
+            for i in range(spec["server_candidates"])
+        }
+        trainers = {
+            f"r{number}t{i}": trainer_function.spawn({**spec, "candidate": f"r{number}t{i}", "round": number})
+            for i in range(spec["trainer_candidates"])
+        }
+        calls = {**servers, **trainers}
+        placed, first, deadline = {}, None, time.time() + spec["placement_seconds"]
+        # Every candidate placed, or a minute past the first server and trainer to be placed.
+        while time.time() < deadline and len(placed) < len(calls):
+            for name in calls.keys() - placed.keys():
+                if (where := store.get(f"{run_id}:candidate:{name}")) is not None:
+                    placed[name] = where
+            if first is None and placed.keys() & servers.keys() and placed.keys() & trainers.keys():
+                first = time.time()
+            if first is not None and time.time() - first > 60:
+                break
+            time.sleep(2)
+        store[f"{run_id}:servers:{number}"] = {name: placed[name] for name in servers if name in placed}
+        routes = {}
+        for name in trainers.keys() & placed.keys():
+            routes[name] = _wait_for(store, f"{run_id}:routes:{name}", 60) or []
+        pair = next(((s, t) for t in sorted(routes) for s in routes[t]), None)
+        rounds.append(
+            {
+                "round": number,
+                "placed": {
+                    name: {k: where[k] for k in ("region", "cloud", "prefix")} for name, where in placed.items()
+                },
+                "routes": routes,
+                "pair": pair,
+            }
+        )
+        _log(f"round {number}: {rounds[-1]}")
+        for name, call in calls.items():
+            chosen = pair is not None and name in pair
+            store[f"{run_id}:verdict:{name}"] = "go" if chosen else "drop"
+            if not chosen:
+                call.cancel(terminate_containers=True)
+        if pair is not None:
+            return {
+                "server": servers[pair[0]],
+                "trainer": trainers[pair[1]],
+                "server_placement": placed[pair[0]],
+                "trainer_placement": placed[pair[1]],
+                "rounds": rounds,
+            }
+    return {"server": None, "rounds": rounds}
 
 
 @app.function(image=conductor_image, volumes={MOUNT: volume}, secrets=[hf_secret], timeout=MAX_TIMEOUT)
@@ -467,19 +565,23 @@ def conductor(spec: dict) -> dict:
     run_id, started = spec["run_id"], datetime.datetime.now(datetime.UTC).isoformat(timespec="seconds")
     result = {"run_id": run_id, "app_id": spec["app_id"], "started_utc": started}
     store = modal.Dict.from_name(PAIRS_DICT, create_if_missing=True)
-    server_call = server.with_options(timeout=int(spec["server_minutes"] * 60)).spawn(spec)
-    result["server_call"] = server_call.object_id
-    placement = _wait_for(store, f"{run_id}:server", spec["placement_seconds"])
-    if placement is None:
-        store[f"{run_id}:release"] = True
-        server_call.cancel(terminate_containers=True)
-        return {**result, "error": "the server never started"}
-    trainer_call = _pinned(trainer, placement, spec, "trainer_minutes").spawn(spec)
-    result.update(trainer_call=trainer_call.object_id, server_placement=placement)
+    pair = _select_pair(
+        spec,
+        server.with_options(timeout=int(spec["server_minutes"] * 60)),
+        trainer.with_options(timeout=int(spec["trainer_minutes"] * 60)),
+    )
+    result["rounds"] = pair["rounds"]
+    if pair["server"] is None:
+        return {**result, "error": f"no trainer reached a server in {spec['rounds']} rounds"}
+    server_call, trainer_call = pair["server"], pair["trainer"]
+    result.update(
+        server_call=server_call.object_id,
+        trainer_call=trainer_call.object_id,
+        server_placement=pair["server_placement"],
+        trainer_placement=pair["trainer_placement"],
+    )
     store[f"{run_id}:calls"] = {"server": server_call.object_id, "trainer": trainer_call.object_id}
-    _log(f"server {server_call.object_id} at {placement}; trainer {trainer_call.object_id}")
-    if _wait_for(store, f"{run_id}:heartbeat", spec["trainer_start_seconds"]) is None:
-        trainer_call.cancel(terminate_containers=True)
+    _log(f"pair: server {server_call.object_id}, trainer {trainer_call.object_id}")
     try:
         result["trainer"] = trainer_call.get()
     except Exception as exc:  # a cancelled, failed or timed-out trainer still releases its server
@@ -541,7 +643,9 @@ def pair(
     kind: str = "pilot",
     trainer_minutes: float = 160,
     server_minutes: float = 170,
-    pin: bool = True,
+    rounds: int = 4,
+    server_candidates: int = 2,
+    trainer_candidates: int = 3,
 ) -> None:
     """Launch one pair under a run id of its own; the launch line goes into the run log before the conductor starts,
     the record line when it returns."""
@@ -561,10 +665,12 @@ def pair(
         "vllm_command": hf.VLLM_SERVE,
         "trainer_minutes": trainer_minutes,
         "server_minutes": server_minutes,
-        "pin": pin,
         "app_id": app.app_id,
-        "placement_seconds": 2700,
-        "trainer_start_seconds": 1800,
+        "rounds": rounds,
+        "server_candidates": server_candidates,
+        "trainer_candidates": trainer_candidates,
+        "placement_seconds": 900,
+        "selection_seconds": 1200,
         "server_ready_seconds": 1800,
         "stale_seconds": 300,
         "trainer_grace_seconds": 3600,
@@ -591,7 +697,7 @@ def pair(
         "vllm_command": shlex.join(hf.VLLM_SERVE),
         "rows": f"{ROWS} (sha256 {ROWS_SHA256})",
         "timeouts_minutes": {"trainer": trainer_minutes, "server": server_minutes},
-        "pin_trainer_to_server_region": pin,
+        "candidates": {"rounds": rounds, "servers": server_candidates, "trainers": trainer_candidates},
         "trainer_secrets": JUDGE_SECRET_NAMES,
         "outputs": f"halo-toolworlds:/runs/{run_id}, then hf://buckets/chanjoongx/toolworlds-runs/runs/{run_id}",
         "started_utc": started.isoformat(timespec="seconds"),
@@ -634,28 +740,14 @@ def _echo_server(host: str, port: int) -> None:
     threading.Thread(target=run, daemon=True).start()
 
 
-def _ipv4_addresses() -> list[str]:
-    """This container's IPv4 addresses other than loopback, from ``/proc/net/fib_trie``'s local host routes."""
-    found, previous = set(), ""
-    if os.path.exists("/proc/net/fib_trie"):
-        with open("/proc/net/fib_trie", encoding="ascii") as handle:
-            for line in handle:
-                if "/32 host LOCAL" in line and not previous.startswith("127."):
-                    found.add(previous)
-                previous = line.strip().removeprefix("|-- ")
-    return sorted(found)
-
-
-@app.function(image=vllm_image, i6pn=True, cpu=1.0, memory=2048, timeout=1800)
+@app.function(image=vllm_image, i6pn=True, cpu=1.0, memory=2048, timeout=1800, scaledown_window=2)
 def net_server(spec: dict) -> dict:
     run_id = spec["run_id"]
     store = modal.Dict.from_name(PAIRS_DICT, create_if_missing=True)
-    _echo_server("0.0.0.0", 9001)
-    store[f"{run_id}:server_ipv4"] = _ipv4_addresses()
     command = ["python3", "-m", "http.server", str(SERVER_PORT), "--bind", "127.0.0.1"]
 
     def store_check() -> None:
-        trainer_placement = _wait_for(store, f"{run_id}:trainer", 600)
+        trainer_placement = _wait_for(store, f"{run_id}:trainer", 1500)
         time.sleep(5)
         try:
             with socket.create_connection(("127.0.0.1", GROUP_PORT), timeout=20) as conn:
@@ -666,33 +758,18 @@ def net_server(spec: dict) -> dict:
 
     threading.Thread(target=store_check, daemon=True).start()
     os.makedirs("/tmp/net", exist_ok=True)
-    result = _server_side({**spec, "gpu": False}, command, _vllm_env(), "/tmp/net/server.log")
-    interfaces = {}
-    for path in ("/proc/net/if_inet6", "/proc/net/dev"):
-        if os.path.exists(path):
-            with open(path, encoding="ascii") as handle:
-                interfaces[path] = handle.read()
-    return {**result, "interfaces": interfaces, "own_ipv4": _ipv4_addresses()}
+    return _server_side({**spec, "gpu": False}, command, _vllm_env(), "/tmp/net/server.log")
 
 
-@app.function(image=halo_image, i6pn=True, cpu=1.0, memory=2048, timeout=1800)
+@app.function(image=halo_image, i6pn=True, cpu=1.0, memory=2048, timeout=1800, scaledown_window=2)
 def net_trainer(spec: dict) -> dict:
     run_id = spec["run_id"]
     _echo_server("127.0.0.1", GROUP_PORT)
-    store, placement, server_placement = _trainer_side(spec)
-    checks = {"i6pn_connect": _connect_server(server_placement, 60)}
-    checks["http_through_relay"] = _http_status(f"{SERVER_URL}/")
-    ipv4 = {}
-    for address in store.get(f"{run_id}:server_ipv4") or []:
-        try:
-            with socket.create_connection((address, 9001), timeout=5) as conn:
-                conn.sendall(b"v4")
-                ipv4[address] = conn.recv(64).decode()
-        except OSError as exc:
-            ipv4[address] = f"failed: {exc!r}"
-    checks["server_ipv4"] = ipv4
-    checks["own_ipv4"] = _ipv4_addresses()
-    checks["gethostbyname_server_url"] = socket.gethostbyname("127.0.0.1")
+    side = _trainer_side(spec)
+    if side is None:
+        return {"dropped": True}
+    store, _, server_placement = side
+    checks = {"i6pn_connect": _reachable(server_placement, 30), "http_through_relay": _http_status(f"{SERVER_URL}/")}
     store[f"{run_id}:trainer_checks"] = checks
     time.sleep(1500)
     return checks
@@ -700,26 +777,23 @@ def net_trainer(spec: dict) -> dict:
 
 @app.function(image=conductor_image, timeout=3600)
 def net_conductor(spec: dict) -> dict:
+    """The pair's selection, relays and release on stand-ins: an HTTP server for vLLM and an echo for the store."""
     run_id = spec["run_id"]
     store = modal.Dict.from_name(PAIRS_DICT, create_if_missing=True)
     gpu = {"gpu": GPU} if spec["gpu"] else {}
-    server_call = net_server.with_options(**gpu).spawn(spec)
-    placement = _wait_for(store, f"{run_id}:server", 900)
-    if placement is None:
-        server_call.cancel(terminate_containers=True)
-        return {"error": "net_server never started"}
-    trainer_call = net_trainer.with_options(**gpu, timeout=int(spec["trainer_minutes"] * 60)).spawn(spec)
-    checks = _wait_for(store, f"{run_id}:trainer_checks", 900)
+    pair = _select_pair(spec, net_server.with_options(**gpu), net_trainer.with_options(**gpu))
+    if pair["server"] is None:
+        return {"error": "no pair", "rounds": pair["rounds"]}
+    checks = _wait_for(store, f"{run_id}:trainer_checks", 300)
     store_check = _wait_for(store, f"{run_id}:store_check", 120)
     cancelled = time.time()
-    trainer_call.cancel(terminate_containers=True)
+    pair["trainer"].cancel(terminate_containers=True)
     try:
-        server_result = server_call.get(timeout=900)
+        server_result = pair["server"].get(timeout=900)
     except Exception as exc:
         server_result = {"error": repr(exc)}
     return {
-        "server_placement": placement,
-        "trainer_placement": store.get(f"{run_id}:trainer"),
+        "rounds": pair["rounds"],
         "trainer_checks": checks,
         "store_check_from_server": store_check,
         "server": server_result,
@@ -728,15 +802,26 @@ def net_conductor(spec: dict) -> dict:
 
 
 @app.local_entrypoint()
-def nettest(stage: str, gpu: bool = False, stale_seconds: int = 90) -> None:
+def nettest(
+    stage: str,
+    gpu: bool = False,
+    stale_seconds: int = 90,
+    rounds: int = 3,
+    server_candidates: int = 2,
+    trainer_candidates: int = 3,
+) -> None:
     started = datetime.datetime.now(datetime.UTC)
     run_id = f"{stage}-nettest-{started.strftime('%Y%m%dT%H%M%SZ')}"
     spec = {
         "run_id": run_id,
         "gpu": gpu,
-        "trainer_minutes": 30,
         "stale_seconds": stale_seconds,
         "trainer_grace_seconds": 900,
+        "rounds": rounds,
+        "server_candidates": server_candidates,
+        "trainer_candidates": trainer_candidates,
+        "placement_seconds": 600,
+        "selection_seconds": 900,
     }
     print(f"run {run_id}, app {app.app_id}", flush=True)
     result = net_conductor.remote(spec)
