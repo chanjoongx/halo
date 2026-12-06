@@ -5,7 +5,7 @@ model. Stage 10, evaluation only.
 Keys go only into the child's environment: the server key from ``--server-key-file`` and ``NEBIUS_API_KEY`` from
 ``.env``. ``OPENAI_API_KEY`` is removed, so a default left on OpenAI fails loudly. The tau2 clone carries one patch
 (``competition/runs/10-tau2/tau2-config.patch``: the NL-assertion judge, which has no flag, set to the same Nebius
-model). Prints the command and writes it beside the results.
+model). Prints the command and writes it to ``<save-to>.command.txt``.
 
     python -X utf8 -m scripts.environments.inference.run_tau2 --tau2 ../scratch/10/tau2-bench --model base \\
         --domain retail --trials 1 --save-to ../scratch/10/tau2-runs/base-retail [--task-ids 1 2 3]
@@ -66,8 +66,8 @@ def main() -> None:
     ]  # fmt: skip
     if args.task_ids:
         command += ["--task-ids", *args.task_ids]
-    os.makedirs(save_to, exist_ok=True)
-    with open(os.path.join(save_to, "command.txt"), "w", encoding="utf-8", newline="\n") as handle:
+    # tau2 refuses an output folder it did not create, so the command goes beside it.
+    with open(f"{save_to}.command.txt", "w", encoding="utf-8", newline="\n") as handle:
         handle.write(shlex.join(command) + "\n")
     print(shlex.join(command), flush=True)
     raise SystemExit(subprocess.run(command, env=env, cwd=args.tau2, check=False).returncode)
