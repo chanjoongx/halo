@@ -147,9 +147,6 @@ def _nccl_env(placement: dict) -> dict[str, str]:
     env = {
         "NCCL_NET": "Socket",
         "NCCL_IB_DISABLE": "1",
-        # One socket on one thread moved the 8 GB push at about 150 MB/s over i6pn (55 s a step against 4 s on HF).
-        "NCCL_SOCKET_NTHREADS": "4",
-        "NCCL_NSOCKS_PERTHREAD": "4",
         "NCCL_SOCKET_FAMILY": "AF_INET6",
         "NCCL_HOSTID": f"{placement['host']}-{placement['v6']}",
         "NCCL_DEBUG": "INFO",
