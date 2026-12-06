@@ -82,7 +82,8 @@ def main() -> None:
     table = subprocess.run(command, check=True, capture_output=True, text=True, encoding="utf-8").stdout
     with open(os.path.join(HERE, f"table-{job_set}.txt"), "w", encoding="utf-8", newline="\n") as handle:
         handle.write(table)
-    data = json.load(open(out_json, encoding="utf-8"))
+    with open(out_json, encoding="utf-8") as handle:
+        data = json.load(handle)
     rows = {(r["row"], r["kind"]): r for r in data["rows"]}
     found = {(p["a"], p["b"], p["field"], p["kind"]): p for p in data["pairs"]}
 
@@ -134,7 +135,7 @@ def main() -> None:
         )
     with open(os.path.join(HERE, f"contrasts-{job_set}.md"), "w", encoding="utf-8", newline="\n") as handle:
         handle.write("\n".join(lines) + "\n")
-    print("\n".join(lines))
+    print("\n".join(lines))  # noqa: T201
 
 
 if __name__ == "__main__":
