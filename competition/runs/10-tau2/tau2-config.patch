@@ -1,0 +1,15 @@
+diff --git a/src/tau2/config.py b/src/tau2/config.py
+index eb1e745..3187ba4 100644
+--- a/src/tau2/config.py
++++ b/src/tau2/config.py
+@@ -48,8 +48,8 @@ DEFAULT_ELICITATION_LLM_USER = "gpt-5.5"
+ DEFAULT_ELICITATION_LLM_ARGS_USER = {"temperature": 0.0, "reasoning_effort": "low"}
+ DEFAULT_INTAKE_TASK_SEED = 20260824
+ 
+-DEFAULT_LLM_NL_ASSERTIONS = "gpt-5.4-mini-2026-03-17"
+-DEFAULT_LLM_NL_ASSERTIONS_ARGS = {"reasoning_effort": "low"}
++DEFAULT_LLM_NL_ASSERTIONS = "nebius/moonshotai/Kimi-K3.1-Pro"
++DEFAULT_LLM_NL_ASSERTIONS_ARGS = {}
+ 
+ DEFAULT_LLM_ENV_INTERFACE = "gpt-4.1-2025-04-14"
+ DEFAULT_LLM_ENV_INTERFACE_TEMPERATURE = 0.0
