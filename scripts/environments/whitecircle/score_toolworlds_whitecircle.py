@@ -120,17 +120,35 @@ def _event_text(event) -> str:
 
 
 class Pacer:
-    """One throttle for the process: ``n`` events may leave ``n / rate`` seconds after the previous send's events."""
+    """One throttle for the process: ``n`` events may leave ``n / rate`` seconds after the previous send's events, and
+    not before the window of the last response is over when that response left fewer than ``n`` events in it
+    (``x-ratelimit-events-remaining`` and ``-window``, the project's own budget; the plain ``x-ratelimit-*`` headers
+    are the gateway's and are not read)."""
 
     def __init__(self, rate: float):
         self.rate = rate
         self._next = 0.0
         self._lock = asyncio.Lock()
+        self._remaining: int | None = None
+        self._window_ends = 0.0
+        self.header_waits = 0
+        self.header_wait_seconds = 0.0
+
+    def observe(self, remaining: str | None, window: str | None) -> None:
+        try:
+            self._remaining = int(remaining) if remaining is not None else None
+            self._window_ends = time.monotonic() + float(window) if window is not None else 0.0
+        except ValueError:
+            self._remaining = None
 
     async def wait(self, events: int) -> None:
         async with self._lock:
             now = time.monotonic()
             start = max(now, self._next)
+            if self._remaining is not None and self._remaining < events and self._window_ends > start:
+                self.header_waits += 1
+                self.header_wait_seconds += self._window_ends - start
+                start = self._window_ends
             self._next = start + events / self.rate
             if start > now:
                 await asyncio.sleep(start - now)
@@ -179,9 +197,9 @@ def _result_line(result, kind: str, text: str | None) -> dict:
 
 
 class Scorer:
-    def __init__(self, args, journal: Journal, client):
+    def __init__(self, args, journal: Journal, client, pacer: Pacer):
         self.args, self.journal, self.client = args, journal, client
-        self.pacer = Pacer(args.rate)
+        self.pacer = pacer
         self.view = View(args.view)
         self.stats = {
             "requests": 0,
@@ -348,12 +366,15 @@ def describe_sends(episodes: list[dict], view: View, send: str, per_request: int
     }
 
 
-def header_logging_client(journal: Journal):
-    """The SDK's HTTP client with a hook that writes every response's status and rate-limit headers to the output."""
+def header_logging_client(journal: Journal, pacer: Pacer):
+    """The SDK's HTTP client with a hook that writes every response's status and rate-limit headers to the output and
+    hands the event budget to the pacer."""
     import httpx2  # noqa: PLC0415  ships with the optional White Circle SDK
 
     async def log_response(response) -> None:
         headers = response.headers
+        if response.request.url.path.endswith("/events"):
+            pacer.observe(headers.get("x-ratelimit-events-remaining"), headers.get("x-ratelimit-events-window"))
         journal.write(
             {
                 "type": "http",
@@ -388,15 +409,16 @@ async def run(args) -> dict:
     if args.dry_run:
         return describe_sends(todo, View(args.view), args.send, args.events_per_request)
     wc = require_whitecircle()
+    pacer = Pacer(args.rate)
     client = wc.AsyncWhiteCircle(
         api_key=env_str(API_KEY_VARIABLE),
         environment_id=env_str(ENVIRONMENT_VARIABLE),
         region="us",
         timeout=60,
         max_retries=2,
-        http_client=header_logging_client(journal),
+        http_client=header_logging_client(journal, pacer),
     )
-    scorer = Scorer(args, journal, client)
+    scorer = Scorer(args, journal, client, pacer)
     started = time.monotonic()
     queue: asyncio.Queue = asyncio.Queue()
     for episode in todo:
@@ -417,6 +439,8 @@ async def run(args) -> dict:
         "scored_now": len(todo),
         "seconds": round(seconds, 1),
         **scorer.stats,
+        "header_waits": pacer.header_waits,
+        "header_wait_seconds": round(pacer.header_wait_seconds, 1),
         "events_per_second": round(scorer.stats["events_sent"] / seconds, 3) if seconds else None,
     }
     journal.write(
