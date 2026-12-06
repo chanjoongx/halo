@@ -41,7 +41,7 @@ from huggingface_hub import HfApi
 
 TRAINER_IMAGE = "public.ecr.aws/whitecircle/halo:hopper-1.3.0"
 VLLM_IMAGE = "public.ecr.aws/whitecircle/halo:vllm-0.32.0-1.3.0"
-GPU = "H200!"
+GPU = "H200"
 MOUNT = "/mnt/halo"
 CHECKOUT_ARCHIVE = "/opt/toolworlds/checkout.tar.gz"
 VLLM_PYTHONPATH_FILE = "/opt/toolworlds/vllm_pythonpath"
