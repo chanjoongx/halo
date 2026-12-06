@@ -12,13 +12,14 @@
 # template: Halo's environmental GRPO script on the config. toolworlds: writes the train rows, runs Halo's eval_env.py
 # under the config on 5 rows, then trains through the wrapper that registers the environment, into <output_dir>/train.
 # speed: the same rows and training, without the eval. pilot: the row file from the bucket, checked against its
-# sha256, then the eval on 5 rows and training as toolworlds.
+# sha256, then the eval on 5 rows and training as toolworlds. TOOLWORLDS_SERVER_URL names the server where no network
+# group alias does (the Modal pairs of modal_pairs_toolworlds.py, which relay it to 127.0.0.1:8000).
 set -euo pipefail
 
 kind=$1
 config=$2
 out=$3
-server="http://${HF_NETWORK_GROUP_PREFIX}vllm:8000"
+server="${TOOLWORLDS_SERVER_URL:-http://${HF_NETWORK_GROUP_PREFIX}vllm:8000}"
 model=Qwen/Qwen3-4B-Instruct-2507
 rows=/data/toolworlds/train.records_api.jsonl
 

@@ -655,5 +655,19 @@ def test_the_main_arm_configs_are_the_w1_config_with_the_audited_grade_the_judge
     assert env._audit_checks == AUDIT_CHECKS
 
 
+def test_the_09b_configs_differ_from_their_first_runs_in_the_training_seed_or_the_steps_only():
+    first_runs = {"09b-w1-s43": ("07-w1", 43), "09b-v-s43": ("08-v", 43), "09b-w0-s43": ("07-w0", 43)}
+    first_runs["09b-m-r2"] = ("08-m", 42)
+    for name, (first, seed) in first_runs.items():
+        new, old = (load_yaml(REPO / f"competition/configs/{stem}.yaml") for stem in (name, first))
+        assert old["seed"] == 42 and new["seed"] == seed
+        assert {k: val for k, val in new.items() if k != "seed"} == {k: val for k, val in old.items() if k != "seed"}
+    smoke, w1 = (load_yaml(REPO / f"competition/configs/{stem}.yaml") for stem in ("09b-smoke-w1", "07-w1"))
+    assert smoke["max_steps"] == 2 and w1["max_steps"] == 40
+    assert {k: val for k, val in smoke.items() if k != "max_steps"} == {
+        k: val for k, val in w1.items() if k != "max_steps"
+    }
+
+
 if __name__ == "__main__":
     raise SystemExit(pytest.main([__file__, "-v"]))
