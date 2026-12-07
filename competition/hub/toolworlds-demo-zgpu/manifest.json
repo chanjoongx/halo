@@ -1,5 +1,5 @@
 {
- "folder": "/mnt/halo/hub/staged/space-zgpu-1",
+ "folder": "/mnt/halo/hub/staged/space-zgpu-2",
  "files": {
   "BASE_REVISION": {
    "bytes": 41,
@@ -11,7 +11,7 @@
   },
   "TOOLWORLDS_COMMIT": {
    "bytes": 41,
-   "sha256": "6595434076ae32b7510ab3bb33026d83d07dafe78e065f84b6e37261823b9b4a"
+   "sha256": "1d562ead56abea00e112bb48ffaf96009689e39b8ca46c8c77746fdb833a1a56"
   },
   "adapter/adapter_config.json": {
    "bytes": 1245,
@@ -134,11 +134,11 @@
    "sha256": "aacae54584ffdc35274afce2f64012e052fbe6766a0a4f7945fb8a0ba20dd841"
   },
   "zerogpu_backend.py": {
-   "bytes": 4382,
-   "sha256": "3e35c2ca1480c78e0373df96a5b4c5b7e5275289e4dd9dd03d1f6d769b033e3e"
+   "bytes": 4516,
+   "sha256": "891e0cae03d4d4580f08a90f228906625c57953dce8244e91f8ef103eedfc1db"
   }
  },
- "bytes": 144138815,
+ "bytes": 144138949,
  "scan": {
   "patterns": {
    "hf_token": "\\bhf_[A-Za-z0-9]{30,}",
