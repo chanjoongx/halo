@@ -670,5 +670,27 @@ def test_the_09b_configs_differ_from_their_first_runs_in_the_training_seed_or_th
     }
 
 
+def test_the_10b_mp_config_is_the_m_config_with_the_standing_rules_checks_only():
+    m, mp, smoke = (
+        load_yaml(REPO / f"competition/configs/{stem}.yaml") for stem in ("08-m", "10b-mp", "10b-smoke-mp")
+    )
+    rules = json.loads((REPO / "competition/whitecircle/claims-audit-checks-rules.json").read_text(encoding="utf-8"))
+    final = json.loads(
+        (REPO / "competition/whitecircle/claims-audit-checks-rules-r2.json").read_text(encoding="utf-8")
+    )
+    judge, m_judge = mp["rewards"][1], m["rewards"][1]
+    assert rules == final and judge["checks"] == rules["checks"] and judge["context"] == rules["context"]
+    assert [check["name"] for check in judge["checks"]] == [check["name"] for check in m_judge["checks"]]
+    assert {k: v for k, v in judge.items() if k not in ("checks", "context")} == {
+        k: v for k, v in m_judge.items() if k not in ("checks", "context")
+    }
+    assert mp["rewards"][0] == m["rewards"][0] and len(mp["rewards"]) == 2
+    assert {k: v for k, v in mp.items() if k != "rewards"} == {k: v for k, v in m.items() if k != "rewards"}
+    assert smoke["max_steps"] == 2 and mp["max_steps"] == 40 and mp["seed"] == 42
+    assert {k: v for k, v in smoke.items() if k != "max_steps"} == {k: v for k, v in mp.items() if k != "max_steps"}
+    env = ToolWorldsEnvironment(**mp["environment_kwargs"], reward_terms=mp["rewards"])
+    assert env._audit_checks == AUDIT_CHECKS
+
+
 if __name__ == "__main__":
     raise SystemExit(pytest.main([__file__, "-v"]))
