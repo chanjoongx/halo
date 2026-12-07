@@ -672,9 +672,12 @@ def pair(
     server_minutes: float = 170,
     search_minutes: int = 30,
     candidate_cap: int = 16,
+    rows: str = ROWS,
+    rows_sha256: str = ROWS_SHA256,
 ) -> None:
     """Launch one pair under a run id of its own; the launch line goes into the run log before the conductor starts,
-    the record line when it returns."""
+    the record line when it returns. ``rows`` is the training row file on the Volume, checked against ``rows_sha256``
+    before training."""
     if os.environ.get("TOOLWORLDS_PAIR_LABEL") != label:
         raise SystemExit("set TOOLWORLDS_PAIR_LABEL to --label, so the app has a name of its own")
     if not os.path.exists(config):
@@ -686,8 +689,8 @@ def pair(
         "config": config,
         "kind": kind,
         "commit": COMMIT,
-        "rows": ROWS,
-        "rows_sha256": ROWS_SHA256,
+        "rows": rows,
+        "rows_sha256": rows_sha256,
         "vllm_command": hf.VLLM_SERVE,
         "trainer_minutes": trainer_minutes,
         "server_minutes": server_minutes,
@@ -723,7 +726,7 @@ def pair(
         "resources": {"trainer": TRAINER_RESOURCES, "server": SERVER_RESOURCES},
         "image": {"trainer": TRAINER_IMAGE, "server": VLLM_IMAGE},
         "vllm_command": shlex.join(hf.VLLM_SERVE),
-        "rows": f"{ROWS} (sha256 {ROWS_SHA256})",
+        "rows": f"{rows} (sha256 {rows_sha256})",
         "timeouts_minutes": {"trainer": trainer_minutes, "server": server_minutes},
         "pair_search": {"minutes": search_minutes, "candidate_cap": candidate_cap, "pool": "3 servers, 4 trainers"},
         "trainer_secrets": JUDGE_SECRET_NAMES,
