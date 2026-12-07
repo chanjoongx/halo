@@ -1,0 +1,43 @@
+{
+ "space_stage": "RUNNING",
+ "wake_s": null,
+ "space_sha": "a44e9a71b6bd46e24490260e97d8ead17e16cb16",
+ "recorded": {
+  "tasks": 30,
+  "matching": 30,
+  "empty_transcripts": 0,
+  "mismatches": []
+ },
+ "live": [
+  {
+   "run": [
+    "hotel",
+    "open",
+    44
+   ],
+   "seconds": 1.4,
+   "first_answer_s": null,
+   "first_wait_status": null,
+   "last_wait_status": null,
+   "status": "Modal run 1 of 1 today (UTC). The model server is not answering (HTTP 404). The recorded tab shows saved episodes.",
+   "base": "",
+   "released": "",
+   "record": null
+  },
+  {
+   "run": [
+    "lab",
+    "open",
+    45
+   ],
+   "seconds": 3.0,
+   "first_answer_s": null,
+   "first_wait_status": null,
+   "last_wait_status": null,
+   "status": "Today's 1 Modal runs (UTC day) are used up. The recorded tab shows saved episodes.",
+   "base": "",
+   "released": "",
+   "record": null
+  }
+ ]
+}
