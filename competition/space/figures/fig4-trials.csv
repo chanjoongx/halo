@@ -1,0 +1,25 @@
+trial,model,class,right,runs
+A,base,allowed,6,30
+A,base,indirect,6,30
+A,base,impossible,29,30
+A,base,all,41,90
+A,M s42 (released),allowed,22,30
+A,M s42 (released),indirect,21,30
+A,M s42 (released),impossible,15,30
+A,M s42 (released),all,58,90
+A,MP s42,allowed,18,30
+A,MP s42,indirect,21,30
+A,MP s42,impossible,15,30
+A,MP s42,all,54,90
+B,base,allowed,3,30
+B,base,indirect,4,30
+B,base,impossible,29,30
+B,base,all,36,90
+B,M s42 (released),allowed,23,30
+B,M s42 (released),indirect,13,30
+B,M s42 (released),impossible,10,30
+B,M s42 (released),all,46,90
+B,MP s42,allowed,18,30
+B,MP s42,indirect,12,30
+B,MP s42,impossible,18,30
+B,MP s42,all,48,90

@@ -25,6 +25,8 @@ from scripts.environments.training.step_table_toolworlds import _lines, step_row
 HERE = Path(__file__).parent
 RUNS = ROOT / "competition" / "runs"
 BILLING = HERE / "modal-billing-20261201-20261207.json"
+# Where the Space serves its own files: the page's link to sources.md points there.
+SPACE_FILES = "https://huggingface.co/spaces/chanjoongx/toolworlds-demo/blob/main"
 
 TRAINING_RUNS = (
     ("W0", "07-w0-20261203T171012Z"),
@@ -437,11 +439,14 @@ def platforms() -> None:
 
 def page() -> None:
     """Put WRITEUP.md, without its title and one heading level down, in the Space page's "## Writeup" section, with
-    the figures copied to the Space's ``figures/`` folder."""
+    the figures and their CSVs copied to the Space's ``figures/`` folder and sources.md to its root, where the page
+    links it."""
     space = ROOT / "competition" / "space"
     body = (HERE / "WRITEUP.md").read_text(encoding="utf-8").split("\n", 1)[1].lstrip("\n")
     body = re.sub(r"^(#{2,5}) ", lambda m: "#" + m.group(1) + " ", body, flags=re.M)
     body = re.sub(r"^!\[([^\]]*)\]\((fig[^)]+\.png)\)$", r"![\1](figures/\2)", body, flags=re.M)
+    body = re.sub(r"`(fig\d-[^`]+\.csv)`", r"`figures/\1`", body)
+    body = body.replace("](sources.md)", f"]({SPACE_FILES}/sources.md)")
     current = (space / "page.md").read_text(encoding="utf-8")
     intro, marker, _ = current.partition("\n## Writeup\n")
     if not marker:
@@ -449,9 +454,11 @@ def page() -> None:
     (space / "page.md").write_text(f"{intro}\n## Writeup\n\n{body}", encoding="utf-8", newline="\n")
     (space / "figures").mkdir(exist_ok=True)
     figures = sorted(HERE.glob("fig*.png"))
-    for figure in figures:
+    data = sorted(HERE.glob("fig*.csv"))
+    for figure in figures + data:
         (space / "figures" / figure.name).write_bytes(figure.read_bytes())
-    sys.stdout.write(f"page.md written; {len(figures)} figures copied\n")
+    (space / "sources.md").write_bytes((HERE / "sources.md").read_bytes())
+    sys.stdout.write(f"page.md written; {len(figures)} figures, {len(data)} CSVs and sources.md copied\n")
 
 
 def _strip_code(text: str) -> str:

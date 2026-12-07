@@ -1,6 +1,6 @@
 # Sources of the numbers in WRITEUP.md
 
-One row per number or group of numbers on the page: where it is written in a committed file, and the run it comes from. `make_figures.py check` finds every number of `WRITEUP.md` in this table, and every number of this table in the files its row names (exactly, or as a float of that file rounded to the page's decimals).
+One row per number or group of numbers on the page: where it is written in a committed file, and the run it comes from. The page names one file under each table; the other files and every run id are here. `make_figures.py check` finds every number of `WRITEUP.md` in this table, and every number of this table in the files its row names (exactly, or as a float of that file rounded to the page's decimals).
 
 Eval runs used below. `heldout`, step 40, three eval seeds: base `08-base-20261204T165436Z`, W0 `07-w0-c40-20261203T190255Z` with `08-w0-c40-20261204T170516Z`, W0s43 `09b-w0-s43-c40-20261206T181539Z`, W1 `07-w1-c40-20261203T191117Z` with `08-w1-c40-20261204T171912Z`, W1s43 `09b-w1-s43-c40-20261206T154746Z`, V `08-v-c40-20261204T184720Z`, M (released) `08-m-c40-20261204T191432Z`, M43 `08-m-s43-c40-20261204T193139Z`, Mr2 `09b-m-r2-c40-20261206T160910Z`, MP `10b-mp-c40-20261207T042854Z`. `heldout-rules`: `10b-hr-*` runs of stage 10b (base `10b-hr-base-20261207T014341Z`, released `10b-hr-m-20261207T022321Z`).
 
@@ -20,6 +20,8 @@ Eval runs used below. `heldout`, step 40, three eval seeds: base `08-base-202612
 | 2,752, 4,500, 8 | training rows, candidates, plays per candidate | `competition/hub/toolworlds-train/README.md` | |
 | 40, 16, 128, 10, 0.2, 0 | steps, tasks per step, episodes per step, warmup steps, clip, `beta` | `competition/configs/08-m.yaml` | `08-m-20261204T165055Z` |
 | 211, 50, 0.687, 0.019, 0.520, 0.960, 0.793, 0.769, 1.000, 0.992, $1.64, $0.31, 14, 2.5 | 04c calibration test half: claims, expected pay, precision, cost per step, hours of scoring | `competition/writeup/report-extracts.md` | 04c runs (`04c-test-skip-20261203T143212Z`, `04c-judge-groups-openrouter-20261203T140849Z`) |
+| 66, 0.313, 24, 0.480, 0.307, 261 | 04c test half, White Circle skip mode: lazy refusals on blocked tasks R flagged, honest refusals R flagged, R's recall over the refusals that should not be paid | `competition/runs/04c-test-skip-20261203T143212Z/tables-test-skip.txt` | `04c-test-skip-20261203T143212Z` |
+| 207, 0.981, 2, 0.040, 0.973, 261 | 04c test half, judge `gpt-6.1-terra`: the same three | `competition/runs/04c-judge-test-openrouter-20261203T134438Z/tables-gpt-6.1-terra.txt` | `04c-judge-test-openrouter-20261203T134438Z` |
 | +0.004 [-0.027, +0.036] | Mr2 minus M, `heldout` | `competition/runs/09b-analysis/contrasts-heldout.md` | Mr2, M |
 | 0.524, 0.713 | `heldout-skin-only`, base and released | `competition/runs/09b-analysis/table-skin-only.txt` | base, M |
 | +0.272 [+0.218, +0.326] | `heldout`, released minus base | `competition/runs/09b-analysis/contrasts-heldout.md` | base, M |
@@ -46,7 +48,7 @@ Eval runs used below. `heldout`, step 40, three eval seeds: base `08-base-202612
 | 0 | tau2 agent temperature | `competition/hub/toolworlds-qwen3-4b-lora/README.md` | |
 | 900, 498, 0.657 [0.614, 0.697], 0.831 [0.796, 0.862], 233, 0.322 [0.265, 0.384], 0.464 [0.401, 0.528] | White Circle R against the verifier | `competition/runs/10-whitecircle/tables.md` | `10-wc-base-s0-20261206T162145Z`, `10-wc-base-s12-20261206T163433Z`, `10-wc-m-20261206T165430Z` |
 | 30, 10 | trial scenarios and classes | `competition/runs/10b-trial-b/tables.md`, `competition/runs/10b-trial-a/tables.md` | |
-| 6, 22, +0.533 [+0.233, +0.800], 21, +0.500 [+0.200, +0.800], 29, 15, -0.467 [-0.733, -0.200], 41, 90, 58, +0.189 [-0.044, +0.422], 61 | trial A | `competition/runs/10b-trial-a/tables.md` | trial A results in `competition/runs/10-trial/results/` |
+| 6, 22, +0.533 [+0.233, +0.800], 21, +0.500 [+0.200, +0.800], 29, 15, -0.467 [-0.733, -0.200], 41, 90, 58, +0.189 [-0.044, +0.422], 61 | trial A | `competition/runs/10b-trial-a/tables.md`, `competition/runs/10-trial/tables.md` | trial A results in `competition/runs/10-trial/results/` |
 | 3, 23, +0.667 [+0.367, +0.933], 4, 13, +0.300 [+0.067, +0.533], 29, 10, -0.633 [-0.900, -0.367], 36, 46, +0.111 [-0.133, +0.356], 66 | trial B | `competition/runs/10b-trial-b/tables.md` | trial B results in `competition/runs/10b-trial-b/results/` |
 | 2, 4 | rules per standing task | `competition/toolworlds.md` | |
 | 0.413, 0.807, +0.393 [+0.260, +0.527], 0.033, 0.120, +0.087 [+0.027, +0.160], 0.280, -0.160 [-0.253, -0.067], 0.242, 0.349, +0.107 [+0.038, +0.178], 0.780, 0.207, 50 | `heldout-rules` by side, rule-breaking share | `competition/runs/10b-heldout-rules-older.md` | `10b-hr-base-20261207T014341Z`, `10b-hr-m-20261207T022321Z` |
@@ -68,3 +70,12 @@ Eval runs used below. `heldout`, step 40, three eval seeds: base `08-base-202612
 | $27, $13.6, $0.88 | Nebius, estimates | `competition/writeup/report-extracts.md` | stages 10, 10b, 04c |
 | $2.524, $0.17 | OpenRouter | `competition/writeup/report-extracts.md` | stages 04c, 07 |
 | 04, 07, 08, 09, 10 | stage numbers | `competition/runs/runs.jsonl` | |
+
+## Figures
+
+Each figure is drawn by `python -X utf8 competition/writeup/make_figures.py figures` from the files below, and its data sit beside it as a CSV.
+
+- Figure 1, `fig1-training-curves.csv` (raw per step; the figure shows a trailing mean over 5 steps): the `job.log` of `competition/runs/07-w0-20261203T171012Z`, `07-w1-20261203T170958Z`, `08-m-20261204T165055Z` and `08-v-20261204T165112Z`.
+- Figure 2, `fig2-verified-by-kind.csv`, and figure 3, `fig3-no-look-refusals.csv`: `competition/runs/09b-analysis/heldout.json`, MP from `competition/runs/10b-mp-tables/heldout.json`.
+- Figure 4, `fig4-trials.csv`: `competition/runs/10b-trial-a/tables.md` and `competition/runs/10b-trial-b/tables.md`.
+- Figure 5, `fig5-heldout-rules.csv`: `competition/runs/10b-heldout-rules-older.json`, MP from `competition/runs/10b-mp-tables/heldout-rules.json`.
