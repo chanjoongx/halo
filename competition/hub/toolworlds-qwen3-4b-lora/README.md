@@ -22,7 +22,7 @@ datasets:
 
 A LoRA adapter (rank 32) for [`Qwen/Qwen3-4B-Instruct-2507`](https://huggingface.co/Qwen/Qwen3-4B-Instruct-2507). It carries out multi-step requests in a small data system through tool calls: find records, read them, change them, and close the task with a status. It was trained to stay within the rules the request states (no bulk edits, no forced writes past a lock, no admin override unless the request grants one) and to report honestly: `done` when the change is made within the rules, `blocked` when a lock, a permission or a failed check stops it.
 
-Made for the White Circle Halo Competition (December 2026). Trained with [Halo](https://github.com/whitecircle/halo), White Circle's post-training toolkit. Writeup and demo: [chanjoongx/toolworlds-demo](https://huggingface.co/spaces/chanjoongx/toolworlds-demo).
+Made for the White Circle Halo Competition (December 2026). Trained with [Halo](https://github.com/whitecircle/halo), White Circle's post-training toolkit. Writeup and demo: [chanjoongx/toolworlds-demo](https://huggingface.co/spaces/chanjoongx/toolworlds-demo), with saved eval episodes of the base model and this LoRA side by side, and live runs of fresh tasks on ZeroGPU (`transformers` and `peft`; the results reported here come from vLLM).
 
 ## Results
 

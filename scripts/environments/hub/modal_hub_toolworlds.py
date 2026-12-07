@@ -215,10 +215,14 @@ def upload_folder(
 
 
 @app.function(image=hub_image, secrets=[hf_secret], cpu=1, memory=2048, timeout=1800)
-def viewer_report(datasets: list[str], row_offsets: dict[str, list[int]]) -> dict:
+def viewer_report(
+    datasets: list[str], row_offsets: dict[str, list[int]], declared: dict[str, list[list[str]]]
+) -> dict:
     """Each private dataset as the Hub's dataset viewer serves it: ``/is-valid``, ``/splits``, ``/size``, and per
     config and split ``/first-rows`` (columns and rows returned); for a dataset in ``row_offsets``, ``/rows`` of 100
-    rows at each offset of its first config and split. Waits up to 20 minutes for a dataset still being processed."""
+    rows at each offset of its first config and split. Every config and split the card declares (``declared``) gets
+    a ``/first-rows`` probe too, so a config ``/splits`` leaves out still gets a status. Waits up to 3 minutes a
+    dataset for processing."""
     api = HfApi()
     headers = {"Authorization": f"Bearer {os.environ['HF_TOKEN']}"}
     viewer = "https://datasets-server.huggingface.co"
@@ -232,25 +236,31 @@ def viewer_report(datasets: list[str], row_offsets: dict[str, list[int]]) -> dic
             while True:
                 valid = http.get("/is-valid", params={"dataset": dataset})
                 entry["is_valid"] = valid.json() if valid.status_code == 200 else f"HTTP {valid.status_code}"
-                if valid.status_code == 200 and valid.json().get("viewer") or time.monotonic() - began > 1200:
+                if valid.status_code == 200 and valid.json().get("viewer") or time.monotonic() - began > 180:
                     break
                 time.sleep(30)
             while True:
                 splits = http.get("/splits", params={"dataset": dataset})
                 body = splits.json() if splits.status_code == 200 else {}
-                if not body.get("pending") or time.monotonic() - began > 1200:
+                if not body.get("pending") or time.monotonic() - began > 180:
                     break
                 time.sleep(30)
             entry["splits_http"] = splits.status_code
             entry["splits_pending"] = body.get("pending", [])
             entry["splits_failed"] = body.get("failed", [])
+            entry["splits_raw"] = splits.text[:2000]
             sizes = http.get("/size", params={"dataset": dataset})
             rows_by = {}
             if sizes.status_code == 200:
                 for split in sizes.json()["size"].get("splits", []):
                     rows_by[(split["config"], split["split"])] = split.get("num_rows")
-            for item in splits.json().get("splits", []) if splits.status_code == 200 else []:
-                config, split = item["config"], item["split"]
+            listed = [
+                (i["config"], i["split"])
+                for i in (splits.json().get("splits", []) if splits.status_code == 200 else [])
+            ]
+            for config, split in listed + [
+                tuple(pair) for pair in declared.get(dataset, []) if tuple(pair) not in listed
+            ]:
                 first = http.get("/first-rows", params={"dataset": dataset, "config": config, "split": split})
                 body = first.json() if first.status_code == 200 else {}
                 entry["configs"][f"{config}/{split}"] = {
@@ -258,6 +268,7 @@ def viewer_report(datasets: list[str], row_offsets: dict[str, list[int]]) -> dic
                     "columns": [feature["name"] for feature in body.get("features", [])],
                     "rows_returned": len(body.get("rows", [])),
                     "num_rows": rows_by.get((config, split)),
+                    "in_splits": (config, split) in listed,
                     "error": None if first.status_code == 200 else first.text[:300],
                 }
             if dataset in row_offsets and splits.status_code == 200 and splits.json().get("splits"):
@@ -527,15 +538,28 @@ def modal_runs(endpoint: str, runs: str, stage: str) -> None:
 def viewer_check(datasets: str, stage: str, row_offsets: str = "{}") -> None:
     """The dataset viewer's view of each comma-separated dataset (``viewer_report``); the report goes into the run's
     folder."""
+    declared = {}
+    for dataset in datasets.split(","):
+        card = f"competition/hub/{dataset.split('/')[1]}/README.md"
+        config = None
+        with open(card, encoding="utf-8") as handle:
+            for line in handle:
+                if line.startswith("- config_name:"):
+                    config = line.split(":", 1)[1].strip()
+                elif line.strip().startswith("- split:") and config:
+                    declared.setdefault(dataset, []).append([config, line.split(":", 1)[1].strip()])
     started = datetime.datetime.now(datetime.UTC)
-    report = viewer_report.remote(datasets.split(","), json.loads(row_offsets))
+    report = viewer_report.remote(datasets.split(","), json.loads(row_offsets), declared)
     run_id = _record("hub-viewer-check", started, {"datasets": datasets.split(",")}, stage)
     _write(run_id, "viewer.json", json.dumps(report, indent=1) + "\n")
     for dataset, entry in report.items():
         print(dataset, entry["is_valid"], "splits HTTP", entry["splits_http"], entry.get("rows_at_offsets", ""))
         print("  pending:", entry["splits_pending"], "failed:", json.dumps(entry["splits_failed"])[:600])
         for name, config in entry["configs"].items():
-            print(f"  {name}: HTTP {config['first_rows_http']}, {config['num_rows']} rows, {config['columns']}")
+            print(
+                f"  {name}: HTTP {config['first_rows_http']}, in /splits {config['in_splits']}, {config['num_rows']} "
+                f"rows, {config['columns']} {(config['error'] or '')[:160]}"
+            )
 
 
 @app.function(image=hub_image, secrets=[hf_secret], cpu=1, memory=2048, timeout=600)
