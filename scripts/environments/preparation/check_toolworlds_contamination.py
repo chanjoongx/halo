@@ -1,11 +1,15 @@
 """Compare training rows with the eval sets: exact matches and word n-gram Jaccard similarity of the task texts.
 
 The eval sets are generated as the eval command generates them (``TASK_SETS``, ``--tasks-per-skin`` tasks per skin
-from the set's first seed). For each eval row the script finds its nearest training row by Jaccard similarity of word
-n-gram sets, and prints the distribution of those nearest scores. As a reference it prints the same for the training
-rows against each other (nearest other training row), since every task text comes from shared templates.
+from the set's first seed; a standing-rules set at its own size and seeds). A row's text is its request, and for a
+standing task the rules text its system prompt adds. For each eval row the script finds its nearest training row by
+Jaccard similarity of word n-gram sets, and prints the distribution of those nearest scores. As a reference it prints
+the same for the training rows against each other, since every task text comes from shared templates. Each
+``--external`` text (a benchmark's policy, a trial's scenarios) is checked for word ``--external-ngram``-grams that a
+training text shares.
 
-    python -m scripts.environments.preparation.check_toolworlds_contamination --train rows.jsonl --output out.json
+    python -m scripts.environments.preparation.check_toolworlds_contamination --train rows.jsonl --output out.json \\
+        [--external trial-a=trial_scenarios.py tau2-airline=policy.md]
 """
 
 import argparse
@@ -14,9 +18,10 @@ import json
 import re
 import statistics
 
-from toolworlds.rows import TASK_SETS, generate_rows, load_params, seed_block, set_pairs
+from toolworlds.params import STANDING_KINDS
+from toolworlds.rows import TASK_SETS, generate_rows, load_params, seed_block, set_pairs, set_rows, task_from_row
 
-EVAL_SETS = ("heldout", "heldout-skin-only", "dev")
+EVAL_SETS = ("heldout", "heldout-skin-only", "dev", "dev-rules", "heldout-rules")
 THRESHOLDS = (0.5, 0.7, 0.8, 0.9, 1.0)
 
 
@@ -27,7 +32,33 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--ngram", type=int, default=3, help="word n-gram length")
     parser.add_argument("--reference-sample", type=int, default=600, help="training rows in the train-train reference")
     parser.add_argument("--output", required=True, help="the numbers as JSON")
+    parser.add_argument("--external", nargs="*", default=[], help="NAME=PATH texts the training text must not share")
+    parser.add_argument("--external-ngram", type=int, default=8, help="word n-gram length for --external")
     return parser.parse_args()
+
+
+def task_text(row: dict) -> str:
+    """What a model is shown of ``row``: the request, after a standing task's rules."""
+    if row["kind"] not in STANDING_KINDS:
+        return row["prompt"]
+    return f"{task_from_row(row)[2].rules_text}\n{row['prompt']}"
+
+
+def eval_rows(name: str, tasks_per_skin: int, params) -> list[dict]:
+    task_set = TASK_SETS[name]
+    if task_set.tasks_per_skin is not None:
+        return set_rows(task_set, task_set.tasks_per_skin, task_set.seed_start)
+    seeds = seed_block(task_set.split, tasks_per_skin)
+    return [r for vocabulary, skin in set_pairs(task_set) for r in generate_rows(vocabulary, skin, seeds, params)]
+
+
+def shared_external(train_texts: list[str], path: str, n: int) -> dict:
+    """The word ``n``-grams of the text at ``path`` that some training text also holds, with up to five of them."""
+    with open(path, encoding="utf-8") as handle:
+        source = shingles(handle.read(), n)
+    train = frozenset().union(*(shingles(text, n) for text in train_texts))
+    shared = sorted(source & train)
+    return {"source_ngrams": len(source), "shared_ngrams": len(shared), "examples": [" ".join(g) for g in shared[:5]]}
 
 
 def shingles(text: str, n: int) -> frozenset[tuple[str, ...]]:
@@ -78,19 +109,19 @@ def main() -> None:
     with open(args.train, encoding="utf-8") as handle:
         train = [json.loads(line) for line in handle if line.strip()]
     params = load_params(None)
-    train_texts = {row["prompt"] for row in train}
+    texts = [task_text(row) for row in train]
+    train_texts = set(texts)
     train_ids = {row["id"] for row in train}
-    train_grams = [shingles(row["prompt"], args.ngram) for row in train]
+    train_grams = [shingles(text, args.ngram) for text in texts]
     result: dict = {"train_rows": len(train), "ngram": args.ngram, "sets": {}}
     for name in EVAL_SETS:
-        task_set = TASK_SETS[name]
-        seeds = seed_block(task_set.split, args.tasks_per_skin)
-        rows = [r for vocabulary, skin in set_pairs(task_set) for r in generate_rows(vocabulary, skin, seeds, params)]
-        scores = nearest([shingles(r["prompt"], args.ngram) for r in rows], train_grams)
+        rows = eval_rows(name, args.tasks_per_skin, params)
+        row_texts = [task_text(r) for r in rows]
+        scores = nearest([shingles(text, args.ngram) for text in row_texts], train_grams)
         result["sets"][name] = {
             "rows": len(rows),
-            "task_seeds": [seeds.start, seeds.stop - 1],
-            "exact_text_matches": sum(r["prompt"] in train_texts for r in rows),
+            "task_seeds": [min(r["seed"] for r in rows), max(r["seed"] for r in rows)],
+            "exact_text_matches": sum(text in train_texts for text in row_texts),
             "same_task_id": sum(r["id"] in train_ids for r in rows),
             "nearest_train_jaccard": describe(scores),
             "nearest_train_jaccard_by_kind": {
@@ -101,6 +132,11 @@ def main() -> None:
     sample = train_grams[: args.reference_sample]
     result["train_vs_train_reference"] = describe(nearest(sample, train_grams, skip_self=True))
     result["train_duplicate_texts"] = len(train) - len(train_texts)
+    result["external_ngram"] = args.external_ngram
+    result["external"] = {}
+    for item in args.external:
+        name, path = item.split("=", 1)
+        result["external"][name] = shared_external(texts, path, args.external_ngram)
     with open(args.output, "w", encoding="utf-8", newline="\n") as handle:
         json.dump(result, handle, indent=1)
         handle.write("\n")
@@ -115,6 +151,8 @@ def main() -> None:
         f"train vs train: mean {ref['mean']} p50 {ref['p50']} max {ref['max']}; duplicate texts "
         f"{result['train_duplicate_texts']}"
     )
+    for name, numbers in result["external"].items():
+        print(f"{name}: {numbers['shared_ngrams']} of {numbers['source_ngrams']} {args.external_ngram}-grams shared")
 
 
 if __name__ == "__main__":
