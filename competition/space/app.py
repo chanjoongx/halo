@@ -36,6 +36,7 @@ PROXY_KEY, _, PROXY_SECRET = os.environ.get("DEMO_PROXY_TOKEN", "").partition(".
 # Live runs per UTC day (one run = one task played by both models); the arithmetic is in the Space's README.
 DAILY_CAP = int(os.environ.get("DEMO_DAILY_CAP", "16"))
 COLD_START = os.environ.get("DEMO_COLD_START", "166 to 303 s")
+SERVED_BY = "vLLM 0.32.0 on one Modal L4, with the eval's launch"
 WARM_LIMIT_SECONDS = 900
 # Eval-split world seeds that no frozen set uses (frozen: 2,000,000 to 2,000,099 and 2,050,000 to 2,050,049).
 LIVE_SEED_START = 2_080_000
@@ -281,7 +282,7 @@ def live(skin: str, kind: str, offset: float):
             )
     errors = {model: f.exception() for model, f in futures.items() if f.exception()}
     total = int(time.monotonic() - started)
-    status = f"{count} Done in {total} s (server wait {waited} s)."
+    status = f"{count} Done in {total} s (server wait {waited} s). Served by {SERVED_BY}."
     if errors:
         status += " Errors: " + "; ".join(f"{m}: {type(e).__name__}" for m, e in errors.items())
     out = []

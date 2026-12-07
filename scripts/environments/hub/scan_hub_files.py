@@ -22,7 +22,7 @@ PATTERNS = {
     "hf_token": r"\bhf_[A-Za-z0-9]{30,}",
     "openai_key": r"\bsk-[A-Za-z0-9_\-]{20,}",
     "openai_org_or_project": r"\b(?:org-[A-Za-z0-9]{20,}|proj_[A-Za-z0-9]{20,})",
-    "modal_token": r"\b(?:ak|as)-[A-Za-z0-9]{20,}",
+    "modal_token": r"\b(?:ak|as|wk|ws)-[A-Za-z0-9]{20,}",
     "github_token": r"\bgh[pousr]_[A-Za-z0-9]{30,}",
     "aws_key": r"\bAKIA[0-9A-Z]{16}\b",
     "jwt": r"\beyJ[A-Za-z0-9_\-]{10,}\.[A-Za-z0-9_\-]{10,}\.",
