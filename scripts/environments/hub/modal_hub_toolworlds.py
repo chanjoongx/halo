@@ -262,11 +262,15 @@ def check_space(repo_id: str, live_runs: list[list]) -> dict:
     live = []
     for skin, kind, offset in live_runs:
         began = time.monotonic()
-        out = client.predict(skin, kind, offset, api_name="/live")
+        job = client.submit(skin, kind, offset, api_name="/live")
+        out = job.result()
+        waiting = [update[0] for update in job.outputs() if "Starting the GPU server" in update[0]]
         live.append(
             {
                 "run": [skin, kind, offset],
                 "seconds": round(time.monotonic() - began, 1),
+                "first_wait_status": waiting[0] if waiting else None,
+                "last_wait_status": waiting[-1] if waiting else None,
                 "status": out[0],
                 "base": " | ".join(out[2].splitlines()[:2]),
                 "released": " | ".join(out[4].splitlines()[:2]),
