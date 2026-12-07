@@ -32,7 +32,15 @@ The episode loop (`toolworlds/chat_episode.py`) sends what Halo's eval sends eac
 
 ## Live run cap
 
-COST_NOTE
+Live runs are capped at 16 per UTC day (both models together count as one run). Past the cap the live tab says so and switches to the recorded tab. The cap keeps seven days at the cap within $15 of Modal credit:
+
+- Server: one vLLM server (Halo's `vllm-0.32.0` image, the eval's launch) on one Modal L4. At most one container runs, and it stops after 180 s without a request.
+- Measured on 2026-12-07 (runs `11-demo-measure-l4-*` in the training repo's run log): a cold start took 284, 303 and 241 s. The last of these read vLLM's compile cache. A live run on a warm server took 8 to 48 s (7 runs, mean 24 s).
+- Price: in hour 07 UTC of 2026-12-07 the server billed $0.2312 (GPU, CPU and memory) for about 1,000 s of container time by the session's clock (its first two containers and the start of the third), about $0.00023 per second. $0.00024 is used here.
+- Worst case per run, if every run starts the server cold and the server then idles until it stops: (303 + 48 + 180) s x $0.00024 = $0.127.
+- Seven days at the cap: 7 x 16 x $0.127 = $14.27.
+
+The count is kept in the Space's memory, so a restart of the Space starts the day's count again.
 
 ## License
 

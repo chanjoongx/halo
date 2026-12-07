@@ -32,7 +32,7 @@ TOOLWORLDS_COMMIT = (HERE / "TOOLWORLDS_COMMIT").read_text(encoding="utf-8").str
 ENDPOINT = os.environ.get("DEMO_ENDPOINT_URL", "").rstrip("/")
 TOKEN = os.environ.get("DEMO_ENDPOINT_TOKEN", "")
 # Live runs per UTC day (one run = one task played by both models); the arithmetic is in the Space's README.
-DAILY_CAP = int(os.environ.get("DEMO_DAILY_CAP", "20"))
+DAILY_CAP = int(os.environ.get("DEMO_DAILY_CAP", "16"))
 COLD_START_SECONDS = int(os.environ.get("DEMO_COLD_START_SECONDS", "300"))
 WARM_LIMIT_SECONDS = 900
 # Eval-split world seeds that no frozen set uses (frozen: 2,000,000 to 2,000,099 and 2,050,000 to 2,050,049).
