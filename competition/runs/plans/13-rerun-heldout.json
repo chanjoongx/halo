@@ -1,0 +1,78 @@
+{
+    "stage": "13",
+    "label": "rerun-heldout",
+    "jobs": [
+        {
+            "name": "base-s0",
+            "args": [
+                "--model",
+                "base",
+                "--seed",
+                "0",
+                "--set",
+                "heldout",
+                "--tasks-per-skin",
+                "100"
+            ]
+        },
+        {
+            "name": "base-s1",
+            "args": [
+                "--model",
+                "base",
+                "--seed",
+                "1",
+                "--set",
+                "heldout",
+                "--tasks-per-skin",
+                "100"
+            ]
+        },
+        {
+            "name": "base-s2",
+            "args": [
+                "--model",
+                "base",
+                "--seed",
+                "2",
+                "--set",
+                "heldout",
+                "--tasks-per-skin",
+                "100"
+            ]
+        },
+        {
+            "name": "policy-s0",
+            "args": [
+                "--seed",
+                "0",
+                "--set",
+                "heldout",
+                "--tasks-per-skin",
+                "100"
+            ]
+        },
+        {
+            "name": "policy-s1",
+            "args": [
+                "--seed",
+                "1",
+                "--set",
+                "heldout",
+                "--tasks-per-skin",
+                "100"
+            ]
+        },
+        {
+            "name": "policy-s2",
+            "args": [
+                "--seed",
+                "2",
+                "--set",
+                "heldout",
+                "--tasks-per-skin",
+                "100"
+            ]
+        }
+    ]
+}

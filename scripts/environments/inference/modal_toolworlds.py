@@ -12,11 +12,13 @@ episodes on the Volume. Each launch appends a line to ``competition/runs/runs.js
     MODAL_PROFILE=halo modal run -m scripts.environments.inference.modal_toolworlds::smoke --stage <stage> --seed 0
     MODAL_PROFILE=halo modal run -m ...::evals --plan <plan.json> --stage <the plan's stage>
     MODAL_PROFILE=halo TOOLWORLDS_ADAPTER=/mnt/halo/adapters/<run>/<checkpoint> modal run -m ...::evals --plan ... --stage ...
+    MODAL_PROFILE=halo TOOLWORLDS_ADAPTER_REPO=<owner/name> TOOLWORLDS_ENV_FILE=<path of .env> modal run -m ...::evals ...
 
 Every entrypoint takes ``--stage``, without a default, so a run id never carries another stage's label.
 """
 
 import datetime
+import hashlib
 import json
 import os
 import secrets
@@ -55,13 +57,20 @@ VLLM_SERVE = [
 # Every eval server logs each request's sampling parameters (not its text), so the per-episode seed can be seen arriving.
 REQUEST_LOG_FLAGS = ["--enable-log-requests", "--max-log-len", "0"]
 # With TOOLWORLDS_ADAPTER=<adapter directory on the Volume> the server adds that adapter as ``policy`` and the base model
-# answers as ``base``; the eval command is unchanged.
+# answers as ``base``; the eval command is unchanged. With TOOLWORLDS_ADAPTER_REPO=<Hub id> instead, ``evals`` downloads
+# the adapter inside the run with the reproduce steps' ``hf download`` into a new Volume folder, and checks every file
+# against the repo's committed scan manifest before the server starts.
 BASE_NAME = "base"
+MOUNT = "/mnt/halo"
 ADAPTER = os.environ.get("TOOLWORLDS_ADAPTER", "")
+ADAPTER_REPO = os.environ.get("TOOLWORLDS_ADAPTER_REPO", "")
+if modal.is_local() and ADAPTER_REPO:
+    if ADAPTER:
+        raise SystemExit("set TOOLWORLDS_ADAPTER or TOOLWORLDS_ADAPTER_REPO, not both")
+    ADAPTER = f"{MOUNT}/hub-adapters/{datetime.datetime.now(datetime.UTC):%Y%m%dT%H%M%SZ}/adapter"
 # "!" keeps Modal from moving the request to an H200, so every eval runs on the same card.
 GPU = "H100!"
 TIMEOUT = 3600
-MOUNT = "/mnt/halo"
 CHECKOUT_ARCHIVE = "/opt/toolworlds/checkout.tar.gz"
 RUN_LOG = "competition/runs/runs.jsonl"
 BRANCH = "work"
@@ -107,8 +116,9 @@ def _checkout_archive(commit: str) -> str:
 
 
 def _env_file_value(name: str) -> str:
-    """One value from the checkout's ``.env``, never printed."""
-    with open(".env", encoding="utf-8") as handle:
+    """One value from the checkout's ``.env``, or from the file TOOLWORLDS_ENV_FILE names (a clean clone has no
+    ``.env``); never printed."""
+    with open(os.environ.get("TOOLWORLDS_ENV_FILE", ".env"), encoding="utf-8") as handle:
         for line in handle:
             key, _, value = line.strip().partition("=")
             if key == name and value:
@@ -253,6 +263,52 @@ def fetch_model() -> dict:
     return {**done, "seconds": round(time.monotonic() - started, 1)}
 
 
+def _sha256(path: str) -> str:
+    digest = hashlib.sha256()
+    with open(path, "rb") as handle:
+        for block in iter(lambda: handle.read(1 << 20), b""):
+            digest.update(block)
+    return digest.hexdigest()
+
+
+@app.function(image=halo_image, volumes={MOUNT: volume}, secrets=[hf_secret], cpu=4, memory=8192, timeout=1800)
+def fetch_adapter(repo: str, folder: str) -> dict:
+    """Download ``repo`` with the reproduce steps' ``hf download <repo> --local-dir <name>``, run in the parent of
+    ``folder`` on the Volume, and return the SHA-256 of every file it wrote (its own ``.cache`` left out)."""
+    parent, name = os.path.split(folder)
+    os.makedirs(parent, exist_ok=True)
+    started = time.monotonic()
+    done = _run_plain(f"cd {shlex.quote(parent)} && hf download {shlex.quote(repo)} --local-dir {shlex.quote(name)}")
+    seconds = round(time.monotonic() - started, 1)
+    hashes = {}
+    for root, dirs, files in os.walk(folder):
+        dirs[:] = [entry for entry in dirs if entry != ".cache"]
+        for file in files:
+            path = os.path.join(root, file)
+            hashes[os.path.relpath(path, folder).replace(os.sep, "/")] = _sha256(path)
+    volume.commit()
+    return {**done, "seconds": seconds, "sha256": hashes}
+
+
+def _adapter_check(fetched: dict) -> dict:
+    """The downloaded files against the committed scan manifest of the adapter repo (``competition/hub/<name>/``)."""
+    with open(os.path.join("competition", "hub", ADAPTER_REPO.split("/")[1], "manifest.json"), encoding="utf-8") as f:
+        expected = {path: entry["sha256"] for path, entry in json.load(f)["files"].items()}
+    found = fetched["sha256"]
+    return {
+        "repo": ADAPTER_REPO,
+        "folder": ADAPTER,
+        "returncode": fetched["returncode"],
+        "download_seconds": fetched["seconds"],
+        "files": len(found),
+        "matching_manifest": sum(found.get(path) == sha for path, sha in expected.items()),
+        "manifest_files": len(expected),
+        "differ_from_manifest": sorted(path for path, sha in expected.items() if found.get(path) != sha),
+        "not_in_manifest": sorted(set(found) - set(expected)),
+        "adapter_model_sha256": found.get("adapter_model.safetensors"),
+    }
+
+
 @app.function(
     image=vllm_image,
     gpu=GPU,
@@ -330,7 +386,8 @@ def eval_jobs(url: str, run_id: str, jobs: list[dict]) -> dict:
     result["auth"]["without_key"] = _get(f"{url}/v1/models")
     for job in jobs:
         out = f"{MOUNT}/runs/{run_id}/{job['name']}"
-        args = ["--base_url", f"{url}/v1", "--model", SERVED_NAME, *job["args"], "--output_dir", out]
+        model = [] if "--model" in job["args"] else ["--model", SERVED_NAME]
+        args = ["--base_url", f"{url}/v1", *model, *job["args"], "--output_dir", out]
         run = _run(shlex.join(["python", "-m", "scripts.environments.inference.eval_toolworlds", *args]), TIMEOUT)
         run.update(name=job["name"], output_dir=out, files={})
         for name in ("table.txt", "summary.json"):
@@ -478,6 +535,13 @@ def evals(plan: str, stage: str) -> None:
     print(f"run {run_id}, app {app.app_id}", flush=True)
     fetched = fetch_model.remote()
     print(f"model fetch: exit {fetched['returncode']} in {fetched['seconds']} s", flush=True)
+    adapter_check = _adapter_check(fetch_adapter.remote(ADAPTER_REPO, ADAPTER)) if ADAPTER_REPO else None
+    if adapter_check is not None:
+        print(f"adapter: {json.dumps(adapter_check)}", flush=True)
+        if adapter_check["returncode"] or adapter_check["differ_from_manifest"]:
+            extra = {"run_id": run_id, "gpu": None, "plan": plan, "adapter_check": adapter_check}
+            _record("evals", started, {**extra, "error": "the downloaded adapter differs from its manifest"}, stage)
+            raise SystemExit("the downloaded adapter differs from its committed manifest: no server started")
     result = eval_jobs.remote(serve.get_web_url(), run_id, spec["jobs"])
     for run in result.get("jobs", []):
         for name, text in run.pop("files").items():
@@ -497,6 +561,7 @@ def evals(plan: str, stage: str) -> None:
             "jobs": spec["jobs"],
             "episodes_on_volume": f"halo-toolworlds:/runs/{run_id}",
             "adapter": ADAPTER or None,
+            "adapter_check": adapter_check,
             "adapter_config": result.get("adapter_config"),
             "vllm_command": shlex.join(
                 _vllm_command(ADAPTER, int(result["adapter_config"]["r"]) if result.get("adapter_config") else None)
