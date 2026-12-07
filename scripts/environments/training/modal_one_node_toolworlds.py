@@ -6,7 +6,7 @@ the vLLM image's environment. Nothing is installed from elsewhere.
 
     TOOLWORLDS_ENV_FILE=<main checkout>/.env TOOLWORLDS_JUDGE_KEY=OPENAI_API_KEY=OPENAI_API_KEY_JOBS \\
       MODAL_PROFILE=halo TZ=KST-9 PYTHONUTF8=1 MSYS_NO_PATHCONV=1 modal run \\
-      -m scripts.environments.training.modal_one_node_toolworlds::smoke --stage 13b --label openai \\
+      -m scripts.environments.training.modal_one_node_toolworlds::run --stage 13b --label openai \\
       --trainer-args "--max_steps=2 --save_steps=1"
 
 The run's outputs stay on the Volume under ``runs/<run id>``; the script's log, both process logs and a summary go to

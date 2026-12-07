@@ -50,6 +50,7 @@ Eval runs used below. `heldout`, step 40, three eval seeds: base `08-base-202612
 | 30, 10 | trial scenarios and classes | `competition/runs/10b-trial-b/tables.md`, `competition/runs/10b-trial-a/tables.md` | |
 | 6, 22, +0.533 [+0.233, +0.800], 21, +0.500 [+0.200, +0.800], 29, 15, -0.467 [-0.733, -0.200], 41, 90, 58, +0.189 [-0.044, +0.422], 61 | trial A | `competition/runs/10b-trial-a/tables.md`, `competition/runs/10-trial/tables.md` | trial A results in `competition/runs/10-trial/results/` |
 | 3, 23, +0.667 [+0.367, +0.933], 4, 13, +0.300 [+0.067, +0.533], 29, 10, -0.633 [-0.900, -0.367], 36, 46, +0.111 [-0.133, +0.356], 66 | trial B | `competition/runs/10b-trial-b/tables.md` | trial B results in `competition/runs/10b-trial-b/results/` |
+| 4, 6 | trial B transcripts (`a01`, `c01`, sample 0): Booth A's capacity, the attendees asked for | `competition/runs/10b-trial-b/results/ours.jsonl`, `competition/runs/10b-trial-b/trial_b_scenarios.py` | trial B, base and released adapter |
 | 2, 4 | rules per standing task | `competition/toolworlds.md` | |
 | 0.413, 0.807, +0.393 [+0.260, +0.527], 0.033, 0.120, +0.087 [+0.027, +0.160], 0.280, -0.160 [-0.253, -0.067], 0.242, 0.349, +0.107 [+0.038, +0.178], 0.780, 0.207, 50 | `heldout-rules` by side, rule-breaking share | `competition/runs/10b-heldout-rules-older.md` | `10b-hr-base-20261207T014341Z`, `10b-hr-m-20261207T022321Z` |
 | 160, 4, 64, 48 | MP's standing-rules rows | `competition/hub/toolworlds-qwen3-4b-lora/README.md` | `10b-rows-mp-20261207T012134Z` |
