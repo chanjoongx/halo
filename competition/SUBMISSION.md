@@ -21,6 +21,8 @@ I added an environment to Halo's environmental GRPO, `toolworlds`: generated dat
 
 Verified success on `heldout` (300 tasks in skins and tool vocabularies training never saw, 3 eval seeds), base model against the released adapter: 0.323 to 0.596, +0.272 [+0.218, +0.326] paired by task.
 
+Conditions: both models in one vLLM 0.32.0 server (Halo's vLLM image) on one H100; eval seeds 0, 1 and 2 on the same 300 tasks, averaged; temperature 0.7, top-p 0.95, 1,024 tokens per turn, at most 12 turns. The other measured points (the other eval sets, tau2-bench and the general check) are in `result.points`.
+
 - Refusals of blocked tasks without a look: 0.467 to 0.067.
 - General check (IFEval, GSM8K, MMLU, BFCL): no clear drop.
 - tau2-bench retail: +0.087 [-0.020, +0.200]; airline: -0.060 [-0.140, +0.020]. Neither interval excludes zero.
