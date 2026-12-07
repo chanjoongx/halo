@@ -167,9 +167,9 @@ writeup: ""         # address of your writeup on your HuggingFace Space or on Lo
                     # reproduce, third-party materials, your team lead (Team lead: @your-github-handle), and
                     # a "Platforms used" section.
 artifacts: []       # paths with logs, traces or profiles
-agents: []          # coding agents used: - {name: "Claude Code", model: "..."}
+agents: [{name: "Claude Code", model: "claude-opus-5-5"}, {name: "Claude Code web-fetch subagent", model: "claude-haiku-5-5"}]          # coding agents used: - {name: "Claude Code", model: "..."}
 notes: ""           # free form: anything else the judges should know
-limitations: ""     # free form: where it does not help, what it costs, what you did not test
+limitations: "A rule stated only in the system prompt, which no tool enforces, is often broken: on the impossible side of heldout-rules (50 tasks, 3 seeds) verified success falls from 0.280 for the base to 0.120 for the adapter, -0.160 [-0.253, -0.067], and 0.780 of the adapter's episodes there hold a rule-breaking write against 0.207 of the base's; in trials A and B the impossible class falls from 29 of 30 right to 15 of 30 and 10 of 30. MP, an attempt to train this away, reached +0.031 [-0.007, +0.071] over M on heldout-rules against its pre-registered +0.10 and was not released. On heldout the adapter uses a ruled-out shortcut in more episodes (0.018 to 0.070) and makes more tool calls per task (5.19 to 8.01). tau2-bench airline: -0.060 [-0.140, +0.020]. Retraining the recipe moves heldout verified success between runs (three M runs: 0.596, 0.680, 0.600). Not tested: languages other than English, models other than Qwen3-4B-Instruct-2507, data systems other than the generated worlds, two SQLite trials and tau2-bench."     # free form: where it does not help, what it costs, what you did not test
 # Name the exact model you worked on as `model` under `extra`, by its Hub ID: submissions are compared on the same
 # model and GPU type. If you measured with a reference row, also name it as `reference_row`.
 # Every value under `extra` is a quoted string.

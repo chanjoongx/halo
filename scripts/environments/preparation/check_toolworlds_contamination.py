@@ -5,11 +5,12 @@ from the set's first seed; a standing-rules set at its own size and seeds). A ro
 standing task the rules text its system prompt adds. For each eval row the script finds its nearest training row by
 Jaccard similarity of word n-gram sets, and prints the distribution of those nearest scores. As a reference it prints
 the same for the training rows against each other, since every task text comes from shared templates. Each
-``--external`` text (a benchmark's policy, a trial's scenarios) is checked for word ``--external-ngram``-grams that a
+``--fresh SET:START`` adds that set's tasks from another first seed, as the eval command's ``--task-seed-start`` plays
+them (fresh items). Each ``--external`` text (a benchmark's policy, a trial's scenarios) is checked for word ``--external-ngram``-grams that a
 training text shares.
 
     python -m scripts.environments.preparation.check_toolworlds_contamination --train rows.jsonl --output out.json \\
-        [--external trial-a=trial_scenarios.py tau2-airline=policy.md]
+        [--fresh heldout:2070000] [--external trial-a=trial_scenarios.py tau2-airline=policy.md]
 """
 
 import argparse
@@ -19,7 +20,16 @@ import re
 import statistics
 
 from toolworlds.params import STANDING_KINDS
-from toolworlds.rows import TASK_SETS, generate_rows, load_params, seed_block, set_pairs, set_rows, task_from_row
+from toolworlds.rows import (
+    TASK_SETS,
+    generate_rows,
+    load_params,
+    seed_block,
+    set_digest,
+    set_pairs,
+    set_rows,
+    task_from_row,
+)
 
 EVAL_SETS = ("heldout", "heldout-skin-only", "dev", "dev-rules", "heldout-rules")
 THRESHOLDS = (0.5, 0.7, 0.8, 0.9, 1.0)
@@ -32,6 +42,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--ngram", type=int, default=3, help="word n-gram length")
     parser.add_argument("--reference-sample", type=int, default=600, help="training rows in the train-train reference")
     parser.add_argument("--output", required=True, help="the numbers as JSON")
+    parser.add_argument("--fresh", nargs="*", default=[], help="SET:START, a set's tasks from another first seed")
     parser.add_argument("--external", nargs="*", default=[], help="NAME=PATH texts the training text must not share")
     parser.add_argument("--external-ngram", type=int, default=8, help="word n-gram length for --external")
     return parser.parse_args()
@@ -114,13 +125,17 @@ def main() -> None:
     train_ids = {row["id"] for row in train}
     train_grams = [shingles(text, args.ngram) for text in texts]
     result: dict = {"train_rows": len(train), "ngram": args.ngram, "sets": {}}
-    for name in EVAL_SETS:
-        rows = eval_rows(name, args.tasks_per_skin, params)
+    named_rows = [(name, eval_rows(name, args.tasks_per_skin, params)) for name in EVAL_SETS]
+    for item in args.fresh:
+        name, start = item.split(":")
+        named_rows.append((f"{name}-from-{start}", set_rows(TASK_SETS[name], args.tasks_per_skin, int(start))))
+    for name, rows in named_rows:
         row_texts = [task_text(r) for r in rows]
         scores = nearest([shingles(text, args.ngram) for text in row_texts], train_grams)
         result["sets"][name] = {
             "rows": len(rows),
             "task_seeds": [min(r["seed"] for r in rows), max(r["seed"] for r in rows)],
+            "set_sha256": set_digest(rows),
             "exact_text_matches": sum(text in train_texts for text in row_texts),
             "same_task_id": sum(r["id"] in train_ids for r in rows),
             "nearest_train_jaccard": describe(scores),
