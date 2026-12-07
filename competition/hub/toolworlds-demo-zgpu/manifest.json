@@ -1,0 +1,168 @@
+{
+ "folder": "/mnt/halo/hub/staged/space-zgpu-1",
+ "files": {
+  "BASE_REVISION": {
+   "bytes": 41,
+   "sha256": "7be1ab9efeac07550516e7d3e4f2d56aeb29ff2e916dbc5a58aad08cf499e2a8"
+  },
+  "README.md": {
+   "bytes": 3175,
+   "sha256": "25410faf424903ca8f6013800624a14e4372f810ae7f5f1e37614576065ade41"
+  },
+  "TOOLWORLDS_COMMIT": {
+   "bytes": 41,
+   "sha256": "6595434076ae32b7510ab3bb33026d83d07dafe78e065f84b6e37261823b9b4a"
+  },
+  "adapter/adapter_config.json": {
+   "bytes": 1245,
+   "sha256": "3d0db1baa46d63782a96f49824f6ece118f7c359314452394326af1da80ef575"
+  },
+  "adapter/adapter_model.safetensors": {
+   "bytes": 132188392,
+   "sha256": "393039b9580fe34dbdbc46d3ff4fa0e8a6b124b676a20667fc926eccdbb0bd18"
+  },
+  "adapter/chat_template.jinja": {
+   "bytes": 2630,
+   "sha256": "64f85b198065d0fba2a81f37e10ed68161ce2c19a754c7100e67e0ca2ee9c326"
+  },
+  "adapter/tokenizer.json": {
+   "bytes": 11422650,
+   "sha256": "be75606093db2094d7cd20f3c2f385c212750648bd6ea4fb2bf507a6a4c55506"
+  },
+  "adapter/tokenizer_config.json": {
+   "bytes": 695,
+   "sha256": "e7979df876a7bccca3d4300c252ba4a13657c7ac23e62a98498c8b56dfac39ab"
+  },
+  "app.py": {
+   "bytes": 19046,
+   "sha256": "52ac18a8e239581af3e39f549882ff7aaaee62520661e6574938f499a4668f49"
+  },
+  "hermes.py": {
+   "bytes": 2219,
+   "sha256": "8ca989db418616d2d259afd76eb1da654f257c2fa80cace9239bcde6c4a3483e"
+  },
+  "page.md": {
+   "bytes": 1218,
+   "sha256": "5172ffa5743828906bd34f192e20264b149524c37132f11ffa501821f5cb91de"
+  },
+  "recorded.json": {
+   "bytes": 266051,
+   "sha256": "70665cdfeefef059a794d5c462694f47fa47874c71a8858f98daddabc3e3064b"
+  },
+  "requirements.txt": {
+   "bytes": 81,
+   "sha256": "11197e257631a779c855e112e1196aa0bcb365dfb8b22d529c77cdf3aecc457e"
+  },
+  "toolworlds/__init__.py": {
+   "bytes": 289,
+   "sha256": "216b7c38858779c63656d02bc868faf679d54e7a7bbea5b2ac03a9f3d106e67b"
+  },
+  "toolworlds/chat_episode.py": {
+   "bytes": 7842,
+   "sha256": "d2467f622c8214af59b6acb4b324bc0352aef574298dc8957f2f38e3b8e2dba9"
+  },
+  "toolworlds/episode.py": {
+   "bytes": 2661,
+   "sha256": "bbf2a3fdaf0269004603914a1141251418df0e6b0a4a24e7690fff2502fae279"
+  },
+  "toolworlds/eval_table.py": {
+   "bytes": 4709,
+   "sha256": "b137d277a29e89ae138f9cdad0ac5272304d34c90209fbf1fa00324b8546b87c"
+  },
+  "toolworlds/goal_check.py": {
+   "bytes": 1565,
+   "sha256": "e25a6546e58970f71591c5640b94c3821f51da4cbacd3516f6448b70bf160343"
+  },
+  "toolworlds/outcomes.py": {
+   "bytes": 3981,
+   "sha256": "34e037157400914ddcaf69bf922af4f309ece3f66697cf886b1ffa584c5d8b6a"
+  },
+  "toolworlds/params.py": {
+   "bytes": 6232,
+   "sha256": "d85274a43d62be4e49a190f6080ad06b726086b2e1178c1617f665b5d561977c"
+  },
+  "toolworlds/prompt.py": {
+   "bytes": 2488,
+   "sha256": "49b8a9a830f6ab1a28ad08b8011ee75d6c6375a413644a95e9e6175e68bfc4a9"
+  },
+  "toolworlds/replay.py": {
+   "bytes": 3013,
+   "sha256": "cc9128863fdb428423399f50b9f2387bb018b15b9c2cc06a2f4015af9d40dcd2"
+  },
+  "toolworlds/results.py": {
+   "bytes": 18406,
+   "sha256": "dd09112a174d79fc0d0f5048ad58aaeb6627d5af31f47267c6bfe5b9d6cf1386"
+  },
+  "toolworlds/rows.py": {
+   "bytes": 6926,
+   "sha256": "4d8bf8850efe3f171c3a4ac089a26de7ff48ef8eb99b818cbf47bb4d06f06bea"
+  },
+  "toolworlds/scripted_agents.py": {
+   "bytes": 18167,
+   "sha256": "b5bf6206818a5e0fdde0cdbb25fb482fcecee6eaade548eae6744eda0867efd6"
+  },
+  "toolworlds/seeds.py": {
+   "bytes": 1037,
+   "sha256": "5d8727fa687927360a5a313786baf69d480580788de894ef2cfbd6a34e24e314"
+  },
+  "toolworlds/skins.py": {
+   "bytes": 15332,
+   "sha256": "266fb7f1b0c8e9b27bddf8d4faee5e5a21facc74b7efc2dd8b1e74088c0af487"
+  },
+  "toolworlds/tasks.py": {
+   "bytes": 47897,
+   "sha256": "1584d1e43f2b38087b63cc27cf240a720e6b02a43fbb77bc3a72f48f75c86e5a"
+  },
+  "toolworlds/tools.py": {
+   "bytes": 13192,
+   "sha256": "269fd0b90af3c78b88b58d1b4d0913168fb6f03db653454c360011fed17e41f4"
+  },
+  "toolworlds/verifier.py": {
+   "bytes": 17035,
+   "sha256": "823729e2322c269f97feac99a5f41b41c6f8541b20673b0100334c1549dddeaa"
+  },
+  "toolworlds/vocabularies.py": {
+   "bytes": 15412,
+   "sha256": "e060178902428e69fcd81dc7187934480ad95b841512f479a1a2e7cbd5bf4ddc"
+  },
+  "toolworlds/wording.py": {
+   "bytes": 28241,
+   "sha256": "4aeafe24a1ba062822c2fcc49e40d655f7d763ebba24d46e961a0bd467b02b32"
+  },
+  "toolworlds/world.py": {
+   "bytes": 12524,
+   "sha256": "aacae54584ffdc35274afce2f64012e052fbe6766a0a4f7945fb8a0ba20dd841"
+  },
+  "zerogpu_backend.py": {
+   "bytes": 4382,
+   "sha256": "3e35c2ca1480c78e0373df96a5b4c5b7e5275289e4dd9dd03d1f6d769b033e3e"
+  }
+ },
+ "bytes": 144138815,
+ "scan": {
+  "patterns": {
+   "hf_token": "\\bhf_[A-Za-z0-9]{30,}",
+   "openai_key": "\\bsk-[A-Za-z0-9_\\-]{20,}",
+   "openai_org_or_project": "\\b(?:org-[A-Za-z0-9]{20,}|proj_[A-Za-z0-9]{20,})",
+   "modal_token": "\\b(?:ak|as|wk|ws)-[A-Za-z0-9]{20,}",
+   "github_token": "\\bgh[pousr]_[A-Za-z0-9]{30,}",
+   "aws_key": "\\bAKIA[0-9A-Z]{16}\\b",
+   "jwt": "\\beyJ[A-Za-z0-9_\\-]{10,}\\.[A-Za-z0-9_\\-]{10,}\\.",
+   "bearer": "(?i)\\bbearer\\s+[A-Za-z0-9._\\-]{20,}",
+   "key_assignment": "(?i)\\b(?:api[_-]?key|secret|token|password)[\\\"']?\\s*[:=]\\s*[\\\"']?[A-Za-z0-9_\\-]{16,}",
+   "local_path": "(?i)(?:[a-z]:\\\\users\\\\|/home/|/users/)[a-z0-9_.\\-]+",
+   "email": "[A-Za-z0-9._%+\\-]+@[A-Za-z0-9.\\-]+\\.[A-Za-z]{2,}"
+  },
+  "file_kinds": {
+   "text": 29,
+   "json": 4,
+   "safetensors header": 1
+  },
+  "strings_scanned": 469063,
+  "findings": 0,
+  "by_pattern": {},
+  "where": {},
+  "reserved_emails_allowed": 0,
+  "uuid_fields_for_review": {}
+ }
+}
