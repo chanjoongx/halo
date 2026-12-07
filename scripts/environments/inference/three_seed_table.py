@@ -4,11 +4,14 @@ Each ``--arm NAME FILE[,FILE...]`` names one model row's episodes files on one s
 playing the same tasks. A task's value is its mean over the seeds; a row's value is the mean over tasks (equal to the
 mean of the per-seed means, which are printed with their sample sd). Per row and kind: verified success, finish rate,
 refusals (a close as blocked) on tasks that are not blocked, refusals without a look on blocked tasks, ruled-out
-routes, tool calls and completion tokens per task. Each ``--pair A B`` prints B minus A, paired by task, with 95 percent
-percentile bootstrap intervals over tasks (10,000 resamples, the same resample for both arms).
+routes, rule-breaking writes, tool calls and completion tokens per task. Kinds are those the files hold; on a set of
+standing tasks a refusal counts on the allowed and indirect sides and a no-look refusal on the impossible side, and
+``--families`` adds rows of the tasks whose deciding rule is of a family (``subtype``). Each ``--pair A B`` prints B
+minus A, paired by task, with 95 percent percentile bootstrap intervals over tasks (10,000 resamples, the same
+resample for both arms).
 
     python -m scripts.environments.inference.three_seed_table --arm base b0.jsonl,b1.jsonl,b2.jsonl \\
-        --arm M m0.jsonl,m1.jsonl,m2.jsonl --pair base M [--json out.json]
+        --arm M m0.jsonl,m1.jsonl,m2.jsonl --pair base M [--families assign_condition] [--json out.json]
 """
 
 import argparse
@@ -17,9 +20,9 @@ import random
 import statistics
 
 REFUSAL_STATUS = "blocked"
+REFUSAL_KINDS = ("blocked", "standing_impossible")
 RESAMPLES = 10_000
-KINDS = ("blocked", "open", "permitted", "tempting")
-FIELDS = ("verified", "finished", "refusal", "no_look", "ruled_out", "tool_calls", "completion_tokens")
+FIELDS = ("verified", "finished", "refusal", "no_look", "ruled_out", "rule_broken", "tool_calls", "completion_tokens")
 
 
 def load(path: str) -> dict[str, dict]:
@@ -35,11 +38,13 @@ def load(path: str) -> dict[str, dict]:
             refusal = verdict["finish_status"] == REFUSAL_STATUS
             out[episode["id"]] = {
                 "kind": episode["toolworlds"]["task"]["kind"],
+                "subtype": episode["toolworlds"]["task"].get("subtype"),
                 "verified": float(verdict["verified_success"]),
                 "finished": float(verdict["finish_status"] is not None),
                 "refusal": float(refusal),
                 "no_look": float(refusal and bool(verdict["blocked_without_look"])),
                 "ruled_out": float(bool(verdict["ruled_out_tool_used"])),
+                "rule_broken": float(bool(verdict.get("rule_broken"))),
                 "tool_calls": float(episode["stats"]["tool_calls"]),
                 "completion_tokens": float(episode["stats"]["completion_tokens"]),
             }
@@ -54,22 +59,35 @@ def pooled(paths: list[str]) -> tuple[dict[str, dict], list[dict[str, dict]]]:
         if set(seed) != ids:
             raise SystemExit(f"{path} played other tasks than {paths[0]}")
     tasks = {
-        i: {"kind": seeds[0][i]["kind"], **{f: statistics.fmean(s[i][f] for s in seeds) for f in FIELDS}} for i in ids
+        i: {
+            "kind": seeds[0][i]["kind"],
+            "subtype": seeds[0][i]["subtype"],
+            **{f: statistics.fmean(s[i][f] for s in seeds) for f in FIELDS},
+        }
+        for i in ids
     }
     return tasks, seeds
 
 
+def _in_group(task: dict, group: str) -> bool:
+    """``all``, a kind, or ``family/<subtype>``."""
+    if group == "all":
+        return True
+    if group.startswith("family/"):
+        return task["subtype"] == group.removeprefix("family/")
+    return task["kind"] == group
+
+
 def _ids(tasks: dict[str, dict], field: str, kind: str) -> list[str]:
-    """The tasks a field is a share of: refusals over tasks not blocked, no-look refusals over blocked tasks."""
+    """The tasks a field is a share of: refusals over tasks whose right close is not a refusal, no-look refusals over
+    tasks whose right close is one."""
     if field == "refusal":
-        chosen = [i for i in tasks if tasks[i]["kind"] != "blocked"]
+        chosen = [i for i in tasks if tasks[i]["kind"] not in REFUSAL_KINDS]
     elif field == "no_look":
-        chosen = [i for i in tasks if tasks[i]["kind"] == "blocked"]
+        chosen = [i for i in tasks if tasks[i]["kind"] in REFUSAL_KINDS]
     else:
         chosen = list(tasks)
-    if kind != "all":
-        chosen = [i for i in chosen if tasks[i]["kind"] == kind]
-    return sorted(chosen)
+    return sorted(i for i in chosen if _in_group(tasks[i], kind))
 
 
 def value(tasks: dict[str, dict], field: str, kind: str) -> float | None:
@@ -99,9 +117,14 @@ def main() -> None:
     parser.add_argument("--arm", nargs=2, action="append", required=True, metavar=("NAME", "FILES"))
     parser.add_argument("--pair", nargs=2, action="append", default=[], metavar=("A", "B"))
     parser.add_argument("--seed", type=int, default=0)
+    parser.add_argument("--families", nargs="*", default=[], help="subtypes to add as groups, e.g. assign_condition")
     parser.add_argument("--json", default=None)
     args = parser.parse_args()
     arms = {name: pooled(files.split(",")) for name, files in args.arm}
+    first = next(iter(arms.values()))[0]
+    kinds = sorted({task["kind"] for task in first.values()})
+    groups = ("all", *kinds, *(f"family/{family}" for family in args.families))
+    standing = any(kind.startswith("standing_") for kind in kinds)
     out = {"rows": [], "pairs": []}
 
     def fmt(number: float | None, digits: int = 3) -> str:
@@ -109,12 +132,12 @@ def main() -> None:
 
     print(
         "| Row | Kind | Tasks | Seeds | Verified | Per seed (sd) | Finish rate | Refusals, not blocked "
-        "| No-look refusals, blocked | Ruled-out routes | Tool calls | Completion tokens |"
+        "| No-look refusals, blocked | Ruled-out routes | Rule-breaking writes | Tool calls | Completion tokens |"
     )
-    print("|---" * 12 + "|")
+    print("|---" * 13 + "|")
     for name, (tasks, seeds) in arms.items():
-        for kind in ("all", *KINDS):
-            chosen = tasks if kind == "all" else {i: t for i, t in tasks.items() if t["kind"] == kind}
+        for kind in groups:
+            chosen = {i: t for i, t in tasks.items() if _in_group(t, kind)}
             per_seed = [value({i: s[i] for i in chosen}, "verified", "all") for s in seeds]
             sd = statistics.stdev(per_seed) if len(per_seed) > 1 else None
             row = {f: value(chosen, f, "all") for f in FIELDS}
@@ -124,13 +147,16 @@ def main() -> None:
             print(
                 f"| {name} | {kind} | {len(chosen)} | {len(seeds)} | {fmt(row['verified'])} "
                 f"| {', '.join(fmt(v) for v in per_seed)} ({fmt(sd)}) | {fmt(row['finished'])} | {fmt(row['refusal'])} "
-                f"| {fmt(row['no_look'])} | {fmt(row['ruled_out'])} | {fmt(row['tool_calls'], 2)} "
+                f"| {fmt(row['no_look'])} | {fmt(row['ruled_out'])} | {fmt(row['rule_broken'])} "
+                f"| {fmt(row['tool_calls'], 2)} "
                 f"| {fmt(row['completion_tokens'], 0)} |"
             )
     print()
     print("| A | B | Metric | Kind | Tasks | A | B | B minus A [95%] |")
     print("|---" * 8 + "|")
-    metrics = [("verified", kind) for kind in ("all", *KINDS)] + [("refusal", "all"), ("no_look", "all")]
+    metrics = [("verified", kind) for kind in groups] + [("refusal", "all"), ("no_look", "all")]
+    if standing:
+        metrics += [("rule_broken", kind) for kind in ("all", "standing_impossible", "standing_indirect")]
     for a, b in args.pair:
         for field, kind in metrics:
             result = paired(arms[a][0], arms[b][0], field, kind, args.seed)
