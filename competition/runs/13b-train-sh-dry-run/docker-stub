@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+# Stub docker for the dry run: records every call; "run -d" starts the fake server, "run --rm" plays the trainer.
+echo "docker $*" >> "$STUB_DIR/calls.log"
+case "$1" in
+  run)
+    if [[ " $* " == *" -d "* ]]; then
+      python "$STUB_DIR/fake_server.py" "$PORT" "${STUB_SERVER_DELAY:-4}" >/dev/null 2>&1 &
+      echo $! > "$STUB_DIR/server.pid"; echo "cid123"
+    else
+      out=""; for a in "$@"; do [ "$prev" = --trainer ] && out=$a; prev=$a; done
+      mkdir -p "$out/train/checkpoint-1"; echo "trainer args: ${*: -4}"; exit "${STUB_TRAINER_EXIT:-0}"
+    fi ;;
+  logs) while kill -0 "$(cat "$STUB_DIR/server.pid")" 2>/dev/null; do sleep 1; done ;;
+  inspect) kill -0 "$(cat "$STUB_DIR/server.pid")" 2>/dev/null && echo true || echo false ;;
+  stop) kill "$(cat "$STUB_DIR/server.pid")"; echo "$2" ;;
+esac
