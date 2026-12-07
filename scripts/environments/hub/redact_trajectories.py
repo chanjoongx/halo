@@ -1,12 +1,13 @@
 """Redact a copy of Claude Code session logs in place before they are published; print what was replaced, by class.
 
 Each ``.jsonl`` line is parsed, every string in it (keys included, thinking-block signatures left out) is redacted, and
-the line is written back in Claude Code's own compact form; a line with nothing to replace keeps its bytes. Other files are redacted as text, a ``.json``
-file as JSON. Each hit becomes a fixed tag, so the JSON stays valid: the values of an env file's keys
-(``<redacted:secret>``; read here and never printed), token-shaped strings (``<redacted:token>``), Modal token ids and
-secrets (``<redacted:modal-token>``), email addresses outside the reserved test domains (``<redacted:email>``), the
-account and organization ids Claude Code writes into its own entries and those values anywhere else
-(``<redacted:account-id>``), and the machine's user folder name, wherever it occurs (``<redacted:user>``). Only counts are printed.
+the line is written back in Claude Code's own compact form; a line with nothing to replace keeps its bytes. Other files
+are redacted as text, a ``.json`` file as JSON. Each hit becomes a fixed tag, so the JSON stays valid: the values of an
+env file's keys (``<redacted:secret>``; read here and never printed), token-shaped strings (``<redacted:token>``), Modal
+token ids and secrets (``<redacted:modal-token>``), email addresses outside the reserved test domains
+(``<redacted:email>``), the account and organization ids Claude Code writes into its own entries and those values
+anywhere else (``<redacted:account-id>``), and the machine's user folder name, wherever it occurs (``<redacted:user>``).
+Only counts are printed.
 
     python -m scripts.environments.hub.redact_trajectories --folder <copy of the sessions> --env-file <.env> \\
         --user-name <user folder name> --report <counts.json>
