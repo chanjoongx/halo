@@ -144,3 +144,38 @@ def parse(cases: str, out: str, stage: str) -> None:
         json.dump(result, handle, ensure_ascii=False, indent=0)
     _record("vllm-parse", started, {"cases": len(texts), "out": out}, stage)
     print(f"{len(result)} replies parsed by vLLM's hermes parser; written to {out}")
+
+
+@app.function(image=vllm_image, volumes={MOUNT: volume}, cpu=2, memory=8192, timeout=1800)
+def vllm_prompt_tokens(conversations: list[dict]) -> list[int]:
+    """The token count of each conversation ({messages, tools}) rendered with the staged model repo's tokenizer files
+    and chat template, with the generation prompt, as the ZeroGPU backend renders a turn."""
+    with open("/tmp/conversations.json", "w", encoding="utf-8") as handle:
+        json.dump(conversations, handle)
+    code = f"""
+import json
+from transformers import AutoTokenizer
+tokenizer = AutoTokenizer.from_pretrained({TOKENIZER_DIR!r})
+counts = []
+for item in json.load(open("/tmp/conversations.json")):
+    text = tokenizer.apply_chat_template(item["messages"], tools=item["tools"], add_generation_prompt=True, tokenize=False)
+    counts.append(len(tokenizer(text, add_special_tokens=False)["input_ids"]))
+print("RESULT" + json.dumps(counts))
+"""
+    output = _vllm_python(code)
+    marker = output.rfind("RESULT")
+    if marker < 0:
+        raise RuntimeError(output[-3000:])
+    return json.JSONDecoder().raw_decode(output[marker + len("RESULT") :])[0]
+
+
+@app.local_entrypoint()
+def prompt_tokens(conversations: str, out: str, stage: str) -> None:
+    with open(conversations, encoding="utf-8") as handle:
+        items = json.load(handle)
+    started = datetime.datetime.now(datetime.UTC)
+    counts = vllm_prompt_tokens.remote(items)
+    with open(out, "w", encoding="utf-8", newline="\n") as handle:
+        json.dump(counts, handle)
+    _record("vllm-prompt-tokens", started, {"conversations": len(items), "out": out}, stage)
+    print(f"{len(counts)} conversations counted; written to {out}")
