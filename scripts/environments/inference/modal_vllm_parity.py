@@ -54,10 +54,13 @@ parser = P(AutoTokenizer.from_pretrained("""
         + """))
 print("##### start token", repr(parser.tool_call_start_token), "end token", repr(parser.tool_call_end_token))
 print("##### regex", repr(parser.tool_call_regex.pattern), parser.tool_call_regex.flags)
+skip = ("tool_parsers", "tokenizers", "parser", "anthropic", "mcp", "responses", "reasoning")
 for path in sorted(root.rglob("*.py")):
+    if any(part in skip for part in path.relative_to(root).parts):
+        continue
     lines = path.read_text(errors="ignore").splitlines()
     for n, line in enumerate(lines):
-        if "json.loads" in line and "arguments" in line:
+        if "json.loads" in line and any("arguments" in near for near in lines[max(0, n - 4) : n + 1]):
             print("#####", path.relative_to(root), n + 1)
             print(chr(10).join(lines[max(0, n - 12) : n + 6]))
 """
