@@ -401,7 +401,7 @@ def check_name_and_addresses(user_name: str, base: str) -> dict:
     for line in _git("grep", "-I", "-n", "-E", LOOSE_ADDRESS, "HEAD", check=False).splitlines():
         _, path, number, found = line.split(":", 3)
         for match in EMAIL.finditer(found):
-            if _reserved(match.group(1)):
+            if _reserved(match.group(1)) or match.group(0).lower() in ACCEPTED_ADDRESSES:
                 continue
             if match.group(0).lower() in base_addresses:
                 upstream.add(match.group(0).lower())
