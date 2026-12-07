@@ -1,0 +1,12 @@
+{
+ "space_stage": "RUNNING",
+ "wake_s": null,
+ "space_sha": "863bd5d85d7ac9774ef955ce8897c08a9452520d",
+ "recorded": {
+  "tasks": 30,
+  "matching": 30,
+  "empty_transcripts": 0,
+  "mismatches": []
+ },
+ "live": []
+}
