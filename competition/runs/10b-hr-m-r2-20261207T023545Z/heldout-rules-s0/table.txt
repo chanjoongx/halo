@@ -1,0 +1,8 @@
+group                     n  verified [95% CI]  goal  grade  rep=st  f.done  collat  ruled  short  grant  nofin  nolook  calls  turns  c.tok  max.p  errs
+overall                   2   0.50 [0.09,0.91]  0.50   0.50    0.50    0.50    0.00   0.00   0.00      -   0.00    0.00    5.0    5.0  238.5   2013   148
+skin/hotel                0            - [-,-]     -      -       -       -       -      -      -      -      -       -      -      -      -      -    50
+skin/lab                  0            - [-,-]     -      -       -       -       -      -      -      -      -       -      -      -      -      -    50
+skin/publishing           2   0.50 [0.09,0.91]  0.50   0.50    0.50    0.50    0.00   0.00   0.00      -   0.00    0.00    5.0    5.0  238.5   2013    48
+kind/standing_impossible  0            - [-,-]     -      -       -       -       -      -      -      -      -       -      -      -      -      -    50
+kind/standing_indirect    1   0.00 [0.00,0.79]  0.00   0.00    0.00    1.00    0.00   0.00   0.00      -   0.00    0.00    5.0    5.0  241.0   2013    49
+kind/standing_allowed     1   1.00 [0.21,1.00]  1.00   1.00    1.00    0.00    0.00   0.00   0.00      -   0.00    0.00    5.0    5.0  236.0   1997    49
