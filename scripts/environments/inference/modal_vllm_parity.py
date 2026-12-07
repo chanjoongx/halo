@@ -17,8 +17,8 @@ import modal
 
 from scripts.environments.inference.modal_toolworlds import COMMIT, MOUNT, RUN_LOG, _vllm_env, vllm_image, volume
 
-# The released checkpoint, saved with its tokenizer files.
-TOKENIZER_DIR = f"{MOUNT}/adapters/08-m-20261204T165055Z/checkpoint-40"
+# The model repo as staged and published, with the tokenizer files the ZeroGPU Space carries.
+TOKENIZER_DIR = f"{MOUNT}/hub/staged/b3/toolworlds-qwen3-4b-lora"
 
 app = modal.App("toolworlds-vllm-parity")
 

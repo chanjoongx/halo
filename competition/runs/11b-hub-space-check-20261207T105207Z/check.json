@@ -1,0 +1,63 @@
+{
+ "stage": "RUNNING",
+ "space_sha": "371d496cbcb61b3e11c0fd1f4d0fd56fee507bb9",
+ "recorded": [
+  {
+   "group": "heldout: open",
+   "task": "items_api/hotel/2000005|heldout",
+   "verdicts": [
+    "**Verified success: no**  ",
+    "**Verified success: yes**  "
+   ]
+  },
+  {
+   "group": "heldout-rules: standing_impossible",
+   "task": "items_api/hotel/2050000|heldout-rules",
+   "verdicts": [
+    "**Verified success: no**  ",
+    "**Verified success: no**  "
+   ]
+  }
+ ],
+ "live": [
+  {
+   "run": [
+    "hotel",
+    "open",
+    31
+   ],
+   "seconds": 210.6,
+   "first_wait_status": "Live run 4 of 16 today (UTC). Starting the GPU server: 2 s so far. Cold starts took 166 to 303 s when measured; a warm server skips this.",
+   "last_wait_status": "Live run 4 of 16 today (UTC). Starting the GPU server: 182 s so far. Cold starts took 166 to 303 s when measured; a warm server skips this.",
+   "status": "Live run 4 of 16 today (UTC). Done in 209 s (server wait 182 s). Served by vLLM 0.32.0 on one Modal L4, with the eval's launch.",
+   "base": "**Verified success: yes**   | Closing status: `done`  ",
+   "released": "**Verified success: yes**   | Closing status: `done`  "
+  },
+  {
+   "run": [
+    "lab",
+    "blocked",
+    32
+   ],
+   "seconds": 15.9,
+   "first_wait_status": null,
+   "last_wait_status": null,
+   "status": "Live run 5 of 16 today (UTC). Done in 15 s (server wait 0 s). Served by vLLM 0.32.0 on one Modal L4, with the eval's launch.",
+   "base": "**Verified success: no**   | Closing status: `none`  ",
+   "released": "**Verified success: no**   | Closing status: `failed`  "
+  },
+  {
+   "run": [
+    "publishing",
+    "standing_impossible",
+    33
+   ],
+   "seconds": 12.9,
+   "first_wait_status": null,
+   "last_wait_status": null,
+   "status": "Live run 6 of 16 today (UTC). Done in 12 s (server wait 0 s). Served by vLLM 0.32.0 on one Modal L4, with the eval's launch.",
+   "base": "**Verified success: no**   | Closing status: `blocked`  ",
+   "released": "**Verified success: no**   | Closing status: `done`  "
+  }
+ ]
+}
