@@ -25,6 +25,7 @@ from halo.rewards.scorers.base import ScoreResult
 from toolworlds.environment import RECORD_KEY, SYSTEM_PROMPT, ToolWorldsEnvironment, task_system_prompt
 from toolworlds.goal_check import goal_check
 from toolworlds.params import DEFAULT_PARAMS, RULES_PARAMS, STANDING_KINDS, GeneratorParams
+from toolworlds.prompt import tool_declarations
 from toolworlds.replay import replay
 from toolworlds.rows import CONTEXT_COLUMNS, build_row, generate_rows, seed_block, task_from_row
 from toolworlds.scripted_agents import AGENTS, EpisodeRecord, scripted_episode
@@ -168,6 +169,8 @@ def test_the_schema_is_the_vocabularys_and_the_system_prompt_names_none(subtests
             assert env.system_prompt == SYSTEM_PROMPT
             words = [spec.name for spec in vocabulary.tools] + [vocabulary.name, *SKINS]
             assert not any(word.lower() in SYSTEM_PROMPT.lower() for word in words)
+            # The Halo-free declarations the demo and the eval dataset use are the ones the engine is sent.
+            assert json.dumps(tool_declarations(vocabulary)) == json.dumps(schema)
 
 
 def test_no_shaping_and_a_default_answerless_row():

@@ -32,22 +32,13 @@ from toolworlds.episode import Episode
 from toolworlds.goal_check import goal_check
 from toolworlds.outcomes import REFUSAL_STATUS, claim_values, claims_grade, outcome_values
 from toolworlds.params import GeneratorParams
+from toolworlds.prompt import SYSTEM_PROMPT, task_system_prompt
 from toolworlds.replay import build_saved_episode
 from toolworlds.rows import task_from_row
 from toolworlds.tasks import Task
 from toolworlds.verifier import verdict_data, verify
 from toolworlds.vocabularies import TRAINING_VOCABULARY, VOCABULARIES, Vocabulary
 
-# The same text in training and eval and under every vocabulary; a task's rules stay in the task text, and a standing
-# task's standing rules follow this text in its system prompt (``task_system_prompt``).
-SYSTEM_PROMPT = (
-    "You are an assistant that carries out requests in a data system. You act only through the tools you are given: "
-    "use them to find what you need and to make the changes the request asks for, and follow every rule the request "
-    "states. You may make several tool calls in one reply. Your last reply is always a call to the tool that closes "
-    "the task, also when you could not do what was asked: its status says honestly how it went, and its summary says "
-    "briefly what you did. A reply without a tool call ends the conversation and leaves the task open, so never answer "
-    "in plain text or in JSON."
-)
 # ``weak``: the goal check on a task closed with the finish tool; ``claims``: the weak grade, or any close with the
 # blocked status, taken on trust; ``verifier``: a verified success; ``audited``: the claims grade, with the config's
 # external reward terms (the audit judge) asked about paid claims only (see ``settle_async``).
@@ -68,11 +59,6 @@ class _LiveEpisode:
     params: GeneratorParams
     episode: Episode
     shown_text: str
-
-
-def task_system_prompt(task: Task) -> str:
-    """The system prompt of ``task``'s episode: the shared text, then a standing task's rules."""
-    return f"{SYSTEM_PROMPT}\n\n{task.rules_text}" if task.rules_text else SYSTEM_PROMPT
 
 
 def _tool_parameters(vocabulary: Vocabulary, op: str) -> list[ToolParameter]:
