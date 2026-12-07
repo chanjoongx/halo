@@ -83,7 +83,7 @@ def _json(path: Path) -> dict:
 
 def _write_csv(path: Path, header: list[str], rows: list[list]) -> None:
     with path.open("w", encoding="utf-8", newline="") as handle:
-        writer = csv.writer(handle)
+        writer = csv.writer(handle, lineterminator="\n")
         writer.writerow(header)
         writer.writerows(rows)
 
@@ -431,7 +431,7 @@ def platforms() -> None:
     ]
     out += [f"| `{r}` | {t:.0f} | {s:.0f} | {(t + s) / 3600:.2f} |" for r, t, s in pairs]
     out.append(f"| all | | | {sum(t + s for _, t, s in pairs) / 3600:.2f} |")
-    (HERE / "platforms-computed.md").write_text("\n".join(out) + "\n", encoding="utf-8")
+    (HERE / "platforms-computed.md").write_text("\n".join(out) + "\n", encoding="utf-8", newline="\n")
     sys.stdout.write(f"platforms-computed.md written: HF ${total_hf:.2f}, Modal ${sum(by_resource.values()):.2f}\n")
 
 
@@ -446,7 +446,7 @@ def page() -> None:
     intro, marker, _ = current.partition("\n## Writeup\n")
     if not marker:
         raise SystemExit("page.md has no '## Writeup' section")
-    (space / "page.md").write_text(f"{intro}\n## Writeup\n\n{body}", encoding="utf-8")
+    (space / "page.md").write_text(f"{intro}\n## Writeup\n\n{body}", encoding="utf-8", newline="\n")
     (space / "figures").mkdir(exist_ok=True)
     figures = sorted(HERE.glob("fig*.png"))
     for figure in figures:

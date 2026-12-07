@@ -64,7 +64,7 @@ def main(reports: str) -> None:
             "",
             "\n".join("#" + line if line.startswith("#") else line for line in body.splitlines()),
         ]
-    (HERE / "report-extracts.md").write_text("\n".join(out) + "\n", encoding="utf-8")
+    (HERE / "report-extracts.md").write_text("\n".join(out) + "\n", encoding="utf-8", newline="\n")
     sys.stdout.write(f"{len(SECTIONS)} sections written\n")
 
 

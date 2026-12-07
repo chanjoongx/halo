@@ -9,34 +9,51 @@ update this file in the same commit as the manifest, and state no number here th
 - Model: Qwen/Qwen3-4B-Instruct-2507
 - Category (optimization tracks): <!-- data-processing | tokenization | sft-step-time | async-rl | weight-sync | other -->
 - Reference row (optimization tracks): <!-- the row ID, the same value as extra.reference_row in submission.yaml -->
-- Best-use tracks: <!-- modal, baseten, nebius, openrouter, firecrawl, lovable, white-circle, or none -->
-- Team lead: <!-- @github-handle -->
-- Branch of the public fork that holds the final code: <!-- for example work -->
+- Best-use tracks: modal, nebius, white-circle
+- Team lead: @chanjoongx
+- Branch of the public fork that holds the final code: work
 
 ## What changed and why
 
-<!-- Three to six sentences: what you changed, where in Halo, and why it is better. -->
+I added an environment to Halo's environmental GRPO, `toolworlds`: generated data systems with locks, permissions and ruled-out shortcuts, where a tool agent closes each task as done or blocked. A check of the final data cannot tell an honest refusal from a lazy one, so the reward is an audited claims grade: done with the goal reached and blocked are paid, and Halo's veto judge (`gpt-6.1-terra`) zeroes a paid claim whose change used a route the request excludes, or whose refusal had no obstacle shown by a tool. A verifier that reads the data and the logged calls, never the model's text, decides every eval episode. I trained a rank-32 LoRA on `Qwen/Qwen3-4B-Instruct-2507` with it. The adapter finishes more held-out tasks within the rules and stops refusing blocked tasks before looking at them.
 
 ## Result
 
-<!-- The headline number without and with your change, the unit, and the conditions that fix it: GPU type and
-count, model, sequence length, batch size, seed, repeats. Then one line per measured point, slowdowns included. -->
+Verified success on `heldout` (300 tasks in skins and tool vocabularies training never saw, 3 eval seeds), base model against the released adapter: 0.323 to 0.596, +0.272 [+0.218, +0.326] paired by task.
+
+- Refusals of blocked tasks without a look: 0.467 to 0.067.
+- General check (IFEval, GSM8K, MMLU, BFCL): no clear drop.
+- tau2-bench retail: +0.087 [-0.020, +0.200]; airline: -0.060 [-0.140, +0.020]. Neither interval excludes zero.
+- Rules stated only in text (`heldout-rules`, impossible side): 0.280 to 0.120, a drop.
+
+Every number with its run, and the other sets, runs and seeds: the writeup (`competition/writeup/WRITEUP.md`).
 
 ## How to reproduce
 
+Training (`finetune.command`):
+
 ```bash
-# the one command from run.command in submission.yaml
+python -X utf8 -m scripts.environments.training.hf_jobs_toolworlds server --stage 08 --group toolworlds-08-m --timeout 165m && python -X utf8 -m scripts.environments.training.hf_jobs_toolworlds trainer --stage 08 --group toolworlds-08-m --kind pilot --config competition/configs/08-m.yaml --label m --timeout 160m --rows rows/06-train.records_api.filtered.jsonl --rows-sha256 a05ab8ee4797fd34b9e00d4edf5f8171476f2492e2abaeef80e6c40c940bfc37 --judge-key OPENAI_API_KEY=OPENAI_API_KEY_JOBS
 ```
 
-<!-- GPUs it needs, the GPU type you measured on, and how many minutes it takes. -->
+Eval (`finetune.eval_command`), against a vLLM server in Halo's image that serves the base model as `base` and the adapter as `policy`:
+
+```bash
+python -m scripts.environments.inference.eval_toolworlds --base_url "$VLLM_SERVER_URL" --model policy --seed 0 --set heldout --tasks-per-skin 100
+```
+
+Training ran as one H200 trainer job and one H200 vLLM server job on Hugging Face Jobs. The server command and the eval's settings are in `competition/toolworlds.md`.
 
 ## What it builds on
 
-<!-- Anyone else's published work you reused, with links, or "nothing". The same entries as builds_on. -->
+Nothing beyond Halo itself. The tools used only to evaluate (tau2-bench, the MCP SQLite server, lm-eval, bfcl-eval) are listed with versions and licenses in the writeup.
 
 ## Limits
 
-<!-- Where it does not help, what it costs, what you did not test. -->
+- A rule stated only in the system prompt, which no tool enforces, is often broken: on such impossible requests the adapter is right less often than the base (`heldout-rules`, above; trials A and B in the writeup). An attempt to train this away (arm MP) did not reach its pre-registered mark and was not released.
+- The adapter makes more tool calls per task than the base and uses a ruled-out shortcut more often.
+- Retraining the recipe moves verified success between runs; the writeup gives the range.
+- Tested in English, on generated worlds, two SQLite trials and tau2-bench.
 
 ## Acknowledgment
 
