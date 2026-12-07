@@ -1,0 +1,245 @@
+"""Stage 11's Hub work on Modal: read the private run bucket, stage the files of each Hub repo on the Volume, and publish
+a staged folder that was scanned on the host to a private repo of the token's own account.
+
+Every Hub call runs in a CPU container holding ``HF_TOKEN`` as a Modal secret read from ``.env`` at launch; nothing here
+prints it. ``publish`` uploads only files whose SHA-256 matches the scan manifest committed with the launch, and refuses
+a repo that exists and is public.
+
+    MODAL_PROFILE=halo TZ=KST-9 modal run -m scripts.environments.hub.modal_hub_toolworlds::inventory \\
+        --prefixes runs/08-m-20261204T165055Z/train --stage 11
+    MODAL_PROFILE=halo TZ=KST-9 modal run -m ...::fetch --pairs <bucket path>=<Volume path>,... --stage 11
+    MODAL_PROFILE=halo TZ=KST-9 modal run -m ...::build --command "<command>" --label <label> --stage 11
+    MODAL_PROFILE=halo TZ=KST-9 modal run -m ...::publish --repo <owner/name> --repo-type model \\
+        --folder /mnt/halo/hub/staged/<name> --manifest competition/hub/<name>/manifest.json --stage 11
+"""
+
+import datetime
+import hashlib
+import json
+import os
+import shlex
+import subprocess
+import sys
+import tarfile
+import time
+
+import modal
+from huggingface_hub import HfApi
+
+from scripts.environments.inference.modal_toolworlds import (
+    _ARCHIVE,
+    CHECKOUT_ARCHIVE,
+    COMMIT,
+    MOUNT,
+    RUN_LOG,
+    hf_secret,
+    volume,
+)
+
+BUCKET = "toolworlds-runs"
+STAGED = f"{MOUNT}/hub/staged"
+
+app = modal.App("toolworlds-hub")
+hub_image = (
+    modal.Image.debian_slim(python_version="3.12")
+    .pip_install("huggingface_hub==2.5.0", "pyarrow==21.0.0")
+    .env({"PYTHONPATH": "/workspace", "TOOLWORLDS_COMMIT": COMMIT})
+)
+if _ARCHIVE is not None:
+    hub_image = hub_image.add_local_file(_ARCHIVE, CHECKOUT_ARCHIVE)
+
+
+def _install_checkout() -> None:
+    """The uploaded checkout at ``/workspace``, the working directory of every command."""
+    os.makedirs("/workspace", exist_ok=True)
+    with tarfile.open(CHECKOUT_ARCHIVE) as archive:
+        archive.extractall("/workspace", filter="data")
+    os.chdir("/workspace")
+
+
+def _bucket_id(api: HfApi) -> str:
+    """The token's own run bucket; refuses a public one."""
+    bucket_id = f"{api.whoami()['name']}/{BUCKET}"
+    if not api.bucket_info(bucket_id).private:
+        raise RuntimeError(f"bucket {bucket_id} is public: refusing to read it for a private stage")
+    return bucket_id
+
+
+def _sha256(path: str) -> str:
+    digest = hashlib.sha256()
+    with open(path, "rb") as handle:
+        for block in iter(lambda: handle.read(1 << 20), b""):
+            digest.update(block)
+    return digest.hexdigest()
+
+
+def _folder_files(folder: str) -> dict[str, dict]:
+    """Every file under ``folder`` by its path relative to it, with size and SHA-256."""
+    files = {}
+    for root, _, names in os.walk(folder):
+        for name in names:
+            path = os.path.join(root, name)
+            relative = os.path.relpath(path, folder).replace(os.sep, "/")
+            files[relative] = {"bytes": os.path.getsize(path), "sha256": _sha256(path)}
+    return dict(sorted(files.items()))
+
+
+@app.function(image=hub_image, secrets=[hf_secret], cpu=1, memory=2048, timeout=600)
+def list_bucket(prefixes: list[str]) -> list[dict]:
+    """Path and size of every file under each prefix of the run bucket."""
+    api = HfApi()
+    bucket_id = _bucket_id(api)
+    listed = []
+    for prefix in prefixes:
+        for entry in api.list_bucket_tree(bucket_id, prefix=prefix, recursive=True):
+            if hasattr(entry, "size"):
+                listed.append({"path": entry.path, "bytes": entry.size})
+    return listed
+
+
+@app.function(image=hub_image, volumes={MOUNT: volume}, secrets=[hf_secret], cpu=2, memory=4096, timeout=1800)
+def copy_from_bucket(pairs: list[list[str]]) -> list[dict]:
+    """Copy each bucket path (a file, or every file under a folder) to its Volume path; returns what landed."""
+    api = HfApi()
+    bucket_id = _bucket_id(api)
+    copied = []
+    for source, target in pairs:
+        entries = [e for e in api.list_bucket_tree(bucket_id, prefix=source, recursive=True) if hasattr(e, "size")]
+        if not entries:
+            raise FileNotFoundError(f"nothing in bucket {bucket_id} under {source}")
+        files = []
+        for entry in entries:
+            relative = os.path.relpath(entry.path, source) if entry.path != source else os.path.basename(source)
+            files.append((entry.path, os.path.join(target, relative)))
+        for _, local in files:
+            os.makedirs(os.path.dirname(local), exist_ok=True)
+        api.download_bucket_files(bucket_id, files, raise_on_missing_files=True)
+        copied += [{"source": s, "target": t, "bytes": os.path.getsize(t)} for s, t in files]
+    volume.commit()
+    return copied
+
+
+@app.function(image=hub_image, volumes={MOUNT: volume}, cpu=4, memory=16384, timeout=3600)
+def run_command(command: str) -> dict:
+    """One command on the uploaded checkout, with the Volume at ``/mnt/halo``; no token."""
+    _install_checkout()
+    started = time.monotonic()
+    done = subprocess.run(command, shell=True, capture_output=True, text=True, timeout=3500, cwd="/workspace")
+    volume.commit()
+    return {
+        "command": command,
+        "returncode": done.returncode,
+        "seconds": round(time.monotonic() - started, 1),
+        "output": done.stdout + done.stderr,
+    }
+
+
+@app.function(image=hub_image, volumes={MOUNT: volume}, secrets=[hf_secret], cpu=2, memory=4096, timeout=3600)
+def upload_folder(repo_id: str, repo_type: str, folder: str, manifest: dict, message: str) -> dict:
+    """Upload ``folder`` to the private repo ``repo_id`` when its files are exactly the manifest's, byte for byte;
+    creates the repo private, and refuses one that is public."""
+    _install_checkout()
+    volume.reload()
+    found = _folder_files(folder)
+    expected = {path: {"bytes": f["bytes"], "sha256": f["sha256"]} for path, f in manifest["files"].items()}
+    if found != expected:
+        differ = sorted(set(found) ^ set(expected) | {p for p in found if p in expected and found[p] != expected[p]})
+        raise RuntimeError(f"{folder} differs from the scanned manifest in {len(differ)} files: {differ[:5]}")
+    api = HfApi()
+    if repo_id.split("/")[0] != api.whoami()["name"]:
+        raise RuntimeError(f"{repo_id} is not under the token's own account")
+    space = {"space_sdk": "gradio", "space_hardware": "cpu-basic"} if repo_type == "space" else {}
+    api.create_repo(repo_id, repo_type=repo_type, private=True, exist_ok=True, **space)
+    if not api.repo_info(repo_id, repo_type=repo_type).private:
+        raise RuntimeError(f"{repo_id} exists and is public: refusing to upload into it")
+    commit = api.upload_folder(repo_id=repo_id, repo_type=repo_type, folder_path=folder, commit_message=message)
+    info = api.repo_info(repo_id, repo_type=repo_type, files_metadata=True)
+    remote = {s.rfilename: s.size for s in info.siblings}
+    missing = sorted(p for p in expected if remote.get(p) != expected[p]["bytes"])
+    return {
+        "repo_id": repo_id,
+        "repo_type": repo_type,
+        "private": info.private,
+        "hub_commit": commit.oid,
+        "files": len(remote),
+        "bytes": sum(remote.values()),
+        "size_mismatches": missing,
+    }
+
+
+def _record(kind: str, started: datetime.datetime, extra: dict, stage: str) -> str:
+    """Append the launch's line to the run log; returns the run id."""
+    ended = datetime.datetime.now(datetime.UTC)
+    run_id = f"{stage}-{kind}-{started.strftime('%Y%m%dT%H%M%SZ')}"
+    line = {
+        "run_id": run_id,
+        "stage": stage,
+        "kind": kind,
+        "commit": COMMIT,
+        "command": "MODAL_PROFILE=halo TZ=KST-9 modal " + shlex.join(sys.argv[1:]),
+        "platform": "modal",
+        "workspace": "chanjoongx-halo",
+        "app_id": app.app_id,
+        "gpu": None,
+        "started_utc": started.isoformat(timespec="seconds"),
+        "ended_utc": ended.isoformat(timespec="seconds"),
+        "wall_seconds": round((ended - started).total_seconds(), 1),
+        "cost_usd": None,
+        **extra,
+    }
+    with open(RUN_LOG, "a", encoding="utf-8", newline="\n") as handle:
+        handle.write(json.dumps(line) + "\n")
+    return run_id
+
+
+def _write(run_id: str, name: str, text: str) -> None:
+    path = os.path.join("competition", "runs", run_id, name)
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "w", encoding="utf-8", newline="\n") as handle:
+        handle.write(text)
+
+
+@app.local_entrypoint()
+def inventory(prefixes: str, stage: str) -> None:
+    """List the bucket under the comma-separated ``prefixes``; the listing goes into the run's folder."""
+    started = datetime.datetime.now(datetime.UTC)
+    listed = list_bucket.remote(prefixes.split(","))
+    run_id = _record("hub-inventory", started, {"prefixes": prefixes.split(","), "files": len(listed)}, stage)
+    _write(run_id, "listing.json", json.dumps(listed, indent=1) + "\n")
+    print(f"{len(listed)} files, {sum(f['bytes'] for f in listed) / 1e6:.1f} MB; listing in competition/runs/{run_id}")
+
+
+@app.local_entrypoint()
+def fetch(pairs: str, stage: str) -> None:
+    """Copy bucket paths to the Volume: ``pairs`` is ``<bucket path>=<Volume path>`` items joined by commas."""
+    started = datetime.datetime.now(datetime.UTC)
+    parsed = [item.split("=", 1) for item in pairs.split(",")]
+    copied = copy_from_bucket.remote(parsed)
+    total = sum(f["bytes"] for f in copied)
+    run_id = _record("hub-fetch", started, {"pairs": parsed, "files": len(copied), "bytes": total}, stage)
+    _write(run_id, "copied.json", json.dumps(copied, indent=1) + "\n")
+    print(f"{len(copied)} files, {total / 1e6:.1f} MB copied; listing in competition/runs/{run_id}")
+
+
+@app.local_entrypoint()
+def build(command: str, label: str, stage: str) -> None:
+    """Run ``command`` on the checkout with the Volume mounted; its output goes into the run's folder."""
+    started = datetime.datetime.now(datetime.UTC)
+    result = run_command.remote(command)
+    run_id = _record(f"hub-{label}", started, {"returncode": result["returncode"]}, stage)
+    _write(run_id, "job.log", f"$ {result['command']}\n{result['output']}\nexit {result['returncode']}\n")
+    print(f"[{result['returncode']}] {result['seconds']} s\n" + "\n".join(result["output"].strip().splitlines()[-25:]))
+
+
+@app.local_entrypoint()
+def publish(repo: str, repo_type: str, folder: str, manifest: str, stage: str) -> None:
+    """Upload a staged folder whose scan manifest is committed at ``manifest`` (a path in the checkout)."""
+    with open(manifest, encoding="utf-8") as handle:
+        spec = json.load(handle)
+    if spec.get("scan", {}).get("findings") != 0:
+        raise SystemExit(f"{manifest} records scan findings: fix them before publishing")
+    started = datetime.datetime.now(datetime.UTC)
+    message = f"Stage {stage}: {repo} from toolworlds commit {COMMIT[:8]}"
+    result = upload_folder.remote(repo, repo_type, folder, spec, message)
+    _record("hub-publish", started, {"manifest": manifest, **result}, stage)
+    print(json.dumps(result, indent=1))
