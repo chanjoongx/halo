@@ -1,8 +1,9 @@
 """The demo Space's model server: one vLLM server on Modal in Halo's vLLM image with the eval's launch (hermes tool
 parser, the model's own chat template, a 32,768-token context), serving the base model as ``base`` and the released
-adapter as ``policy``. At most one container, which stops after ``DEMO_IDLE_SECONDS`` without a request. The server key
-is read at deploy time from the local file ``DEMO_SERVER_KEY_FILE`` names (outside the repo) and reaches the server only
-as a Modal secret; the Space holds the same key as its own secret. ``DEMO_GPU`` picks the card.
+adapter as ``policy``. At most one container, which stops after ``DEMO_IDLE_SECONDS`` without a request. Modal's proxy
+refuses a request without a workspace proxy token (``Modal-Key`` and ``Modal-Secret``) before any container starts. The
+server key is read at deploy time from the local file ``DEMO_SERVER_KEY_FILE`` names (outside the repo) and reaches the
+server only as a Modal secret; the Space holds it and the proxy token as its own secrets. ``DEMO_GPU`` picks the card.
 
     DEMO_SERVER_KEY_FILE=../scratch/11/demo-server.key DEMO_GPU=L4 MODAL_PROFILE=halo TZ=KST-9 \\
         modal deploy -m scripts.environments.inference.modal_demo_server
@@ -54,7 +55,7 @@ demo_image = vllm_image.env(
     scaledown_window=IDLE_SECONDS,
 )
 @modal.concurrent(max_inputs=16)
-@modal.web_server(port=PORT, startup_timeout=1200)
+@modal.web_server(port=PORT, startup_timeout=1200, requires_proxy_auth=True)
 def serve() -> None:
     command = _vllm_command(ADAPTER, int(_adapter_config(ADAPTER)["r"]))
     print("vllm launch:", shlex.join(command), flush=True)

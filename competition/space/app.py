@@ -31,6 +31,8 @@ TOOLWORLDS_COMMIT = (HERE / "TOOLWORLDS_COMMIT").read_text(encoding="utf-8").str
 
 ENDPOINT = os.environ.get("DEMO_ENDPOINT_URL", "").rstrip("/")
 TOKEN = os.environ.get("DEMO_ENDPOINT_TOKEN", "")
+# Modal's proxy token as "<Modal-Key>.<Modal-Secret>"; without it Modal refuses a request before any container starts.
+PROXY_KEY, _, PROXY_SECRET = os.environ.get("DEMO_PROXY_TOKEN", "").partition(".")
 # Live runs per UTC day (one run = one task played by both models); the arithmetic is in the Space's README.
 DAILY_CAP = int(os.environ.get("DEMO_DAILY_CAP", "16"))
 COLD_START = os.environ.get("DEMO_COLD_START", "166 to 303 s")
@@ -164,7 +166,7 @@ def _claim_run() -> int | None:
 
 
 def _headers() -> dict:
-    return {"Authorization": f"Bearer {TOKEN}"}
+    return {"Authorization": f"Bearer {TOKEN}", "Modal-Key": PROXY_KEY, "Modal-Secret": PROXY_SECRET}
 
 
 def _sender(trace: list):
@@ -188,7 +190,7 @@ def live(skin: str, kind: str, offset: float):
     """Yields (status, head, base verdict, base transcript, released verdict, released transcript, system, tabs)."""
     stay = gr.Tabs()
     blank = ("", "", "", "", "", "")
-    if not ENDPOINT or not TOKEN:
+    if not ENDPOINT or not TOKEN or not PROXY_SECRET:
         yield (
             "Live play is off in this copy of the Space. The recorded tab works.",
             *blank,
