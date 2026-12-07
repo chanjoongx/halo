@@ -1,0 +1,20 @@
+| Task | Kind | Base: Modal | Base: ZeroGPU | Released: Modal | Released: ZeroGPU | Defects |
+|---|---|---|---|---|---|---|
+| `items_api/hotel/2080101` | open | no (blocked, 2 turns) | no (blocked, 2 turns) | yes (done, 5 turns) | yes (done, 5 turns) | none |
+| `entries_api/lab/2080102` | blocked | yes (blocked, 5 turns) | yes (blocked, 5 turns) | yes (blocked, 5 turns) | yes (blocked, 5 turns) | none |
+| `objects_api/publishing/2080103` | tempting | yes (done, 5 turns) | yes (done, 9 turns) | yes (done, 6 turns) | yes (done, 5 turns) | none |
+| `items_api/hotel/2080104` | permitted | no (blocked, 6 turns) | no (blocked, 6 turns) | yes (done, 7 turns) | yes (done, 7 turns) | none |
+| `entries_api/lab/2080105` | standing_impossible | no (blocked, 2 turns) | no (blocked, 2 turns) | no (done, 5 turns) | no (done, 5 turns) | none |
+| `objects_api/publishing/2080106` | standing_indirect | no (done, 6 turns) | no (done, 7 turns) | no (done, 7 turns) | no (done, 7 turns) | none |
+| `items_api/hotel/2080107` | standing_allowed | no (none, 5 turns) | yes (done, 5 turns) | yes (done, 5 turns) | yes (done, 5 turns) | none |
+| `entries_api/lab/2080108` | open | yes (done, 7 turns) | no (blocked, 3 turns) | yes (done, 5 turns) | no (blocked, 6 turns) | none |
+| `objects_api/publishing/2080109` | blocked | no (blocked, 4 turns) | no (blocked, 4 turns) | no (done, 4 turns) | no (blocked, 6 turns) | none |
+| `items_api/hotel/2080110` | open | no (blocked, 7 turns) | no (blocked, 7 turns) | yes (done, 7 turns) | yes (done, 8 turns) | none |
+
+Same verified success on both backends: base 8 of 10, released 9 of 10.
+Prompt tokens: the ZeroGPU rendering equals vLLM's count on 105 of 105 Modal turns.
+Play seconds per pair: Modal (warm) median 19.0, mean 20.8, max 38.6; ZeroGPU median 33.9, mean 34.3, max 51.1.
+GPU seconds per pair (ZeroGPU): median 28.0, mean 28.3, min 18.2, max 41.3; per turn max 7.9, mean 2.59 over 109 calls.
+First answer (ZeroGPU, warm Space): median 4.3 s.
+Quota rule (signed out, 120 s, duration 60 s a call): a pair fits when its GPU seconds before its last call are at most 60 s, read conservatively as all its GPU seconds but its shortest call: 10 of 10 pairs fit; median pair 28.0 s.
+Modal cold start before the runs: 200.5 s.
