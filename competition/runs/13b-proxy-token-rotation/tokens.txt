@@ -1,0 +1,5 @@
+Proxy tokens of workspace chanjoongx-halo (modal workspace proxy-tokens list --json; ids and secrets left out)
+before: name toolworlds-demo-space, created 2026-12-07 19:30:07+09:00, scoped True
+after creating the new token: name toolworlds-demo-space-2, created 2026-12-08 00:54:17+09:00, scoped True
+after creating the new token: name toolworlds-demo-space, created 2026-12-07 19:30:07+09:00, scoped True
+after deleting the old token: name toolworlds-demo-space-2, created 2026-12-08 00:54:17+09:00, scoped True
