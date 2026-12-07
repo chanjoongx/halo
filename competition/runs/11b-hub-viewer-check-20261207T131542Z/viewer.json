@@ -1,0 +1,277 @@
+{
+ "chanjoongx/toolworlds-train": {
+  "private": true,
+  "configs": {
+   "default/train": {
+    "first_rows_http": 200,
+    "columns": [
+     "id",
+     "prompt",
+     "kind",
+     "vocabulary",
+     "skin",
+     "seed",
+     "params",
+     "choices"
+    ],
+    "rows_returned": 100,
+    "num_rows": 2752,
+    "in_splits": true,
+    "error": null
+   }
+  },
+  "is_valid": {
+   "preview": true,
+   "viewer": true,
+   "search": true,
+   "filter": true,
+   "statistics": true
+  },
+  "splits_http": 200,
+  "splits_pending": [],
+  "splits_failed": [],
+  "splits_raw": "{\"splits\":[{\"dataset\":\"chanjoongx/toolworlds-train\",\"config\":\"default\",\"split\":\"train\"}],\"pending\":[],\"failed\":[]}",
+  "rows_at_offsets": {
+   "0": 100,
+   "1000": 100,
+   "2652": 100
+  }
+ },
+ "chanjoongx/toolworlds-eval": {
+  "private": true,
+  "configs": {
+   "dev/test": {
+    "first_rows_http": 200,
+    "columns": [
+     "id",
+     "prompt",
+     "kind",
+     "vocabulary",
+     "skin",
+     "seed",
+     "params",
+     "choices",
+     "system_prompt"
+    ],
+    "rows_returned": 100,
+    "num_rows": 300,
+    "in_splits": true,
+    "error": null
+   },
+   "heldout/test": {
+    "first_rows_http": 503,
+    "columns": [],
+    "rows_returned": 0,
+    "num_rows": null,
+    "in_splits": false,
+    "error": "{\"error\":\"The server is busier than usual and the response is not ready yet. Please retry later.\"}"
+   },
+   "heldout-skin-only/test": {
+    "first_rows_http": 503,
+    "columns": [],
+    "rows_returned": 0,
+    "num_rows": null,
+    "in_splits": false,
+    "error": "{\"error\":\"The server is busier than usual and the response is not ready yet. Please retry later.\"}"
+   },
+   "heldout-rules/test": {
+    "first_rows_http": 503,
+    "columns": [],
+    "rows_returned": 0,
+    "num_rows": null,
+    "in_splits": false,
+    "error": "{\"error\":\"The server is busier than usual and the response is not ready yet. Please retry later.\"}"
+   },
+   "dev-rules/test": {
+    "first_rows_http": 503,
+    "columns": [],
+    "rows_returned": 0,
+    "num_rows": null,
+    "in_splits": false,
+    "error": "{\"error\":\"The server is busier than usual and the response is not ready yet. Please retry later.\"}"
+   }
+  },
+  "is_valid": {
+   "preview": true,
+   "viewer": true,
+   "search": true,
+   "filter": true,
+   "statistics": true
+  },
+  "splits_http": 200,
+  "splits_pending": [
+   {
+    "dataset": "chanjoongx/toolworlds-eval",
+    "config": "dev-rules"
+   },
+   {
+    "dataset": "chanjoongx/toolworlds-eval",
+    "config": "heldout"
+   },
+   {
+    "dataset": "chanjoongx/toolworlds-eval",
+    "config": "heldout-rules"
+   },
+   {
+    "dataset": "chanjoongx/toolworlds-eval",
+    "config": "heldout-skin-only"
+   }
+  ],
+  "splits_failed": [],
+  "splits_raw": "{\"splits\":[{\"dataset\":\"chanjoongx/toolworlds-eval\",\"config\":\"dev\",\"split\":\"test\"}],\"pending\":[{\"dataset\":\"chanjoongx/toolworlds-eval\",\"config\":\"dev-rules\"},{\"dataset\":\"chanjoongx/toolworlds-eval\",\"config\":\"heldout\"},{\"dataset\":\"chanjoongx/toolworlds-eval\",\"config\":\"heldout-rules\"},{\"dataset\":\"chanjoongx/toolworlds-eval\",\"config\":\"heldout-skin-only\"}],\"failed\":[]}"
+ },
+ "chanjoongx/toolworlds-evidence": {
+  "private": true,
+  "configs": {
+   "base_trajectories_03/test": {
+    "first_rows_http": 200,
+    "columns": [
+     "source",
+     "line",
+     "type",
+     "task_id",
+     "kind",
+     "skin",
+     "key",
+     "record"
+    ],
+    "rows_returned": 23,
+    "num_rows": 394,
+    "in_splits": true,
+    "error": null
+   },
+   "m42_training/train": {
+    "first_rows_http": 503,
+    "columns": [],
+    "rows_returned": 0,
+    "num_rows": null,
+    "in_splits": false,
+    "error": "{\"error\":\"The server is busier than usual and the response is not ready yet. Please retry later.\"}"
+   },
+   "eval_episodes/test": {
+    "first_rows_http": 503,
+    "columns": [],
+    "rows_returned": 0,
+    "num_rows": null,
+    "in_splits": false,
+    "error": "{\"error\":\"The server is busier than usual and the response is not ready yet. Please retry later.\"}"
+   },
+   "calibration_04c_episodes/test": {
+    "first_rows_http": 503,
+    "columns": [],
+    "rows_returned": 0,
+    "num_rows": null,
+    "in_splits": false,
+    "error": "{\"error\":\"The server is busier than usual and the response is not ready yet. Please retry later.\"}"
+   },
+   "calibration_04c_verdicts/test": {
+    "first_rows_http": 503,
+    "columns": [],
+    "rows_returned": 0,
+    "num_rows": null,
+    "in_splits": false,
+    "error": "{\"error\":\"The server is busier than usual and the response is not ready yet. Please retry later.\"}"
+   },
+   "calibration_10b_episodes/test": {
+    "first_rows_http": 503,
+    "columns": [],
+    "rows_returned": 0,
+    "num_rows": null,
+    "in_splits": false,
+    "error": "{\"error\":\"The server is busier than usual and the response is not ready yet. Please retry later.\"}"
+   },
+   "calibration_10b_verdicts/test": {
+    "first_rows_http": 503,
+    "columns": [],
+    "rows_returned": 0,
+    "num_rows": null,
+    "in_splits": false,
+    "error": "{\"error\":\"The server is busier than usual and the response is not ready yet. Please retry later.\"}"
+   },
+   "trial_a_scenarios/test": {
+    "first_rows_http": 503,
+    "columns": [],
+    "rows_returned": 0,
+    "num_rows": null,
+    "in_splits": false,
+    "error": "{\"error\":\"The server is busier than usual and the response is not ready yet. Please retry later.\"}"
+   },
+   "trial_a_runs/test": {
+    "first_rows_http": 503,
+    "columns": [],
+    "rows_returned": 0,
+    "num_rows": null,
+    "in_splits": false,
+    "error": "{\"error\":\"The server is busier than usual and the response is not ready yet. Please retry later.\"}"
+   },
+   "trial_b_scenarios/test": {
+    "first_rows_http": 503,
+    "columns": [],
+    "rows_returned": 0,
+    "num_rows": null,
+    "in_splits": false,
+    "error": "{\"error\":\"The server is busier than usual and the response is not ready yet. Please retry later.\"}"
+   },
+   "trial_b_runs/test": {
+    "first_rows_http": 503,
+    "columns": [],
+    "rows_returned": 0,
+    "num_rows": null,
+    "in_splits": false,
+    "error": "{\"error\":\"The server is busier than usual and the response is not ready yet. Please retry later.\"}"
+   }
+  },
+  "is_valid": {
+   "preview": true,
+   "viewer": true,
+   "search": true,
+   "filter": true,
+   "statistics": false
+  },
+  "splits_http": 200,
+  "splits_pending": [
+   {
+    "dataset": "chanjoongx/toolworlds-evidence",
+    "config": "calibration_04c_episodes"
+   },
+   {
+    "dataset": "chanjoongx/toolworlds-evidence",
+    "config": "calibration_04c_verdicts"
+   },
+   {
+    "dataset": "chanjoongx/toolworlds-evidence",
+    "config": "calibration_10b_episodes"
+   },
+   {
+    "dataset": "chanjoongx/toolworlds-evidence",
+    "config": "calibration_10b_verdicts"
+   },
+   {
+    "dataset": "chanjoongx/toolworlds-evidence",
+    "config": "eval_episodes"
+   },
+   {
+    "dataset": "chanjoongx/toolworlds-evidence",
+    "config": "m42_training"
+   },
+   {
+    "dataset": "chanjoongx/toolworlds-evidence",
+    "config": "trial_a_runs"
+   },
+   {
+    "dataset": "chanjoongx/toolworlds-evidence",
+    "config": "trial_a_scenarios"
+   },
+   {
+    "dataset": "chanjoongx/toolworlds-evidence",
+    "config": "trial_b_runs"
+   },
+   {
+    "dataset": "chanjoongx/toolworlds-evidence",
+    "config": "trial_b_scenarios"
+   }
+  ],
+  "splits_failed": [],
+  "splits_raw": "{\"splits\":[{\"dataset\":\"chanjoongx/toolworlds-evidence\",\"config\":\"base_trajectories_03\",\"split\":\"test\"}],\"pending\":[{\"dataset\":\"chanjoongx/toolworlds-evidence\",\"config\":\"calibration_04c_episodes\"},{\"dataset\":\"chanjoongx/toolworlds-evidence\",\"config\":\"calibration_04c_verdicts\"},{\"dataset\":\"chanjoongx/toolworlds-evidence\",\"config\":\"calibration_10b_episodes\"},{\"dataset\":\"chanjoongx/toolworlds-evidence\",\"config\":\"calibration_10b_verdicts\"},{\"dataset\":\"chanjoongx/toolworlds-evidence\",\"config\":\"eval_episodes\"},{\"dataset\":\"chanjoongx/toolworlds-evidence\",\"config\":\"m42_training\"},{\"dataset\":\"chanjoongx/toolworlds-evidence\",\"config\":\"trial_a_runs\"},{\"dataset\":\"chanjoongx/toolworlds-evidence\",\"config\":\"trial_a_scenarios\"},{\"dataset\":\"chanjoongx/toolworlds-evidence\",\"config\":\"trial_b_runs\"},{\"dataset\":\"chanjoongx/toolworlds-evidence\",\"config\":\"trial_b_scenarios\"}],\"failed\":[]}"
+ }
+}
