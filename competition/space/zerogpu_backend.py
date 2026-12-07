@@ -23,6 +23,7 @@ ADAPTER_DIR = HERE / "adapter"
 ADAPTER_NAME = "policy"
 # Seconds one turn may hold the GPU; ZeroGPU admits a call only while the visitor's quota left covers it.
 TURN_SECONDS = int(os.environ.get("DEMO_GPU_TURN_SECONDS", "60"))
+TIME_MARGIN_SECONDS = 5
 DESCRIPTION = "transformers and peft on ZeroGPU (half an NVIDIA RTX Pro 6000 Blackwell)"
 
 tokenizer = AutoTokenizer.from_pretrained(ADAPTER_DIR)
@@ -48,6 +49,8 @@ def generate(prompt_ids: list[int], adapter: bool, seed: int, sampling: dict) ->
         top_k=0,
         repetition_penalty=sampling["repetition_penalty"],
         max_new_tokens=sampling["max_tokens"],
+        # ZeroGPU aborts a call that outlives its duration; ending the reply first keeps it, cut like a token limit.
+        max_time=TURN_SECONDS - TIME_MARGIN_SECONDS,
         eos_token_id=EOS_IDS,
         pad_token_id=EOS_IDS[1],
     )
