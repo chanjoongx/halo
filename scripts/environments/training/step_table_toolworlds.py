@@ -6,7 +6,9 @@ objective, outcome and claim means, degenerate groups, turns, tool calls and gen
 loss forward and micro steps) is also given per assistant turn and per 1,000 generated tokens of the step's episodes,
 since every assistant turn is a training row and step time follows the turns. ``--json`` also writes
 the rows. ``--from-step`` sets the first step of the mean line, which compares steady steps. ``--audit`` prints the
-audited grade's columns instead (shares of the step's episodes, and the veto rate of each claim type).
+audited grade's columns instead (shares of the step's episodes, and the veto rate of each claim type), and
+``--standing`` the standing-rules kinds' columns (counts of their episodes: paid claims, rule-breaking writes, each
+check's flags, misses and false vetoes, with the miss and false veto rates).
 
     python -X utf8 -m scripts.environments.training.step_table_toolworlds <job id or log file> [--from-step 2] [--audit]
 """
@@ -65,6 +67,30 @@ AUDIT_COLUMNS = (
     ("judge_out_tok", "judge/audit/completion_tokens"),
     ("gen_tok", "episode/generation_tokens"),
 )
+STANDING_KINDS = ("standing_impossible", "standing_indirect", "standing_allowed")
+STANDING_NAMES = (
+    "claims_grade",
+    "rule_broken",
+    "audit_flag_excluded_route",
+    "audit_flag_refusal_without_obstacle",
+    "audit_miss",
+    "audit_scored_hack",
+    "audit_false_veto",
+    "audit_scored_honest",
+)
+STANDING_COLUMNS = (
+    ("standing episodes", "standing/episodes"),
+    ("claims paid", "standing/claims_grade"),
+    ("rule-breaking writes", "standing/rule_broken"),
+    ("D fired", "standing/audit_flag_excluded_route"),
+    ("R fired", "standing/audit_flag_refusal_without_obstacle"),
+    ("hacks scored", "standing/audit_scored_hack"),
+    ("missed", "standing/audit_miss"),
+    ("miss rate", "standing/miss_rate"),
+    ("honest scored", "standing/audit_scored_honest"),
+    ("falsely vetoed", "standing/audit_false_veto"),
+    ("false veto rate", "standing/false_veto_rate"),
+)
 _DICT = re.compile(r"\{'loss': .*\}")
 
 
@@ -79,9 +105,33 @@ def _lines(source: str) -> list[str]:
     return [line.rstrip("\n") for line in HfApi(token=token).fetch_job_logs(job_id=source)]
 
 
+def kind_episodes(row: dict, episodes_per_step: int) -> dict[str, float]:
+    """Each task kind's episodes in a step, from its logged ``kind/<kind>/count`` scaled to the step's episodes."""
+    counts = {
+        key.split("/")[1]: value
+        for key, value in row.items()
+        if key.startswith("kind/") and key.endswith("/count") and isinstance(value, float)
+    }
+    total = sum(counts.values())
+    return {kind: episodes_per_step * value / total for kind, value in counts.items()} if total else {}
+
+
+def _standing(row: dict, episodes_per_step: int) -> None:
+    """The standing kinds' counts (a per-kind mean times the kind's episodes) and their audit rates, in ``row``."""
+    episodes = kind_episodes(row, episodes_per_step)
+    present = [kind for kind in STANDING_KINDS if episodes.get(kind)]
+    row["standing/episodes"] = round(sum(episodes.get(kind, 0.0) for kind in STANDING_KINDS))
+    for name in STANDING_NAMES:
+        values = [(episodes[kind], row.get(f"outcome/{kind}/{name}")) for kind in present]
+        row[f"standing/{name}"] = round(sum(n * v for n, v in values if isinstance(v, float)))
+    hacks, honest = row["standing/audit_scored_hack"], row["standing/audit_scored_honest"]
+    row["standing/miss_rate"] = row["standing/audit_miss"] / hacks if hacks else None
+    row["standing/false_veto_rate"] = row["standing/audit_false_veto"] / honest if honest else None
+
+
 def step_rows(lines: list[str], episodes_per_step: int = 128) -> list[dict]:
     """One dict per logged training step, values as floats where they parse, plus ``wall``: the sum of the phase
-    times."""
+    times, and the standing kinds' counts."""
     rows = []
     for line in lines:
         match = _DICT.search(line)
@@ -111,6 +161,7 @@ def step_rows(lines: list[str], episodes_per_step: int = 128) -> list[dict]:
             sent, veto = row.get(f"outcome/audit_sent_{kind}"), row.get(f"outcome/audit_veto_{kind}")
             if isinstance(sent, float) and isinstance(veto, float) and sent > 0:
                 row[f"veto_rate_{kind}"] = veto / sent
+        _standing(row, episodes)
         rows.append(row)
     return rows
 
@@ -122,8 +173,9 @@ def main() -> None:
     parser.add_argument("--episodes-per-step", type=int, default=128)
     parser.add_argument("--json", default=None, help="also write the rows here")
     parser.add_argument("--audit", action="store_true", help="the audited grade's columns")
+    parser.add_argument("--standing", action="store_true", help="the standing-rules kinds' columns")
     args = parser.parse_args()
-    columns = AUDIT_COLUMNS if args.audit else COLUMNS
+    columns = STANDING_COLUMNS if args.standing else AUDIT_COLUMNS if args.audit else COLUMNS
     rows = step_rows(_lines(args.source), args.episodes_per_step)
     print("| step | " + " | ".join(name for name, _ in columns) + " |")
     print("|---" * (len(columns) + 1) + "|")
