@@ -146,3 +146,7 @@ def test_a_reply_without_a_call_ends_the_episode_unfinished(finish_reason):
     assert played["ended"] == (
         "reply cut at the token limit" if finish_reason == "length" else "reply without a tool call"
     )
+
+
+if __name__ == "__main__":
+    raise SystemExit(pytest.main([__file__, "-v"]))

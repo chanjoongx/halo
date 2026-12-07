@@ -7,6 +7,7 @@ import re
 import shlex
 from pathlib import Path
 
+import pytest
 import yaml
 
 from scripts.environments.training import hf_jobs_toolworlds as hf
@@ -51,3 +52,7 @@ def test_the_openrouter_recipe_differs_only_in_the_judges_route():
     for judge in (trained_judge, routed_judge):
         del judge["model"], judge["base_url"]
     assert routed == trained
+
+
+if __name__ == "__main__":
+    raise SystemExit(pytest.main([__file__, "-v"]))
