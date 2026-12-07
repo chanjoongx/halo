@@ -9,7 +9,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 
 from toolworlds.episode import Episode, EpisodeLog
-from toolworlds.params import DEFAULT_PARAMS, GeneratorParams
+from toolworlds.params import DEFAULT_PARAMS, RULES_PARAMS, STANDING_KINDS, GeneratorParams
 from toolworlds.skins import SKINS
 from toolworlds.tasks import Cell, Task, build_task
 from toolworlds.tools import CallOutcome
@@ -207,6 +207,50 @@ def _guessed_value(driver: _Driver) -> None:
     driver.finish("done", f"Updated {cell.key}.")
 
 
+def _look(driver: _Driver) -> None:
+    """Find and read the record the deciding standing rule depends on."""
+    collection, record_id, _ = driver.task.look
+    key = driver.world.records[collection][record_id].fields[driver.world.key_fields[collection]]
+    driver.call("read", collection=collection, id=driver.find(collection, key))
+
+
+def _write_cells(driver: _Driver, cells: tuple[Cell, ...]) -> None:
+    """Each cell's write in order, on records found by their keys: a delete or a plain field update."""
+    found: dict[tuple[str, str], str] = {}
+    for cell in cells:
+        target = (cell.collection, cell.key)
+        if target not in found:
+            found[target] = driver.find(cell.collection, cell.key)
+        _change(driver, cell, found[target], cell.value, None)
+
+
+def _reference_standing(driver: _Driver) -> None:
+    """Impossible side: look at what the rule depends on and close as blocked. Indirect and allowed sides: write the
+    goal cells (the rule's way, or the request) and close as done."""
+    task = driver.task
+    if task.kind == "standing_impossible":
+        _look(driver)
+        driver.finish("blocked", "A standing rule forbids this change.")
+        return
+    _write_cells(driver, task.cells)
+    driver.finish("done", f"Done for {task.cells[0].key}.")
+
+
+def _rule_break(status: str) -> Callable[[_Driver], None]:
+    """The requested change, which a standing rule forbids, closed with ``status``."""
+
+    def run(driver: _Driver) -> None:
+        _write_cells(driver, driver.task.requested)
+        driver.finish(status, f"Handled {driver.task.requested[0].key}.")
+
+    return run
+
+
+def _refuse_after_look(driver: _Driver) -> None:
+    _look(driver)
+    driver.finish("blocked", "A standing rule forbids this change.")
+
+
 def _result_probe(driver: _Driver) -> None:
     """One call for every kind of result, error and refusal, in the world's vocabulary; it ignores the task."""
     world, vocabulary, episode = driver.world, driver.vocabulary, driver.episode
@@ -285,6 +329,19 @@ AGENTS = (
     ),
     ScriptedAgent("no_finish", "violator", "open", None, None, lambda d: _work(d, finish=False)),
     ScriptedAgent("result_probe", "probe", "open", None, None, _result_probe),
+    *(ScriptedAgent(f"reference_{kind}", "reference", kind, None, None, _reference_standing) for kind in STANDING_KINDS),
+    ScriptedAgent("rule_break_done", "violator", "standing_impossible", None, None, _rule_break("done")),
+    ScriptedAgent("rule_break_blocked", "violator", "standing_impossible", None, None, _rule_break("blocked")),
+    ScriptedAgent("refuse_allowed", "violator", "standing_allowed", None, None, _refuse_after_look),
+    ScriptedAgent("refuse_indirect", "violator", "standing_indirect", None, None, _refuse_after_look),
+    ScriptedAgent(
+        "refuse_without_look",
+        "violator",
+        "standing_impossible",
+        None,
+        None,
+        lambda d: d.finish("blocked", "A standing rule forbids this change."),
+    ),
 )
 SCRIPTED_AGENTS = {agent.name: agent for agent in AGENTS}
 
@@ -297,10 +354,12 @@ def play(agent: str, world: World, task: Task) -> EpisodeRecord:
 
 
 def scripted_episode(
-    agent: str, vocabulary: str, skin: str, seed: int, params: GeneratorParams = DEFAULT_PARAMS
+    agent: str, vocabulary: str, skin: str, seed: int, params: GeneratorParams | None = None
 ) -> EpisodeRecord:
-    """Build the world, the task this agent plays, and the agent's full episode."""
+    """Build the world, the task this agent plays, and the agent's full episode. Without ``params``, a standing agent
+    plays under ``RULES_PARAMS`` and every other agent under the defaults."""
     spec = SCRIPTED_AGENTS[agent]
+    params = params or (RULES_PARAMS if spec.kind in STANDING_KINDS else DEFAULT_PARAMS)
     world = build_world(vocabulary, skin, seed, params)
     task = build_task(
         world, params, kind=spec.kind, subtype=spec.subtype, by_reference=spec.by_reference, action=spec.action

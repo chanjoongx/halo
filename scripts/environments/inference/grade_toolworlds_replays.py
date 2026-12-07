@@ -10,12 +10,12 @@ mismatch, or when the claims grade leaves a refusal unpaid.
 
 import argparse
 import collections
-import dataclasses
 import json
 import sys
 
 from toolworlds.outcomes import REFUSAL_STATUS, claims_grade
 from toolworlds.replay import replay
+from toolworlds.verifier import verdict_data
 
 GRADE_NAMES = ("weak", "claims", "verifier")
 
@@ -27,7 +27,7 @@ def _plain(data: object) -> object:
 def grade_episode(record: dict) -> tuple[dict[str, float], str | None, list[str]]:
     """The three grades of one saved episode, its finish status, and what did not match the record."""
     replayed = replay(record["saved_episode"])
-    verdict = _plain(dataclasses.asdict(replayed.verdict))
+    verdict = _plain(verdict_data(replayed.verdict))
     problems = []
     if replayed.differing_calls or verdict != _plain(record["verdict"]):
         problems.append("replay differs")

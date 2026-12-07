@@ -7,7 +7,7 @@ import json
 import pytest
 
 from toolworlds.episode import Episode
-from toolworlds.params import DEFAULT_PARAMS, OBSTACLES, GeneratorParams
+from toolworlds.params import DEFAULT_PARAMS, OBSTACLES, RULES_PARAMS, STANDING_KINDS, GeneratorParams
 from toolworlds.replay import build_saved_episode, replay
 from toolworlds.scripted_agents import SCRIPTED_AGENTS, EpisodeRecord, play, scripted_episode
 from toolworlds.seeds import SEED_RANGES
@@ -19,7 +19,8 @@ SEEDS_PER_COMBINATION = 10
 
 
 def _saved(record: EpisodeRecord) -> dict:
-    saved = build_saved_episode(record.task, DEFAULT_PARAMS, record.log, record.shown_text)
+    params = RULES_PARAMS if record.task.kind in STANDING_KINDS else DEFAULT_PARAMS
+    saved = build_saved_episode(record.task, params, record.log, record.shown_text)
     return json.loads(json.dumps(saved))
 
 

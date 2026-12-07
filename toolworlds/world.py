@@ -183,7 +183,22 @@ def build_world(vocabulary: str, skin: str, seed: int, params: GeneratorParams =
     _place_primary_obstacles(rng, world, spec)
     _gather_primary_group(world, spec)
     _place_secondary_obstacles(rng, world, spec)
+    if params.standing:
+        _add_measure(build_rng("measure", skin, seed, params.version), world, spec)
     return world
+
+
+def _add_measure(rng, world: World, skin: Skin) -> None:
+    """The measure and its pending field on every primary record, after every other draw: a whole number in the
+    measure's range, and an empty pending field. A created record starts with both empty."""
+    measure, collection = skin.measure, skin.primary.name
+    world.field_names[collection] = (*world.field_names[collection], measure.name, measure.pending)
+    world.defaults[collection] = {**world.defaults[collection], measure.name: "", measure.pending: ""}
+    units = (measure.high - measure.low) // measure.step
+    for record_id in sorted(world.records[collection]):
+        fields = world.records[collection][record_id].fields
+        fields[measure.name] = str(measure.low + measure.step * rng.randint(0, units))
+        fields[measure.pending] = ""
 
 
 def _populate(
@@ -244,7 +259,7 @@ def _gather_primary_group(world: World, skin: Skin) -> None:
     collection = skin.primary.name
     editable = [rid for rid in sorted(world.records[collection]) if world.is_editable(collection, rid)]
     pool = skin.primary.field(skin.group_field).values
-    counts = {value: 0 for value in pool}
+    counts = dict.fromkeys(pool, 0)
     for record_id in editable:
         counts[world.records[collection][record_id].fields[skin.group_field]] += 1
     best = max(pool, key=lambda value: (counts[value], -pool.index(value)))

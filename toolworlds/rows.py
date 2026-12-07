@@ -5,15 +5,16 @@ parameter set as one JSON string with its version, and the build choices as one 
 dataset loader may reshape nested columns.
 """
 
+import hashlib
 import json
 from dataclasses import dataclass
 
-from toolworlds.params import DEFAULT_PARAMS, GeneratorParams
+from toolworlds.params import DEFAULT_PARAMS, RULES_PARAMS, STANDING_KINDS, GeneratorParams
 from toolworlds.seeds import SEED_RANGES
 from toolworlds.skins import SKINS
 from toolworlds.tasks import Task, build_task, build_task_from_choices
 from toolworlds.vocabularies import TRAINING_VOCABULARY, VOCABULARIES
-from toolworlds.world import COMBINATIONS, World, build_world
+from toolworlds.world import COMBINATIONS, World, build_world, canonical_json
 
 # The columns an environment needs in its context to rebuild a row's task; ``prompt`` reaches it as the prompt.
 CONTEXT_COLUMNS = ("vocabulary", "skin", "seed", "params", "choices")
@@ -23,11 +24,17 @@ ROW_COLUMNS = ("id", "prompt", "kind", *CONTEXT_COLUMNS)
 @dataclass(frozen=True)
 class TaskSet:
     """The (vocabulary, skin) pairs of one set and the split whose seeds it draws from. ``vocabulary`` ``None``
-    means each skin under its own vocabulary."""
+    means each skin under its own vocabulary. A standing-rules set fixes its params, its first seed and its size per
+    skin, and balances the three standing sides: the task at seed index ``j`` of the ``s``-th skin takes side
+    ``(j + s) % 3``."""
 
     split: str
     skins: tuple[str, ...]
     vocabulary: str | None
+    params: GeneratorParams = DEFAULT_PARAMS
+    seed_start: int | None = None
+    tasks_per_skin: int | None = None
+    balanced_sides: bool = False
 
 
 def _skins(split: str) -> tuple[str, ...]:
@@ -39,6 +46,8 @@ TASK_SETS = {
     "heldout-skin-only": TaskSet("eval", _skins("eval"), TRAINING_VOCABULARY),
     "dev": TaskSet("dev", _skins("dev"), TRAINING_VOCABULARY),
     "train": TaskSet("train", _skins("train"), TRAINING_VOCABULARY),
+    "dev-rules": TaskSet("dev", _skins("dev"), TRAINING_VOCABULARY, RULES_PARAMS, 1_050_000, 50, True),
+    "heldout-rules": TaskSet("eval", _skins("eval"), None, RULES_PARAMS, 2_050_000, 50, True),
 }
 
 
@@ -68,6 +77,29 @@ def seed_block(split: str, count: int, start: int | None = None) -> range:
             f"{count} seeds from {first} leave the {split} range [{seeds.start}, {seeds.stop}); pick a start inside it"
         )
     return block
+
+
+def set_rows(task_set: TaskSet, tasks_per_skin: int, seed_start: int | None = None) -> list[dict[str, object]]:
+    """The rows of ``task_set``: per (vocabulary, skin) pair, one task per seed of the block, sides balanced when the
+    set says so."""
+    seeds = seed_block(task_set.split, tasks_per_skin, seed_start)
+    rows = []
+    for index, (vocabulary, skin) in enumerate(set_pairs(task_set)):
+        if not task_set.balanced_sides:
+            rows += generate_rows(vocabulary, skin, seeds, task_set.params)
+            continue
+        for offset, seed in enumerate(seeds):
+            world = build_world(vocabulary, skin, seed, task_set.params)
+            kind = STANDING_KINDS[(offset + index) % len(STANDING_KINDS)]
+            rows.append(build_row(build_task(world, task_set.params, kind=kind), task_set.params))
+    return rows
+
+
+def set_digest(rows: list[dict[str, object]]) -> str:
+    """The digest a frozen set is pinned by: SHA-256 over each row and the task rebuilt from it (which holds what the
+    row alone does not, such as a standing task's rules text), as canonical JSON, one line each."""
+    lines = (f"{canonical_json(row)}\n{canonical_json(task_from_row(row)[2].to_dict())}\n" for row in rows)
+    return hashlib.sha256("".join(lines).encode("utf-8")).hexdigest()
 
 
 def build_row(task: Task, params: GeneratorParams) -> dict[str, object]:

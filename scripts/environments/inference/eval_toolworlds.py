@@ -14,7 +14,6 @@ the rows of a file instead, such as training rows rolled out to filter them.
 
 import argparse
 import asyncio
-import dataclasses
 import hashlib
 import json
 import logging
@@ -33,7 +32,8 @@ from halo.log import configure_cli_logging
 from toolworlds.environment import GRADES, RECORD_KEY, SYSTEM_PROMPT
 from toolworlds.eval_table import format_table, group_summaries
 from toolworlds.replay import replay
-from toolworlds.rows import CONTEXT_COLUMNS, TASK_SETS, generate_rows, load_params, seed_block, set_pairs
+from toolworlds.rows import CONTEXT_COLUMNS, TASK_SETS, load_params, seed_block, set_digest, set_rows
+from toolworlds.verifier import verdict_data
 
 logger = logging.getLogger(__name__)
 
@@ -49,7 +49,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--model", default="policy", help="the served model name")
     parser.add_argument("--seed", type=int, default=0, help="the run's sampling seed")
     parser.add_argument("--set", choices=tuple(name for name in TASK_SETS if name != "train"), default="heldout")
-    parser.add_argument("--tasks-per-skin", type=int, default=100)
+    parser.add_argument("--tasks-per-skin", type=int, default=None, help="default: the set's own size, else 100")
     parser.add_argument("--task-seed-start", type=int, default=None, help="default: the start of the set's range")
     parser.add_argument("--samples-per-task", type=int, default=1)
     parser.add_argument("--params", default=None, help="JSON file with a parameter set (default: the package's)")
@@ -82,7 +82,7 @@ def replay_mismatches(episodes: list[dict]) -> list[str]:
         if record is None:
             continue
         replayed = replay(record["saved_episode"])
-        if replayed.differing_calls or _plain(dataclasses.asdict(replayed.verdict)) != _plain(record["verdict"]):
+        if replayed.differing_calls or _plain(verdict_data(replayed.verdict)) != _plain(record["verdict"]):
             bad.append(f"{episode['id']}#{episode['sample_index']}")
     return bad
 
@@ -210,11 +210,19 @@ def main() -> None:
         rows, source = _read_rows(args.rows, params.version)
     else:
         task_set = TASK_SETS[args.set]
-        seeds = seed_block(task_set.split, args.tasks_per_skin, args.task_seed_start)
-        rows = [
-            row for vocabulary, skin in set_pairs(task_set) for row in generate_rows(vocabulary, skin, seeds, params)
-        ]
-        source = {"set": args.set, "tasks_per_skin": args.tasks_per_skin, "task_seeds": [seeds.start, seeds.stop - 1]}
+        if args.params is not None and params != task_set.params:
+            raise SystemExit(f"--set {args.set} fixes its params ({task_set.params.version}); leave --params out")
+        params = task_set.params
+        tasks_per_skin = args.tasks_per_skin or task_set.tasks_per_skin or 100
+        start = args.task_seed_start if args.task_seed_start is not None else task_set.seed_start
+        seeds = seed_block(task_set.split, tasks_per_skin, start)
+        rows = set_rows(task_set, tasks_per_skin, start)
+        source = {
+            "set": args.set,
+            "tasks_per_skin": tasks_per_skin,
+            "task_seeds": [seeds.start, seeds.stop - 1],
+            "set_sha256": set_digest(rows),
+        }
     sampling = {**SAMPLING, **generation_control_fields(RolloutConfig(**SAMPLING))}
     meta = {
         "type": "meta",

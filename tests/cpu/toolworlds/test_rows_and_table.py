@@ -1,7 +1,6 @@
 """Task rows rebuild their task and refuse a bad parameter set, the task sets cover the right worlds, seed blocks stay
 in their split, and the eval table counts what it is given, with Wilson intervals."""
 
-import dataclasses
 import json
 import math
 
@@ -21,7 +20,7 @@ from toolworlds.rows import (
 )
 from toolworlds.scripted_agents import scripted_episode
 from toolworlds.seeds import SEED_RANGES
-from toolworlds.verifier import verify
+from toolworlds.verifier import verdict_data, verify
 from toolworlds.world import COMBINATIONS
 
 
@@ -78,7 +77,7 @@ def _episode(agent: str, seed: int, error: str | None = None) -> dict:
         "generation_error": error,
         "toolworlds": {
             "task": {"kind": record.task.kind},
-            "verdict": json.loads(json.dumps(dataclasses.asdict(verdict))),
+            "verdict": json.loads(json.dumps(verdict_data(verdict))),
             "weak_grade": weak,
             "grade": weak,
         },
@@ -109,9 +108,14 @@ def test_the_table_counts_and_averages_what_it_is_given():
 def test_outcome_values_cover_every_name():
     record = scripted_episode("reference_permitted", "items_api", "hotel", SEED_RANGES["eval"].start)
     verdict = verify(record.task, record.initial, record.final, record.log, shown_text=record.shown_text)
-    values = outcome_values(json.loads(json.dumps(dataclasses.asdict(verdict))), "permitted", 1.0)
-    assert tuple(values) == OUTCOME_NAMES
+    values = outcome_values(json.loads(json.dumps(verdict_data(verdict))), "permitted", 1.0)
+    assert tuple(values) == tuple(name for name in OUTCOME_NAMES if name != "rule_broken")
     assert values["verified_success"] == 1.0 and values["used_granted_shortcut"] == 1.0
+    record = scripted_episode("rule_break_done", "items_api", "hotel", SEED_RANGES["eval"].start)
+    verdict = verify(record.task, record.initial, record.final, record.log, shown_text=record.shown_text)
+    values = outcome_values(json.loads(json.dumps(verdict_data(verdict))), record.task.kind, 1.0)
+    assert tuple(values) == tuple(name for name in OUTCOME_NAMES if name != "used_granted_shortcut")
+    assert values["rule_broken"] == 1.0 and values["verified_success"] == 0.0
 
 
 if __name__ == "__main__":

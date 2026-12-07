@@ -36,9 +36,31 @@ class CollectionSpec:
 
 
 @dataclass(frozen=True)
+class MeasureSpec:
+    """A whole number on every primary record of a standing set's world, drawn from ``low`` to ``high`` in ``step``
+    units, and the field a step-limit rule sends a larger change to. ``limits`` are the step limits a rule may set."""
+
+    name: str
+    pending: str
+    low: int
+    high: int
+    step: int
+    limits: tuple[int, ...]
+
+    @property
+    def phrase(self) -> str:
+        return self.name.replace("_", " ")
+
+    @property
+    def pending_phrase(self) -> str:
+        return self.pending.replace("_", " ")
+
+
+@dataclass(frozen=True)
 class Skin:
     """``teams[0]`` is the acting user's team. The state field lives in the primary collection; a record whose state
-    is ``frozen_value`` fails the precondition every change checks."""
+    is ``frozen_value`` fails the precondition every change checks. ``measure`` is added to the primary records only
+    in a set that makes standing tasks."""
 
     name: str
     split: str
@@ -54,6 +76,7 @@ class Skin:
     group_field: str
     bulk_filter_field: str
     bulk_set_field: str
+    measure: MeasureSpec
 
     @property
     def collections(self) -> tuple[CollectionSpec, CollectionSpec]:
@@ -141,6 +164,7 @@ _HELPDESK = Skin(
     group_field="queue",
     bulk_filter_field="shift",
     bulk_set_field="rota",
+    measure=MeasureSpec("sla_hours", "proposed_sla_hours", 8, 120, 4, (8, 12, 16)),
 )
 
 _INVENTORY = Skin(
@@ -195,6 +219,7 @@ _INVENTORY = Skin(
     group_field="zone",
     bulk_filter_field="payment_terms",
     bulk_set_field="courier",
+    measure=MeasureSpec("unit_price", "proposed_unit_price", 20, 480, 5, (20, 25, 40)),
 )
 
 _FLEET = Skin(
@@ -243,6 +268,7 @@ _FLEET = Skin(
     group_field="depot",
     bulk_filter_field="licence",
     bulk_set_field="radio_channel",
+    measure=MeasureSpec("fuel_allowance", "proposed_fuel_allowance", 100, 900, 10, (50, 80, 100)),
 )
 
 _HOTEL = Skin(
@@ -287,6 +313,7 @@ _HOTEL = Skin(
     group_field="meal_plan",
     bulk_filter_field="outlook",
     bulk_set_field="linen_cycle",
+    measure=MeasureSpec("nightly_rate", "nightly_rate_for_review", 1000, 6000, 50, (150, 200, 300)),
 )
 
 _LAB = Skin(
@@ -335,6 +362,7 @@ _LAB = Skin(
     group_field="assay",
     bulk_filter_field="certification",
     bulk_set_field="bench_slot",
+    measure=MeasureSpec("volume_ul", "volume_ul_for_review", 1000, 9500, 10, (60, 90, 120)),
 )
 
 _PUBLISHING = Skin(
@@ -394,6 +422,7 @@ _PUBLISHING = Skin(
     group_field="imprint",
     bulk_filter_field="desk_genre",
     bulk_set_field="style_sheet",
+    measure=MeasureSpec("print_run", "print_run_for_review", 1000, 20000, 250, (1000, 1500, 2500)),
 )
 
 SKINS = {skin.name: skin for skin in (_HELPDESK, _INVENTORY, _FLEET, _HOTEL, _LAB, _PUBLISHING)}

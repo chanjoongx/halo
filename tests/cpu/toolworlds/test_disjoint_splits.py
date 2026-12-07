@@ -1,6 +1,7 @@
 """No eval text appears in training text: eval identifiers and whole values are absent from training identifiers,
 prose, generated tasks and tool results, and no four-word phrase of eval prose, tasks or results occurs in training
-ones. A few result words are shared on purpose and listed here."""
+ones. Generated texts include standing tasks with their rules, under every vocabulary of the split. A few result words
+are shared on purpose and listed here."""
 
 import dataclasses
 import functools
@@ -8,6 +9,7 @@ import re
 
 import pytest
 
+from toolworlds.params import RULES_PARAMS
 from toolworlds.results import RESULT_WORDINGS
 from toolworlds.scripted_agents import SCRIPTED_AGENTS, scripted_episode
 from toolworlds.seeds import SEED_RANGES
@@ -38,6 +40,8 @@ def _vocabulary_identifiers(vocabulary: Vocabulary) -> set[str]:
 
 def _skin_identifiers(skin: Skin) -> set[str]:
     found = {skin.name, skin.domain_title, *skin.teams, *skin.people, *skin.lock_reasons}
+    measure = skin.measure
+    found |= {measure.name, measure.phrase, measure.pending, measure.pending_phrase}
     for collection in skin.collections:
         found |= {collection.name, collection.noun, collection.plural, collection.id_prefix}
         for field in (collection.key, *collection.fields):
@@ -96,6 +100,8 @@ def _generated(split: str) -> tuple[str, ...]:
         start = SEED_RANGES[combination_split].start
         for seed in range(start, start + GENERATED_PER_COMBINATION):
             texts.append(build_task(build_world(vocabulary, skin, seed)).text)
+            standing = build_task(build_world(vocabulary, skin, seed, RULES_PARAMS), RULES_PARAMS)
+            texts += [standing.text, standing.rules_text]
     return tuple(texts)
 
 

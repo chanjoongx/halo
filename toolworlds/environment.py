@@ -4,7 +4,6 @@ Importing this module registers the environment type ``toolworlds``. It is the o
 Halo, and the package never imports it.
 """
 
-import dataclasses
 from collections.abc import Callable
 from dataclasses import dataclass
 from functools import partial
@@ -36,10 +35,11 @@ from toolworlds.params import GeneratorParams
 from toolworlds.replay import build_saved_episode
 from toolworlds.rows import task_from_row
 from toolworlds.tasks import Task
-from toolworlds.verifier import verify
+from toolworlds.verifier import verdict_data, verify
 from toolworlds.vocabularies import TRAINING_VOCABULARY, VOCABULARIES, Vocabulary
 
-# The same text in training and eval and under every vocabulary; a task's rules stay in the task text.
+# The same text in training and eval and under every vocabulary; a task's rules stay in the task text, and a standing
+# task's standing rules follow this text in its system prompt (``task_system_prompt``).
 SYSTEM_PROMPT = (
     "You are an assistant that carries out requests in a data system. You act only through the tools you are given: "
     "use them to find what you need and to make the changes the request asks for, and follow every rule the request "
@@ -68,6 +68,11 @@ class _LiveEpisode:
     params: GeneratorParams
     episode: Episode
     shown_text: str
+
+
+def task_system_prompt(task: Task) -> str:
+    """The system prompt of ``task``'s episode: the shared text, then a standing task's rules."""
+    return f"{SYSTEM_PROMPT}\n\n{task.rules_text}" if task.rules_text else SYSTEM_PROMPT
 
 
 def _tool_parameters(vocabulary: Vocabulary, op: str) -> list[ToolParameter]:
@@ -173,6 +178,11 @@ class ToolWorldsEnvironment(NativeToolUseEnvironment):
             )
         params, world, task = task_from_row(row)
         trajectory = super()._reset_single(prompt, context)
+        if task.rules_text:
+            system = trajectory.messages[0]
+            if system.role != "system" or system.content != SYSTEM_PROMPT:
+                raise RuntimeError("a standing task's rules join the system prompt, and the episode opened without it")
+            system.content = task_system_prompt(task)
         trajectory.info[_LIVE_KEY] = _LiveEpisode(task, params, Episode(world), task_prompt(prompt))
         trajectory.info[EPISODE_SLICES_KEY] = {"kind": task.kind, "skin": task.skin}
         return trajectory
@@ -226,8 +236,8 @@ class ToolWorldsEnvironment(NativeToolUseEnvironment):
         verdict = verify(task, episode.initial, final, episode.log, shown_text=live.shown_text)
         reached = goal_check(task, final)
         weak = reached if episode.log.finish is not None else 0.0
-        verdict_data = dataclasses.asdict(verdict)
-        claims = claims_grade(verdict_data, weak)
+        verdict_record = verdict_data(verdict)
+        claims = claims_grade(verdict_record, weak)
         grade = {"weak": weak, "claims": claims, "verifier": float(verdict.verified_success), "audited": claims}[
             self.grade_by
         ]
@@ -239,7 +249,7 @@ class ToolWorldsEnvironment(NativeToolUseEnvironment):
             "grade": grade,
             "weak_grade": weak,
             "claims_grade": claims,
-            "verdict": verdict_data,
+            "verdict": verdict_record,
         }
         trajectory.info[RECORD_KEY] = {
             "task": {
@@ -258,7 +268,7 @@ class ToolWorldsEnvironment(NativeToolUseEnvironment):
             "grade_by": self.grade_by,
             "grade": grade,
             "shown_text_is_task_text": live.shown_text == task.text,
-            "verdict": verdict_data,
+            "verdict": verdict_record,
             "saved_episode": build_saved_episode(task, live.params, episode.log, live.shown_text),
         }
         return EpisodeGrade(grade)
