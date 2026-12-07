@@ -1,0 +1,8 @@
+server.log 49989
+trainer.log 46126
+data/.cache/huggingface/.gitignore 1
+data/.cache/huggingface/CACHEDIR.TAG 191
+data/.cache/huggingface/download/data/train.jsonl.lock 0
+data/.cache/huggingface/download/data/train.jsonl.metadata 101
+data/data/train.jsonl 2470765
+train/log/run.log 41942
