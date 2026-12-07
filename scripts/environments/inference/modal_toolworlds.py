@@ -248,8 +248,11 @@ TEST_COMMANDS = (
 
 @app.function(image=halo_image, cpu=8, memory=16384, timeout=TIMEOUT)
 def run_test(command: str) -> dict:
-    """One test command in a container of its own, on the uploaded checkout."""
+    """One test command in a container of its own, on the uploaded checkout. A Modal container's ephemeral port range
+    starts at 16000, below the tests' port pool (``tests/common/ports.py``), so it is set to the Linux default first."""
     _install_checkout()
+    with open("/proc/sys/net/ipv4/ip_local_port_range", "w", encoding="utf-8") as handle:
+        handle.write("32768 60999\n")
     return _run(command, timeout=TIMEOUT - 120)
 
 
