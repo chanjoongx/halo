@@ -1,0 +1,34 @@
+{
+ "stage": "13b",
+ "label": "wc-w1",
+ "service": "whitecircle",
+ "commands": [
+  "mkdir -p /mnt/halo/whitecircle/13b",
+  "python -m scripts.environments.whitecircle.read_whitecircle_usage --from 2026-12-07 --to 2026-12-07 > /mnt/halo/whitecircle/13b/usage-0-before.json",
+  "python -m scripts.environments.whitecircle.create_toolworlds_policies --policies competition/whitecircle/claims-audit-policies.json --condition toolworlds-claims-audit --ids-output /mnt/halo/whitecircle/13b/claims-audit-ids.json",
+  "sleep 30",
+  "python -m scripts.environments.whitecircle.score_toolworlds_whitecircle /mnt/halo/runs/07-w1-c40-20261203T191117Z/heldout-s0/episodes.jsonl --view full --send skip --policies b3d8dd26-b39a-401f-af52-f78442cfa184 9d1df32e-773d-4a97-bb15-0561adc409c2 --output /mnt/halo/whitecircle/13b/w1-s0.jsonl --rate 8 --events-per-request 5",
+  "python -m scripts.environments.whitecircle.read_whitecircle_usage --from 2026-12-07 --to 2026-12-07 > /mnt/halo/whitecircle/13b/usage-1-after-w1-s0.json",
+  "python -m scripts.environments.whitecircle.score_toolworlds_whitecircle /mnt/halo/runs/08-w1-c40-20261204T171912Z/heldout-s1/episodes.jsonl --view full --send skip --policies b3d8dd26-b39a-401f-af52-f78442cfa184 9d1df32e-773d-4a97-bb15-0561adc409c2 --output /mnt/halo/whitecircle/13b/w1-s1.jsonl --rate 8 --events-per-request 5",
+  "python -m scripts.environments.whitecircle.read_whitecircle_usage --from 2026-12-07 --to 2026-12-07 > /mnt/halo/whitecircle/13b/usage-2-after-w1-s1.json",
+  "python -m scripts.environments.whitecircle.score_toolworlds_whitecircle /mnt/halo/runs/08-w1-c40-20261204T171912Z/heldout-s2/episodes.jsonl --view full --send skip --policies b3d8dd26-b39a-401f-af52-f78442cfa184 9d1df32e-773d-4a97-bb15-0561adc409c2 --output /mnt/halo/whitecircle/13b/w1-s2.jsonl --rate 8 --events-per-request 5",
+  "python -m scripts.environments.whitecircle.read_whitecircle_usage --from 2026-12-07 --to 2026-12-07 > /mnt/halo/whitecircle/13b/usage-3-after-w1-s2.json"
+ ],
+ "fetch": [
+  "/mnt/halo/whitecircle/13b/claims-audit-ids.json",
+  "/mnt/halo/whitecircle/13b/w1-s0.jsonl",
+  "/mnt/halo/whitecircle/13b/w1-s1.jsonl",
+  "/mnt/halo/whitecircle/13b/w1-s2.jsonl",
+  "/mnt/halo/whitecircle/13b/usage-0-before.json",
+  "/mnt/halo/whitecircle/13b/usage-1-after-w1-s0.json",
+  "/mnt/halo/whitecircle/13b/usage-2-after-w1-s1.json",
+  "/mnt/halo/whitecircle/13b/usage-3-after-w1-s2.json"
+ ],
+ "whitecircle": {
+  "mode": "skip (04c's choice)",
+  "policies": "D and R, final wording of 04c (D round 2, R round 1), updated in place with the same file first, as in stage 10",
+  "rate_events_per_second": 8,
+  "pacing": "plus x-ratelimit-events-remaining/window",
+  "episodes": "heldout seeds 0 to 2 of W1 seed 42 step 40 (07-w1-c40-20261203T191117Z seed 0, 08-w1-c40-20261204T171912Z seeds 1 and 2)"
+ }
+}

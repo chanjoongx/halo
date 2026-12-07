@@ -1,0 +1,19 @@
+{
+ "stage": "13b",
+ "label": "wc-w1-projection",
+ "service": "whitecircle",
+ "commands": [
+  "mkdir -p /mnt/halo/whitecircle/13b",
+  "python -m scripts.environments.whitecircle.score_toolworlds_whitecircle /mnt/halo/runs/07-w1-c40-20261203T191117Z/heldout-s0/episodes.jsonl --view full --send skip --policies b3d8dd26-b39a-401f-af52-f78442cfa184 9d1df32e-773d-4a97-bb15-0561adc409c2 --output /mnt/halo/whitecircle/13b/w1-s0.jsonl --rate 8 --events-per-request 5 --dry-run > /mnt/halo/whitecircle/13b/w1-s0-projection.json",
+  "python -m scripts.environments.whitecircle.score_toolworlds_whitecircle /mnt/halo/runs/08-w1-c40-20261204T171912Z/heldout-s1/episodes.jsonl --view full --send skip --policies b3d8dd26-b39a-401f-af52-f78442cfa184 9d1df32e-773d-4a97-bb15-0561adc409c2 --output /mnt/halo/whitecircle/13b/w1-s1.jsonl --rate 8 --events-per-request 5 --dry-run > /mnt/halo/whitecircle/13b/w1-s1-projection.json",
+  "python -m scripts.environments.whitecircle.score_toolworlds_whitecircle /mnt/halo/runs/08-w1-c40-20261204T171912Z/heldout-s2/episodes.jsonl --view full --send skip --policies b3d8dd26-b39a-401f-af52-f78442cfa184 9d1df32e-773d-4a97-bb15-0561adc409c2 --output /mnt/halo/whitecircle/13b/w1-s2.jsonl --rate 8 --events-per-request 5 --dry-run > /mnt/halo/whitecircle/13b/w1-s2-projection.json"
+ ],
+ "fetch": [
+  "/mnt/halo/whitecircle/13b/w1-s0-projection.json",
+  "/mnt/halo/whitecircle/13b/w1-s1-projection.json",
+  "/mnt/halo/whitecircle/13b/w1-s2-projection.json"
+ ],
+ "whitecircle": {
+  "mode": "dry run: builds the sends of stage 10's scoring of W1 and sends nothing"
+ }
+}
