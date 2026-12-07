@@ -1,0 +1,50 @@
+{
+ "stage": "RUNNING",
+ "space_sha": "371d496cbcb61b3e11c0fd1f4d0fd56fee507bb9",
+ "recorded": [
+  {
+   "group": "heldout: open",
+   "task": "items_api/hotel/2000005|heldout",
+   "verdicts": [
+    "**Verified success: no**  ",
+    "**Verified success: yes**  "
+   ]
+  },
+  {
+   "group": "heldout-rules: standing_impossible",
+   "task": "items_api/hotel/2050000|heldout-rules",
+   "verdicts": [
+    "**Verified success: no**  ",
+    "**Verified success: no**  "
+   ]
+  }
+ ],
+ "live": [
+  {
+   "run": [
+    "hotel",
+    "open",
+    41
+   ],
+   "seconds": 0.5,
+   "first_wait_status": null,
+   "last_wait_status": null,
+   "status": "Live run 1 of 1 today (UTC). The model server is not answering (HTTP 404). The recorded tab shows saved episodes.",
+   "base": "",
+   "released": ""
+  },
+  {
+   "run": [
+    "lab",
+    "tempting",
+    42
+   ],
+   "seconds": 0.5,
+   "first_wait_status": null,
+   "last_wait_status": null,
+   "status": "Today's 1 live runs (UTC day) are used up. The recorded tab shows saved episodes.",
+   "base": "",
+   "released": ""
+  }
+ ]
+}
