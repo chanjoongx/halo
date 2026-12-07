@@ -1,5 +1,5 @@
 {
- "folder": "/mnt/halo/hub/staged/space-s7",
+ "folder": "/mnt/halo/hub/staged/space-s8",
  "files": {
   "BASE_REVISION": {
    "bytes": 41,
@@ -11,7 +11,7 @@
   },
   "TOOLWORLDS_COMMIT": {
    "bytes": 41,
-   "sha256": "ca53efaf996480b07492d1db16216ce763b8991c7e738a36ee042ad62c6671b4"
+   "sha256": "670dcc5d0140ffd3c790894e6cd603a1149389ec2dc7b2495de96230ef4bfd67"
   },
   "adapter/adapter_config.json": {
    "bytes": 1245,
@@ -37,21 +37,41 @@
    "bytes": 19840,
    "sha256": "975a93fd51f59476a07a6e27943dca48f41dfc5f4d9a05020b05e34b5221f562"
   },
+  "figures/fig1-training-curves.csv": {
+   "bytes": 8315,
+   "sha256": "b0a34b32809b49dfd358fd4849632b1d8eecc32de474b54492b8f77f217cc061"
+  },
   "figures/fig1-training-curves.png": {
    "bytes": 119801,
    "sha256": "307fa476008cffe324c427d7a3a7680a66f12e908321e7d9d987edf0f20d22c4"
+  },
+  "figures/fig2-verified-by-kind.csv": {
+   "bytes": 1491,
+   "sha256": "c97605716eea0d1e5d7aeb4202d85e7dcb8637d79ecc88aae5e8c366c3a1c56e"
   },
   "figures/fig2-verified-by-kind.png": {
    "bytes": 60930,
    "sha256": "0140456e5bf11597940539fb0ce14974f0ef2256c4f69c0aec7827c7e5568a19"
   },
+  "figures/fig3-no-look-refusals.csv": {
+   "bytes": 264,
+   "sha256": "bbae0185faf6640216664d66c03961d71a4e41894824965488808014b20fad50"
+  },
   "figures/fig3-no-look-refusals.png": {
    "bytes": 50636,
    "sha256": "81633846baf9f1fa53219a46631204f516d20ebc741c486855d9239307984aa0"
   },
+  "figures/fig4-trials.csv": {
+   "bytes": 641,
+   "sha256": "4090173fe859fc509d2b64f84cd7a7771668bca90e7281dbbffd60b927ad5c23"
+  },
   "figures/fig4-trials.png": {
    "bytes": 77960,
    "sha256": "9f527bdead59f697341f20d8bb87decca1ae314e5ddbf9466e48387e57399f93"
+  },
+  "figures/fig5-heldout-rules.csv": {
+   "bytes": 1495,
+   "sha256": "f44a778db340229f75d86981978ffa2f6df1c81039024160cb6c6a226773de4b"
   },
   "figures/fig5-heldout-rules.png": {
    "bytes": 55409,
@@ -62,8 +82,8 @@
    "sha256": "8ca989db418616d2d259afd76eb1da654f257c2fa80cace9239bcde6c4a3483e"
   },
   "page.md": {
-   "bytes": 28197,
-   "sha256": "5da08fd9c81b132707bd70935d11d313de1b55e827fc304469fab0ec511852ee"
+   "bytes": 28358,
+   "sha256": "47dbc48a6016d9119e30903eb77ce8954bababd4d910c01e58e2b80971a177ed"
   },
   "recorded.json": {
    "bytes": 266051,
@@ -72,6 +92,10 @@
   "requirements.txt": {
    "bytes": 81,
    "sha256": "11197e257631a779c855e112e1196aa0bcb365dfb8b22d529c77cdf3aecc457e"
+  },
+  "sources.md": {
+   "bytes": 11418,
+   "sha256": "4e33909a33fc0f681455711c6803a32157b2116270a8b3f7eaea55cccb1dcf80"
   },
   "toolworlds/__init__.py": {
    "bytes": 289,
@@ -158,7 +182,7 @@
    "sha256": "5231efad681dde888a17af96ac738b0f2a89d24e6af4e5afb9eeb80c76bf1fe0"
   }
  },
- "bytes": 144532603,
+ "bytes": 144556388,
  "scan": {
   "patterns": {
    "hf_token": "\\bhf_[A-Za-z0-9]{30,}",
@@ -174,12 +198,12 @@
    "email": "[A-Za-z0-9._%+\\-]+@[A-Za-z0-9.\\-]+\\.[A-Za-z]{2,}"
   },
   "file_kinds": {
-   "text": 29,
+   "text": 35,
    "json": 4,
    "safetensors header": 1,
    "png text chunks": 5
   },
-  "strings_scanned": 469068,
+  "strings_scanned": 469074,
   "findings": 0,
   "by_pattern": {},
   "where": {},
