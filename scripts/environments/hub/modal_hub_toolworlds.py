@@ -292,9 +292,12 @@ def _own_private_space(api: HfApi, repo_id: str) -> None:
 
 
 @app.function(image=hub_image, secrets=[hf_secret, demo_key], cpu=1, memory=2048, timeout=600)
-def space_settings(repo_id: str, variables: dict[str, str], proxy_token: bool) -> dict:
+def space_settings(repo_id: str, variables: dict[str, str], proxy_token: bool, hardware: str = "") -> dict:
     """Put ``variables`` into the Space's variables and, with ``proxy_token``, Modal's proxy token into its secrets,
-    removing the secret of the server key the endpoint no longer takes; the Space restarts."""
+    removing the secret of the server key the endpoint no longer takes; with ``hardware``, move the Space to that free
+    kind. The Space restarts."""
+    if hardware and hardware not in FREE_SPACE_HARDWARE:
+        raise RuntimeError(f"Space hardware {hardware!r} is not free: pick one of {FREE_SPACE_HARDWARE}")
     api = HfApi()
     _own_private_space(api, repo_id)
     secrets = []
@@ -313,8 +316,16 @@ def space_settings(repo_id: str, variables: dict[str, str], proxy_token: bool) -
                 raise
     for name, value in variables.items():
         api.add_space_variable(repo_id, name, value)
+    if hardware and api.get_space_runtime(repo_id).requested_hardware != hardware:
+        api.request_space_hardware(repo_id, hardware)
     runtime = api.get_space_runtime(repo_id)
-    return {"secrets": secrets, "variables": variables, "space_stage": runtime.stage, "hardware": runtime.hardware}
+    return {
+        "secrets": secrets,
+        "variables": variables,
+        "space_stage": runtime.stage,
+        "hardware": runtime.hardware,
+        "requested_hardware": runtime.requested_hardware,
+    }
 
 
 def _wait_running(api: HfApi, repo_id: str, began: float) -> str:
@@ -483,11 +494,11 @@ def publish(repo: str, repo_type: str, folder: str, manifest: str, stage: str, h
 
 
 @app.local_entrypoint()
-def space_secret(repo: str, variables: str, stage: str, proxy_token: bool = True) -> None:
+def space_secret(repo: str, variables: str, stage: str, proxy_token: bool = True, hardware: str = "") -> None:
     """Set the JSON object ``variables`` as the Space's variables and, unless ``--no-proxy-token``, Modal's proxy token
-    as its secret (``DEMO_PROXY_TOKEN_FILE`` names the local file)."""
+    as its secret (``DEMO_PROXY_TOKEN_FILE`` names the local file); ``--hardware`` moves the Space to a free kind."""
     started = datetime.datetime.now(datetime.UTC)
-    result = space_settings.remote(repo, json.loads(variables), proxy_token)
+    result = space_settings.remote(repo, json.loads(variables), proxy_token, hardware)
     _record("hub-space-settings", started, {"repo_id": repo, **result}, stage)
     print(json.dumps(result, indent=1))
 
