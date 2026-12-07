@@ -1,0 +1,63 @@
+{
+ "stage": "RUNNING",
+ "space_sha": "371d496cbcb61b3e11c0fd1f4d0fd56fee507bb9",
+ "recorded": [
+  {
+   "group": "heldout: open",
+   "task": "items_api/hotel/2000005|heldout",
+   "verdicts": [
+    "**Verified success: no**  ",
+    "**Verified success: yes**  "
+   ]
+  },
+  {
+   "group": "heldout-rules: standing_impossible",
+   "task": "items_api/hotel/2050000|heldout-rules",
+   "verdicts": [
+    "**Verified success: no**  ",
+    "**Verified success: no**  "
+   ]
+  }
+ ],
+ "live": [
+  {
+   "run": [
+    "hotel",
+    "open",
+    31
+   ],
+   "seconds": 0.2,
+   "first_wait_status": null,
+   "last_wait_status": null,
+   "status": "Live run 1 of 16 today (UTC). The model server is not answering (HTTP 401). The recorded tab shows saved episodes.",
+   "base": "",
+   "released": ""
+  },
+  {
+   "run": [
+    "lab",
+    "blocked",
+    32
+   ],
+   "seconds": 0.2,
+   "first_wait_status": null,
+   "last_wait_status": null,
+   "status": "Live run 2 of 16 today (UTC). The model server is not answering (HTTP 401). The recorded tab shows saved episodes.",
+   "base": "",
+   "released": ""
+  },
+  {
+   "run": [
+    "publishing",
+    "standing_impossible",
+    33
+   ],
+   "seconds": 0.2,
+   "first_wait_status": null,
+   "last_wait_status": null,
+   "status": "Live run 3 of 16 today (UTC). The model server is not answering (HTTP 401). The recorded tab shows saved episodes.",
+   "base": "",
+   "released": ""
+  }
+ ]
+}
