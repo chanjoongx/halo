@@ -313,11 +313,11 @@ The eval command plays them with `--task-seed-start 2070000`. Details: `competit
 | Item | Version or pin | License | Used for |
 |---|---|---|---|
 | `Qwen/Qwen3-4B-Instruct-2507` | the Hub revision in the Space's `BASE_REVISION` file | Apache-2.0 | base model |
-| Halo (`whitehalo`), `competition` branch | `1.3.0`, base commit `db5cca3f2f529557a50dc9c76d116469dfbbdb32` | Apache-2.0 with White Circle's supplemental terms | training, eval server |
-| Halo images | `hopper-1.3.0`, `vllm-0.32.0-1.3.0` on `public.ecr.aws/whitecircle/halo` | as Halo | trainer and eval; vLLM server |
+| Halo (`whitehalo`), `competition` branch | `1.3.0`, base commit `db5cca3f2f529557a50dc9c76d116469dfbbdb32` | Halo License: Apache-2.0 modified by White Circle's Supplemental Terms | training, eval server |
+| Halo images | `hopper-1.3.0`, `vllm-0.32.0-1.3.0` on `public.ecr.aws/whitecircle/halo` | Halo License (image label `LicenseRef-Halo`) | trainer and eval; vLLM server |
 | vLLM | `0.32.0`, in Halo's image | Apache-2.0 | serving |
-| `gpt-6.1-terra` | OpenAI API | OpenAI's terms of use | the judge in the reward |
-| `moonshotai/Kimi-K3.1-Pro` | Nebius Token Factory | as on its model page | tau2-bench user simulator and judges |
+| `gpt-6.1-terra` | OpenAI API | OpenAI's Services Agreement | the judge in the reward |
+| `moonshotai/Kimi-K3.1-Pro` | Nebius Token Factory | Kimi K3.1-Pro License (on its model page) | tau2-bench user simulator and judges |
 | tau2-bench | commit `65e418bb7cea9cbf546811ac9ec96e7f4468e6c4` | MIT | benchmark |
 | `mcp-server-sqlite`, `mcp` | `2025.4.25`, `1.30.0` | MIT | trials A and B |
 | `lm-eval` | `0.4.13` | MIT | IFEval |
