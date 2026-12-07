@@ -18,10 +18,10 @@ import httpx
 
 from toolworlds.chat_episode import play
 from toolworlds.params import DEFAULT_PARAMS, RULES_PARAMS, STANDING_KINDS
+from toolworlds.prompt import task_system_prompt
 from toolworlds.rows import build_row, task_from_row
 from toolworlds.skins import SKINS
 from toolworlds.tasks import build_task
-from toolworlds.prompt import task_system_prompt
 from toolworlds.world import build_world
 
 HERE = Path(__file__).parent
