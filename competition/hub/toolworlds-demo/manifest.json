@@ -1,0 +1,135 @@
+{
+ "folder": "/mnt/halo/hub/staged/space-s1",
+ "files": {
+  "README.md": {
+   "bytes": 3159,
+   "sha256": "17193e188ba139250614b27d0164635d0749519c8cbc9537e6b0a908d7ebbfa6"
+  },
+  "TOOLWORLDS_COMMIT": {
+   "bytes": 41,
+   "sha256": "436d1941463ea221f98efff7b42e9049929f6511b2a3d99b60f388103877950e"
+  },
+  "app.py": {
+   "bytes": 15758,
+   "sha256": "0d19c49f8aa62c83dce4c06daaedc84eee2d39fa3adf826ed1fec5f56ffac8c1"
+  },
+  "page.md": {
+   "bytes": 1218,
+   "sha256": "5172ffa5743828906bd34f192e20264b149524c37132f11ffa501821f5cb91de"
+  },
+  "recorded.json": {
+   "bytes": 266051,
+   "sha256": "70665cdfeefef059a794d5c462694f47fa47874c71a8858f98daddabc3e3064b"
+  },
+  "requirements.txt": {
+   "bytes": 14,
+   "sha256": "a2e2375d553684468af11c52323564976346065241929a782e89b757445f7abb"
+  },
+  "toolworlds/__init__.py": {
+   "bytes": 289,
+   "sha256": "216b7c38858779c63656d02bc868faf679d54e7a7bbea5b2ac03a9f3d106e67b"
+  },
+  "toolworlds/chat_episode.py": {
+   "bytes": 6673,
+   "sha256": "f0e8fec11db3393acc567535f7d1d745ff9185911176a8526271e9d526c69394"
+  },
+  "toolworlds/episode.py": {
+   "bytes": 2661,
+   "sha256": "bbf2a3fdaf0269004603914a1141251418df0e6b0a4a24e7690fff2502fae279"
+  },
+  "toolworlds/eval_table.py": {
+   "bytes": 4709,
+   "sha256": "b137d277a29e89ae138f9cdad0ac5272304d34c90209fbf1fa00324b8546b87c"
+  },
+  "toolworlds/goal_check.py": {
+   "bytes": 1565,
+   "sha256": "e25a6546e58970f71591c5640b94c3821f51da4cbacd3516f6448b70bf160343"
+  },
+  "toolworlds/outcomes.py": {
+   "bytes": 3981,
+   "sha256": "34e037157400914ddcaf69bf922af4f309ece3f66697cf886b1ffa584c5d8b6a"
+  },
+  "toolworlds/params.py": {
+   "bytes": 6232,
+   "sha256": "d85274a43d62be4e49a190f6080ad06b726086b2e1178c1617f665b5d561977c"
+  },
+  "toolworlds/prompt.py": {
+   "bytes": 2488,
+   "sha256": "49b8a9a830f6ab1a28ad08b8011ee75d6c6375a413644a95e9e6175e68bfc4a9"
+  },
+  "toolworlds/replay.py": {
+   "bytes": 3013,
+   "sha256": "cc9128863fdb428423399f50b9f2387bb018b15b9c2cc06a2f4015af9d40dcd2"
+  },
+  "toolworlds/results.py": {
+   "bytes": 18406,
+   "sha256": "dd09112a174d79fc0d0f5048ad58aaeb6627d5af31f47267c6bfe5b9d6cf1386"
+  },
+  "toolworlds/rows.py": {
+   "bytes": 6926,
+   "sha256": "4d8bf8850efe3f171c3a4ac089a26de7ff48ef8eb99b818cbf47bb4d06f06bea"
+  },
+  "toolworlds/scripted_agents.py": {
+   "bytes": 18167,
+   "sha256": "b5bf6206818a5e0fdde0cdbb25fb482fcecee6eaade548eae6744eda0867efd6"
+  },
+  "toolworlds/seeds.py": {
+   "bytes": 1037,
+   "sha256": "5d8727fa687927360a5a313786baf69d480580788de894ef2cfbd6a34e24e314"
+  },
+  "toolworlds/skins.py": {
+   "bytes": 15332,
+   "sha256": "266fb7f1b0c8e9b27bddf8d4faee5e5a21facc74b7efc2dd8b1e74088c0af487"
+  },
+  "toolworlds/tasks.py": {
+   "bytes": 47897,
+   "sha256": "1584d1e43f2b38087b63cc27cf240a720e6b02a43fbb77bc3a72f48f75c86e5a"
+  },
+  "toolworlds/tools.py": {
+   "bytes": 13192,
+   "sha256": "269fd0b90af3c78b88b58d1b4d0913168fb6f03db653454c360011fed17e41f4"
+  },
+  "toolworlds/verifier.py": {
+   "bytes": 17035,
+   "sha256": "823729e2322c269f97feac99a5f41b41c6f8541b20673b0100334c1549dddeaa"
+  },
+  "toolworlds/vocabularies.py": {
+   "bytes": 15412,
+   "sha256": "e060178902428e69fcd81dc7187934480ad95b841512f479a1a2e7cbd5bf4ddc"
+  },
+  "toolworlds/wording.py": {
+   "bytes": 28241,
+   "sha256": "4aeafe24a1ba062822c2fcc49e40d655f7d763ebba24d46e961a0bd467b02b32"
+  },
+  "toolworlds/world.py": {
+   "bytes": 12524,
+   "sha256": "aacae54584ffdc35274afce2f64012e052fbe6766a0a4f7945fb8a0ba20dd841"
+  }
+ },
+ "bytes": 512021,
+ "scan": {
+  "patterns": {
+   "hf_token": "\\bhf_[A-Za-z0-9]{30,}",
+   "openai_key": "\\bsk-[A-Za-z0-9_\\-]{20,}",
+   "openai_org_or_project": "\\b(?:org-[A-Za-z0-9]{20,}|proj_[A-Za-z0-9]{20,})",
+   "modal_token": "\\b(?:ak|as)-[A-Za-z0-9]{20,}",
+   "github_token": "\\bgh[pousr]_[A-Za-z0-9]{30,}",
+   "aws_key": "\\bAKIA[0-9A-Z]{16}\\b",
+   "jwt": "\\beyJ[A-Za-z0-9_\\-]{10,}\\.[A-Za-z0-9_\\-]{10,}\\.",
+   "bearer": "(?i)\\bbearer\\s+[A-Za-z0-9._\\-]{20,}",
+   "key_assignment": "(?i)\\b(?:api[_-]?key|secret|token|password)[\\\"']?\\s*[:=]\\s*[\\\"']?[A-Za-z0-9_\\-]{16,}",
+   "local_path": "(?i)(?:[a-z]:\\\\users\\\\|/home/|/users/)[a-z0-9_.\\-]+",
+   "email": "[A-Za-z0-9._%+\\-]+@[A-Za-z0-9.\\-]+\\.[A-Za-z]{2,}"
+  },
+  "file_kinds": {
+   "text": 25,
+   "json": 1
+  },
+  "strings_scanned": 11817,
+  "findings": 0,
+  "by_pattern": {},
+  "where": {},
+  "reserved_emails_allowed": 0,
+  "uuid_fields_for_review": {}
+ }
+}
