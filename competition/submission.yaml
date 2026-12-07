@@ -131,7 +131,7 @@ finetune:
 # Every platform you list must also be in the "Platforms used" section of your writeup: what ran where, how
 # much, and why. A platform you don't disclose there can't count toward its partner's track.
 partner:
-  used: "Modal: every toolworlds eval (vLLM on one H100), three training runs as trainer and vLLM server on two H200 containers with NCCL over i6pn, the tau2-bench agent server and the demo's fallback endpoint. Nebius Token Factory: the tau2-bench user simulator and judges, and a judge in the audit calibration. White Circle: calibration of policies D and R for the audit, and an audit of the eval episodes with policy R. Amounts: the writeup's Platforms used section."          # which partner platforms you used, and for what
+  used: "Modal: every toolworlds eval (vLLM on one H100), three training runs as trainer and vLLM server on two H200 containers with NCCL over i6pn (route, failures and cost per pair: competition/writeup/modal-route.md), the tau2-bench agent server and the demo's fallback endpoint. Nebius Token Factory: the tau2-bench user simulator and judges, and a judge in the audit calibration. White Circle: calibration of policies D and R for the audit, and an audit of the eval episodes with policy R. Amounts: the writeup's Platforms used section."          # which partner platforms you used, and for what
   url: "https://huggingface.co/spaces/chanjoongx/toolworlds-demo"           # where to look at what you built, for example a demo
   video: ""
 

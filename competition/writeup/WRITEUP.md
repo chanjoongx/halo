@@ -78,7 +78,7 @@ At the project's rate cap, White Circle would also have needed about 14 hours of
 
 ### Where training ran
 
-Trainer and vLLM server ran as two `h200` jobs on Hugging Face Jobs in one network group, with weights pushed over NCCL. For the second runs I moved the pair to Modal: two H200 containers with NCCL over Modal's private IPv6 network (i6pn). W1 seed 43, the M rerun and MP trained there. The M rerun on Modal landed +0.004 [-0.027, +0.036] from the first M run on `heldout`.
+Trainer and vLLM server ran as two `h200` jobs on Hugging Face Jobs in one network group, with weights pushed over NCCL. For the second runs I moved the pair to Modal: two H200 containers with NCCL over Modal's private IPv6 network (i6pn). W1 seed 43, the M rerun and MP trained there. The M rerun on Modal landed +0.004 [-0.027, +0.036] from the first M run on `heldout`. Why the pair ran in two containers, what failed on the way, the push time by region and the cost per pair: [modal-route.md](modal-route.md).
 
 ## Results
 

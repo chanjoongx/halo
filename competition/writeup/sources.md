@@ -80,3 +80,19 @@ Each figure is drawn by `python -X utf8 competition/writeup/make_figures.py figu
 - Figure 2, `fig2-verified-by-kind.csv`, and figure 3, `fig3-no-look-refusals.csv`: `competition/runs/09b-analysis/heldout.json`, MP from `competition/runs/10b-mp-tables/heldout.json`.
 - Figure 4, `fig4-trials.csv`: `competition/runs/10b-trial-a/tables.md` and `competition/runs/10b-trial-b/tables.md`.
 - Figure 5, `fig5-heldout-rules.csv`: `competition/runs/10b-heldout-rules-older.json`, MP from `competition/runs/10b-mp-tables/heldout-rules.json`.
+
+## modal-route.md
+
+The numbers of `modal-route.md`. `route-numbers.json` is written by `python -X utf8 competition/runs/13b-modal-route/route_numbers.py` from `competition/runs/runs.jsonl`, the trainers' `job.log` files and `competition/writeup/modal-billing-20261201-20261207.json`.
+
+| Number | What | File | Run |
+|---|---|---|---|
+| $0.00, $0.006, $0.416, $3.004, $2.551, $1.042, $5.338, $3.484 | Modal cost of each failed test or launch | `competition/runs/13b-modal-route/route-numbers.json` | the runs named on the page |
+| 3, 13, 5, 6 | the rounds test: rounds, placements, regions, networks | `competition/runs/13b-modal-route/route-numbers.json` | `09b-nettest-20261206T120319Z` |
+| 120 | `init_weight_transfer_engine` read timeout, in seconds | `competition/runs/09b-smoke-20261206T122032Z/job.log` | `09b-smoke-20261206T122032Z` |
+| 20.7, 1, 141.0, 2 | push with 4 threads and 4 sockets, at steps 1 and 2 | `competition/runs/13b-modal-route/route-numbers.json` | `09b-smoke-20261206T125623Z` |
+| 532, 16, 24 | the first W1 seed 43 search: seconds, candidates of each kind; the second launch's cap | `competition/runs/13b-modal-route/route-numbers.json`, `competition/runs/runs.jsonl` | `09b-w1-s43-20261206T131853Z`, `09b-w1-s43-20261206T132900Z` |
+| 3, 4 | the pool: servers and trainers alive at once | `competition/runs/runs.jsonl` | every pair run |
+| 11, 206, 9, 8, 210, 10, 12, 71, 5, 4, 385, 27 | pair search: seconds, candidates started | `competition/runs/13b-modal-route/route-numbers.json` | the runs in the search table |
+| 3.4, 3.2, 4.4, 173.8, 12.0, 8.1, 32.9, 191.4, 53.5, 49.1, 68.5, 226.8, 56.5, 50.9, 65.9, 217.0, 55.5, 54.5, 40, 2 | push per step (mean and range over steps 2 to 40, or each step) and mean step wall | `competition/runs/13b-modal-route/route-numbers.json` | the runs in the push table |
+| $22.864, $1.316, $1.759, $12.233, $38.172, $27.881, $1.605, $2.146, $13.309, $44.941, $25.645, $1.478, $1.976, $13.289, $42.388 | cost per pair by resource | `competition/runs/13b-modal-route/route-numbers.json` | `09b-w1-s43-20261206T132900Z`, `09b-m-r2-20261206T131927Z`, `10b-mp-20261207T015528Z` |

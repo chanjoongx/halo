@@ -1,0 +1,331 @@
+{
+ "runs": {
+  "09b-nettest-20261206T115338Z": {
+   "app_id": "ap-rVh7VkH7muWgdf6egknDYS",
+   "status": null,
+   "reason": null,
+   "server_region": null,
+   "network": null,
+   "search_seconds": null,
+   "spawned": null,
+   "billing": {
+    "CPU": 0.0,
+    "Memory": 0.0,
+    "total": 0.0
+   }
+  },
+  "09b-nettest-20261206T115340Z": {
+   "app_id": "ap-ngX1f5c0jzE6BsqWIdIhMa",
+   "status": null,
+   "reason": null,
+   "server_region": null,
+   "network": null,
+   "search_seconds": null,
+   "spawned": null,
+   "billing": {
+    "CPU": 0.004,
+    "Memory": 0.001,
+    "Network Egress": 0.0,
+    "total": 0.006
+   }
+  },
+  "09b-placements-20261206T115830Z": {
+   "app_id": "ap-ST3XlcIDwubZrnmQ976LLf",
+   "status": null,
+   "reason": null,
+   "server_region": null,
+   "network": null,
+   "search_seconds": null,
+   "spawned": null,
+   "billing": {
+    "CPU": 0.0,
+    "H200": 0.012,
+    "Memory": 0.0,
+    "total": 0.012
+   }
+  },
+  "09b-nettest-20261206T115924Z": {
+   "app_id": "ap-8BqxEht9V7aITk2DZsHrJL",
+   "status": null,
+   "reason": null,
+   "server_region": null,
+   "network": null,
+   "search_seconds": null,
+   "spawned": null,
+   "billing": {
+    "CPU": 0.004,
+    "H200": 0.41,
+    "Memory": 0.001,
+    "Network Egress": 0.0,
+    "total": 0.416
+   }
+  },
+  "09b-nettest-20261206T120319Z": {
+   "app_id": "ap-8kDVSTDZkaU8sZ6Ia4yaEf",
+   "status": null,
+   "reason": null,
+   "server_region": null,
+   "network": null,
+   "search_seconds": null,
+   "spawned": null,
+   "billing": {
+    "CPU": 0.029,
+    "H200": 2.965,
+    "Memory": 0.01,
+    "Network Egress": 0.0,
+    "total": 3.004
+   }
+  },
+  "09b-nettest-20261206T121737Z": {
+   "app_id": "ap-19bySukLoeB7K1qiDRVQC3",
+   "status": null,
+   "reason": null,
+   "server_region": null,
+   "network": null,
+   "search_seconds": null,
+   "spawned": null,
+   "billing": {
+    "CPU": 0.003,
+    "Memory": 0.001,
+    "Network Egress": 0.0,
+    "total": 0.005
+   }
+  },
+  "09b-smoke-20261206T122032Z": {
+   "app_id": "ap-AFETqqVuevLCJIK8MbPNU4",
+   "status": "ended",
+   "reason": null,
+   "server_region": "us-east",
+   "network": null,
+   "search_seconds": 88,
+   "spawned": {
+    "server": 5,
+    "trainer": 6
+   },
+   "billing": {
+    "CPU": 0.13,
+    "H200": 2.25,
+    "Memory": 0.17,
+    "Network Egress": 0.0,
+    "total": 2.551
+   }
+  },
+  "09b-smoke-20261206T123328Z": {
+   "app_id": "ap-gbWN0zF4JqnKWqZow3v6JK",
+   "status": "stopped",
+   "reason": "stopped by hand (modal app stop -y) during the pair search: Modal ran a new server candidate in the container of a dropped one, whose relay threads still held port 8001 (OSError 98, address already in use); a reused container could carry a stale relay, so the run was ended before any pair. Fixed by single_use_containers=True on the GPU functions.",
+   "server_region": null,
+   "network": null,
+   "search_seconds": null,
+   "spawned": null,
+   "billing": {
+    "CPU": 0.054,
+    "H200": 0.915,
+    "Memory": 0.073,
+    "Network Egress": 0.0,
+    "total": 1.042
+   }
+  },
+  "09b-smoke-20261206T123545Z": {
+   "app_id": "ap-O8iZAkTbdn0KMZNP4F9mXP",
+   "status": "ended",
+   "reason": null,
+   "server_region": "us-central",
+   "network": "fdaa:a60",
+   "search_seconds": 206,
+   "spawned": {
+    "server": 9,
+    "trainer": 8
+   },
+   "billing": {
+    "CPU": 0.213,
+    "H200": 3.675,
+    "Memory": 0.28,
+    "Network Egress": 0.671,
+    "total": 4.839
+   }
+  },
+  "09b-smoke-20261206T125623Z": {
+   "app_id": "ap-SdSmVRQc9mwmtX8xrfqlO2",
+   "status": "ended",
+   "reason": null,
+   "server_region": "us-west",
+   "network": "fdaa:a6a",
+   "search_seconds": 210,
+   "spawned": {
+    "server": 10,
+    "trainer": 12
+   },
+   "billing": {
+    "CPU": 0.247,
+    "H200": 4.138,
+    "Memory": 0.324,
+    "Network Egress": 0.629,
+    "total": 5.338
+   }
+  },
+  "09b-w1-s43-20261206T131853Z": {
+   "app_id": "ap-y7rn685H4u26LGCLCGLlYh",
+   "status": "ended",
+   "reason": null,
+   "server_region": null,
+   "network": null,
+   "search_seconds": 532,
+   "spawned": {
+    "server": 16,
+    "trainer": 16
+   },
+   "billing": {
+    "CPU": 0.176,
+    "H200": 3.07,
+    "Memory": 0.237,
+    "Network Egress": 0.0,
+    "total": 3.484
+   }
+  },
+  "09b-w1-s43-20261206T132900Z": {
+   "app_id": "ap-xmh3XhSo8GsKe4ZMeSZcMc",
+   "status": "ended",
+   "reason": null,
+   "server_region": "us-west",
+   "network": "fdaa:a6a",
+   "search_seconds": 71,
+   "spawned": {
+    "server": 5,
+    "trainer": 4
+   },
+   "billing": {
+    "CPU": 1.316,
+    "H200": 22.864,
+    "Memory": 1.759,
+    "Network Egress": 12.233,
+    "total": 38.172
+   }
+  },
+  "09b-m-r2-20261206T131927Z": {
+   "app_id": "ap-alvSOwc343hMcvfTrA48Ut",
+   "status": "ended",
+   "reason": null,
+   "server_region": "eu-west",
+   "network": "fdaa:a30",
+   "search_seconds": 385,
+   "spawned": {
+    "server": 9,
+    "trainer": 11
+   },
+   "billing": {
+    "CPU": 1.605,
+    "H200": 27.881,
+    "Memory": 2.146,
+    "Network Egress": 13.309,
+    "total": 44.941
+   }
+  },
+  "10b-smoke-mp-20261207T014224Z": {
+   "app_id": "ap-86hp0bMlpMFegY7sm4Ukjt",
+   "status": "ended",
+   "reason": null,
+   "server_region": "us-west",
+   "network": "fdaa:a6a",
+   "search_seconds": 11,
+   "spawned": {
+    "server": 3,
+    "trainer": 4
+   },
+   "billing": {
+    "CPU": 0.139,
+    "H200": 2.358,
+    "Memory": 0.182,
+    "Network Egress": 0.618,
+    "total": 3.297
+   }
+  },
+  "10b-mp-20261207T015528Z": {
+   "app_id": "ap-MdFz2GSUNyikSP1Ku8MO0e",
+   "status": "ended",
+   "reason": null,
+   "server_region": "eu-north",
+   "network": "fdaa:a00",
+   "search_seconds": 27,
+   "spawned": {
+    "server": 3,
+    "trainer": 4
+   },
+   "billing": {
+    "CPU": 1.478,
+    "H200": 25.645,
+    "Memory": 1.976,
+    "Network Egress": 13.289,
+    "total": 42.388
+   }
+  }
+ },
+ "rounds_test": {
+  "rounds": 3,
+  "placements": 13,
+  "regions": 5,
+  "networks": 6
+ },
+ "push": {
+  "09b-smoke-20261206T123545Z": {
+   "steps": 2,
+   "push_seconds": [
+    55.5,
+    54.5
+   ],
+   "push_mean_steps_2_on": null,
+   "push_min_max_steps_2_on": null,
+   "wall_mean_steps_2_on": null
+  },
+  "09b-smoke-20261206T125623Z": {
+   "steps": 2,
+   "push_seconds": [
+    20.7,
+    141.0
+   ],
+   "push_mean_steps_2_on": null,
+   "push_min_max_steps_2_on": null,
+   "wall_mean_steps_2_on": null
+  },
+  "09b-w1-s43-20261206T132900Z": {
+   "steps": 40,
+   "push_seconds": null,
+   "push_mean_steps_2_on": 12.0,
+   "push_min_max_steps_2_on": [
+    8.1,
+    32.9
+   ],
+   "wall_mean_steps_2_on": 191.4
+  },
+  "09b-m-r2-20261206T131927Z": {
+   "steps": 40,
+   "push_seconds": null,
+   "push_mean_steps_2_on": 53.5,
+   "push_min_max_steps_2_on": [
+    49.1,
+    68.5
+   ],
+   "wall_mean_steps_2_on": 226.8
+  },
+  "10b-mp-20261207T015528Z": {
+   "steps": 40,
+   "push_seconds": null,
+   "push_mean_steps_2_on": 56.5,
+   "push_min_max_steps_2_on": [
+    50.9,
+    65.9
+   ],
+   "wall_mean_steps_2_on": 217.0
+  },
+  "08-m-20261204T165055Z": {
+   "steps": 40,
+   "push_seconds": null,
+   "push_mean_steps_2_on": 3.4,
+   "push_min_max_steps_2_on": [
+    3.2,
+    4.4
+   ],
+   "wall_mean_steps_2_on": 173.8
+  }
+ }
+}

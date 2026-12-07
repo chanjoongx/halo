@@ -25,8 +25,11 @@ from scripts.environments.training.step_table_toolworlds import _lines, step_row
 HERE = Path(__file__).parent
 RUNS = ROOT / "competition" / "runs"
 BILLING = HERE / "modal-billing-20261201-20261207.json"
-# Where the Space serves its own files: the page's link to sources.md points there.
+# Where the Space serves its own files: the page's links to sources.md and modal-route.md point there.
 SPACE_FILES = "https://huggingface.co/spaces/chanjoongx/toolworlds-demo/blob/main"
+# The pages the writeup links, served from the Space's root, and the pages whose numbers sources.md must list.
+LINKED_PAGES = ("sources.md", "modal-route.md")
+CHECKED_PAGES = ("WRITEUP.md", "modal-route.md")
 
 TRAINING_RUNS = (
     ("W0", "07-w0-20261203T171012Z"),
@@ -446,7 +449,8 @@ def page() -> None:
     body = re.sub(r"^(#{2,5}) ", lambda m: "#" + m.group(1) + " ", body, flags=re.M)
     body = re.sub(r"^!\[([^\]]*)\]\((fig[^)]+\.png)\)$", r"![\1](figures/\2)", body, flags=re.M)
     body = re.sub(r"`(fig\d-[^`]+\.csv)`", r"`figures/\1`", body)
-    body = body.replace("](sources.md)", f"]({SPACE_FILES}/sources.md)")
+    for name in LINKED_PAGES:
+        body = body.replace(f"]({name})", f"]({SPACE_FILES}/{name})")
     current = (space / "page.md").read_text(encoding="utf-8")
     intro, marker, _ = current.partition("\n## Writeup\n")
     if not marker:
@@ -457,8 +461,10 @@ def page() -> None:
     data = sorted(HERE.glob("fig*.csv"))
     for figure in figures + data:
         (space / "figures" / figure.name).write_bytes(figure.read_bytes())
-    (space / "sources.md").write_bytes((HERE / "sources.md").read_bytes())
-    sys.stdout.write(f"page.md written; {len(figures)} figures, {len(data)} CSVs and sources.md copied\n")
+    for name in LINKED_PAGES:
+        (space / name).write_bytes((HERE / name).read_bytes())
+    copied = ", ".join(LINKED_PAGES)
+    sys.stdout.write(f"page.md written; {len(figures)} figures, {len(data)} CSVs and {copied} copied\n")
 
 
 def _strip_code(text: str) -> str:
@@ -489,7 +495,7 @@ def _matches(token: str, file_numbers: set[str], floats: list[float]) -> bool:
 
 
 def check() -> None:
-    page = (HERE / "WRITEUP.md").read_text(encoding="utf-8")
+    page = "\n".join((HERE / name).read_text(encoding="utf-8") for name in CHECKED_PAGES)
     listed, rows, problems = set(), [], []
     for line in (HERE / "sources.md").read_text(encoding="utf-8").splitlines():
         cells = [c.strip() for c in line.strip().strip("|").split("|")]
@@ -529,7 +535,7 @@ def check() -> None:
             pool_floats += files_cache[name][1]
         unfound += [f"{t} ({cell}; {', '.join(paths)})" for t in tokens if not _matches(t, pool_numbers, pool_floats)]
     out = [
-        f"WRITEUP.md: {len(page_tokens)} numbers ({len({_norm(t) for t in page_tokens})} distinct); "
+        f"{' and '.join(CHECKED_PAGES)}: {len(page_tokens)} numbers ({len({_norm(t) for t in page_tokens})} distinct); "
         f"not in sources.md: {len(missing)}",
         *[f"  missing: {t}" for t in missing],
         f"sources.md: {len(rows)} rows, {sum(len(t) for _, t, _ in rows)} numbers; not found in their files: "
