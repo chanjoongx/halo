@@ -1,0 +1,17 @@
+{
+    "stage": "13b",
+    "label": "h200-policy-s0",
+    "jobs": [
+        {
+            "name": "policy-s0",
+            "args": [
+                "--seed",
+                "0",
+                "--set",
+                "heldout",
+                "--tasks-per-skin",
+                "100"
+            ]
+        }
+    ]
+}
