@@ -1,0 +1,32 @@
+{
+    "stage": "11",
+    "label": "dev-m",
+    "jobs": [
+        {
+            "name": "dev-s1",
+            "args": [
+                "--seed",
+                "1",
+                "--set",
+                "dev",
+                "--tasks-per-skin",
+                "100",
+                "--max-in-flight",
+                "128"
+            ]
+        },
+        {
+            "name": "dev-s2",
+            "args": [
+                "--seed",
+                "2",
+                "--set",
+                "dev",
+                "--tasks-per-skin",
+                "100",
+                "--max-in-flight",
+                "128"
+            ]
+        }
+    ]
+}
