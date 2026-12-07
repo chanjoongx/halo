@@ -58,7 +58,12 @@ def main(reports: str) -> None:
         text = path.read_text(encoding="utf-8")
         body = section(text, heading)
         digest = hashlib.sha256(path.read_bytes()).hexdigest()[:16]
-        out += ["", f"## `{name}` (sha256 {digest})", "", "\n".join("#" + l if l.startswith("#") else l for l in body.splitlines())]
+        out += [
+            "",
+            f"## `{name}` (sha256 {digest})",
+            "",
+            "\n".join("#" + line if line.startswith("#") else line for line in body.splitlines()),
+        ]
     (HERE / "report-extracts.md").write_text("\n".join(out) + "\n", encoding="utf-8")
     sys.stdout.write(f"{len(SECTIONS)} sections written\n")
 

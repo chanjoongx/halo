@@ -15,6 +15,7 @@ import json
 import os
 import re
 import struct
+import zlib
 
 import pyarrow.parquet as pq
 
@@ -97,6 +98,30 @@ def _field(where: str) -> str:
     return re.sub(r"\[\d+\]", "[]", where)
 
 
+def png_text_chunks(data: bytes) -> list[tuple[str, str]]:
+    """Every text chunk of a PNG file (tEXt, zTXt, iTXt) as (chunk type, "keyword: text"); the pixels carry no text."""
+    if data[:8] != b"\x89PNG\r\n\x1a\n":
+        raise SystemExit("not a PNG file")
+    found, offset = [], 8
+    while offset < len(data):
+        (length,) = struct.unpack(">I", data[offset : offset + 4])
+        kind = data[offset + 4 : offset + 8].decode("ascii")
+        body = data[offset + 8 : offset + 8 + length]
+        offset += 12 + length
+        if kind not in ("tEXt", "zTXt", "iTXt"):
+            continue
+        keyword, _, rest = body.partition(b"\0")
+        if kind == "zTXt":
+            rest = zlib.decompress(rest[1:])
+        elif kind == "iTXt":
+            compressed, rest = rest[0], rest[2:]
+            _, _, rest = rest.partition(b"\0")  # language tag
+            _, _, rest = rest.partition(b"\0")  # translated keyword
+            rest = zlib.decompress(rest) if compressed else rest
+        found.append((kind, f"{keyword.decode('latin-1')}: {rest.decode('utf-8', 'replace')}"))
+    return found
+
+
 def scan_file(scan: Scan, path: str, relative: str) -> str:
     if relative.endswith(".parquet"):
         table = pq.read_table(path)
@@ -109,6 +134,11 @@ def scan_file(scan: Scan, path: str, relative: str) -> str:
             (size,) = struct.unpack("<Q", handle.read(8))
             scan.value(json.loads(handle.read(size)), f"{relative}:header")
         return "safetensors header"
+    if relative.endswith(".png"):
+        with open(path, "rb") as handle:
+            for kind, text in png_text_chunks(handle.read()):
+                scan.text(text, f"{relative}:{kind}")
+        return "png text chunks"
     if relative.endswith(".jsonl"):
         with open(path, encoding="utf-8") as handle:
             for line in handle:
