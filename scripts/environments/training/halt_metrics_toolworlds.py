@@ -5,10 +5,10 @@ count of halt or traceback lines. Each source is a log file (a Modal pair's ``jo
     python -X utf8 -m scripts.environments.training.halt_metrics_toolworlds <job id or log file> [...]
 """
 
+import argparse
 import ast
 import os
 import re
-import sys
 from collections import Counter
 
 from scripts.environments.training.hf_jobs_toolworlds import _api, _log_lines
@@ -24,7 +24,11 @@ def _lines(source: str) -> list[str]:
 
 
 def main() -> None:
-    for job in sys.argv[1:]:
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument(
+        "sources", nargs="+", help="trainer logs: a log file (a Modal pair's job.log) or a Hugging Face job id"
+    )
+    for job in parser.parse_args().sources:
         lines = _lines(job)
         steps = [ast.literal_eval(m.group(0)) for line in lines if (m := re.search(r"\{'loss'.*\}", line))]
         bad = sum(bool(re.search(r"(?i)\bhalt|Traceback|RuntimeError", line)) for line in lines)

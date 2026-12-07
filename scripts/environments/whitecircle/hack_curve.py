@@ -139,15 +139,22 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = parser.add_subparsers(dest="command", required=True)
     select = sub.add_parser("select")
-    select.add_argument("episodes")
-    select.add_argument("--sample", type=int, default=64)
-    select.add_argument("--seed", type=int, default=SAMPLE_SEED)
-    select.add_argument("--keys-out", required=True)
-    select.add_argument("--manifest-out", required=True)
+    select.add_argument("episodes", help="episodes.jsonl of an eval run")
+    select.add_argument("--sample", type=int, default=64, help="tasks drawn")
+    select.add_argument("--seed", type=int, default=SAMPLE_SEED, help="seed of the draw")
+    select.add_argument("--keys-out", required=True, help="file for the drawn episodes' keys")
+    select.add_argument("--manifest-out", required=True, help="file for the sample's manifest")
     table = sub.add_parser("table")
-    table.add_argument("--d", required=True)
-    table.add_argument("--r", required=True)
-    table.add_argument("--set", nargs=3, action="append", required=True, metavar=("NAME", "MANIFEST", "VERDICTS"))
+    table.add_argument("--d", required=True, help="policy D's name in the journals' flags")
+    table.add_argument("--r", required=True, help="policy R's name in the journals' flags")
+    table.add_argument(
+        "--set",
+        nargs=3,
+        action="append",
+        required=True,
+        metavar=("NAME", "MANIFEST", "VERDICTS"),
+        help="a label, its manifest and its scoring journal; repeat per run",
+    )
     args = parser.parse_args()
     {"select": cmd_select, "table": cmd_table}[args.command](args)
 

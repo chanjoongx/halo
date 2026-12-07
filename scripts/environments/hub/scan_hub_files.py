@@ -157,8 +157,8 @@ def scan_file(scan: Scan, path: str, relative: str) -> str:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--folder", required=True)
-    parser.add_argument("--manifest", required=True)
+    parser.add_argument("--folder", required=True, help="the staged folder to scan")
+    parser.add_argument("--manifest", required=True, help="path of the upload manifest to write")
     args = parser.parse_args()
     scan, files, kinds = Scan(), {}, collections.Counter()
     for root, _, names in os.walk(args.folder):

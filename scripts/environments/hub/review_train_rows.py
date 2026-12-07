@@ -139,10 +139,10 @@ def review_row(index: int, row: dict) -> dict:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    parser.add_argument("rows")
-    parser.add_argument("--seed", type=int, required=True)
-    parser.add_argument("--count", type=int, default=100)
-    parser.add_argument("--out", required=True)
+    parser.add_argument("rows", help="local copy of data/train.jsonl of the dataset repo")
+    parser.add_argument("--seed", type=int, required=True, help="seed of the sample's draw")
+    parser.add_argument("--count", type=int, default=100, help="rows in the sample")
+    parser.add_argument("--out", required=True, help="file for the review, one line per sampled row")
     args = parser.parse_args()
     data = Path(args.rows).read_bytes()
     expected = json.loads(MANIFEST.read_text(encoding="utf-8"))["files"]["data/train.jsonl"]["sha256"]

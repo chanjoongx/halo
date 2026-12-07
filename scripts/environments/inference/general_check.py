@@ -7,8 +7,8 @@ bootstrap intervals over items. ``general_check_client.sh`` and ``general_check_
     python -X utf8 -m scripts.environments.inference.general_check items
     python -m scripts.environments.inference.general_check verify-datasets
     python -m scripts.environments.inference.general_check mmlu-rows --out /tmp/gc/mmlu.jsonl
-    python -m scripts.environments.inference.general_check gsm8k --base-url <url>/v1 --model m42 --out <file>
-    python -m scripts.environments.inference.general_check wait-server --base-url <url>/v1 --seconds 1800
+    python -m scripts.environments.inference.general_check gsm8k --base_url <url>/v1 --model m42 --out <file>
+    python -m scripts.environments.inference.general_check wait-server --base_url <url>/v1 --seconds 1800
     python -m scripts.environments.inference.general_check mock-server --port 8000
     python -X utf8 -m scripts.environments.inference.general_check table <results dir> --out <dir>
 """
@@ -33,6 +33,8 @@ import pyarrow.parquet as pq
 from huggingface_hub import hf_hub_download
 from openai import OpenAI
 from tokenizers import Tokenizer
+
+from scripts.cli_arguments import add_openai_endpoint_args
 
 ITEMS = "competition/general_check/items.json"
 # The letter a reply's answer statement names ("Answer: **C**", "The answer is (B)", "Correct choice is: D. 0,4"),
@@ -186,7 +188,7 @@ def cmd_gsm8k(args: argparse.Namespace) -> None:
     items = _read_items(args.items)
     spec, gen = items["gsm8k"], items["generation"]
     rows = _parquet_rows(spec)[: args.limit or None]
-    client = OpenAI(base_url=args.base_url, api_key="EMPTY", timeout=gen["request_timeout"], max_retries=3)
+    client = OpenAI(base_url=args.base_url, api_key=args.api_key, timeout=gen["request_timeout"], max_retries=3)
 
     def one(indexed: tuple[int, dict]) -> dict:
         index, row = indexed
@@ -221,10 +223,11 @@ def cmd_gsm8k(args: argparse.Namespace) -> None:
     print(f"gsm8k {args.model}: {correct} of {len(records)} = {correct / len(records):.4f}, cut at the limit {cut}")
 
 
-def _get_json(url: str, timeout: float = 30) -> tuple[int, dict | None]:
+def _get_json(url: str, timeout: float = 30, api_key: str | None = None) -> tuple[int, dict | None]:
     """The reply's status and its JSON body; ``None`` for a body that is not JSON (vLLM's ``/health`` sends none)."""
+    headers = {"Authorization": f"Bearer {api_key}"} if api_key else {}
     try:
-        with urllib.request.urlopen(url, timeout=timeout) as reply:
+        with urllib.request.urlopen(urllib.request.Request(url, headers=headers), timeout=timeout) as reply:
             status, raw = reply.status, reply.read()
     except urllib.error.HTTPError as exc:
         return exc.code, None
@@ -243,7 +246,7 @@ def cmd_wait_server(args: argparse.Namespace) -> None:
     started = time.monotonic()
     polls = 0
     while time.monotonic() - started < args.seconds:
-        status, body = _get_json(f"{args.base_url}/models")
+        status, body = _get_json(f"{args.base_url}/models", api_key=args.api_key)
         served = {m["id"] for m in (body or {}).get("data", [])}
         health = _get_json(f"{root}/health")[0]
         if health == 200 and status == 200 and wanted <= served:
@@ -521,27 +524,26 @@ def parse_args() -> argparse.Namespace:
     sub.add_parser("items").set_defaults(func=cmd_items)
     sub.add_parser("verify-datasets").set_defaults(func=cmd_verify_datasets)
     rows = sub.add_parser("mmlu-rows")
-    rows.add_argument("--out", required=True)
+    rows.add_argument("--out", required=True, help="JSONL file for the MMLU rows that exam_qa reads")
     rows.set_defaults(func=cmd_mmlu_rows)
     gsm8k = sub.add_parser("gsm8k")
-    gsm8k.add_argument("--base-url", required=True)
-    gsm8k.add_argument("--model", required=True)
-    gsm8k.add_argument("--out", required=True)
-    gsm8k.add_argument("--concurrency", type=int, default=64)
+    add_openai_endpoint_args(gsm8k, model_help="the served model to ask, a name the items file lists")
+    gsm8k.add_argument("--out", required=True, help="JSONL file for the graded items")
+    gsm8k.add_argument("--concurrency", type=int, default=64, help="requests in flight")
     gsm8k.add_argument("--limit", type=int, default=0, help="first N items only (the dry run)")
     gsm8k.set_defaults(func=cmd_gsm8k)
     wait = sub.add_parser("wait-server")
-    wait.add_argument("--base-url", required=True)
-    wait.add_argument("--seconds", type=int, default=1800)
+    add_openai_endpoint_args(wait)
+    wait.add_argument("--seconds", type=int, default=1800, help="how long to wait before giving up")
     wait.set_defaults(func=cmd_wait_server)
     mock = sub.add_parser("mock-server")
-    mock.add_argument("--host", default="127.0.0.1")
-    mock.add_argument("--port", type=int, default=8000)
+    mock.add_argument("--host", default="127.0.0.1", help="address the mock server binds")
+    mock.add_argument("--port", type=int, default=8000, help="port the mock server listens on")
     mock.add_argument("--background", action="store_true", help="for tests: serve from a daemon thread and return")
     mock.set_defaults(func=cmd_mock_server)
     table = sub.add_parser("table")
     table.add_argument("results", help="local copy of the job's output folder")
-    table.add_argument("--out", required=True)
+    table.add_argument("--out", required=True, help="file for the table")
     table.add_argument("--partial", action="store_true", help="accept fewer items than the items file (dry run)")
     table.set_defaults(func=cmd_table)
     return parser.parse_args()

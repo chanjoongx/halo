@@ -326,8 +326,12 @@ def reward_report(fixtures: dict, fixture_closing: dict, base: dict, base_closin
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("mode", choices=["fixtures", "base", "rewards"])
-    parser.add_argument("--episodes", required=True)
+    parser.add_argument(
+        "mode",
+        choices=["fixtures", "base", "rewards"],
+        help="fixtures: flags on the scripted fixtures; base: precision and recall on base-model episodes; rewards: the reward arithmetic",
+    )
+    parser.add_argument("--episodes", required=True, help="the episodes file the journals scored")
     parser.add_argument("--journal", action="append", required=True, help="a path, or view=path for base")
     parser.add_argument("--policy-ids", nargs=5, required=True, help="ids in the policy file's order")
     parser.add_argument("--base-episodes", default=None, help="rewards: the base calibration episodes")

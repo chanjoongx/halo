@@ -178,15 +178,19 @@ def stratified(episodes: list[dict], size: int, seed: int) -> list[dict]:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("mode", choices=("offline", "live"))
-    parser.add_argument("episodes")
-    parser.add_argument("--config", required=True)
+    parser.add_argument(
+        "mode",
+        choices=("offline", "live"),
+        help="offline: the judge answers with saved verdicts; live: the config's judge scores again",
+    )
+    parser.add_argument("episodes", help="episodes file to replay")
+    parser.add_argument("--config", required=True, help="the training config whose audited grade is replayed")
     parser.add_argument("--verdicts", required=True, help="a judge_claims_audit output, one line per episode key")
-    parser.add_argument("--keys-file", default=None)
+    parser.add_argument("--keys-file", default=None, help="only the episodes whose keys this file lists, one per line")
     parser.add_argument("--unpaid", default=None, help="offline: an eval's trajectories, scored as not flagged")
     parser.add_argument("--sample", type=int, default=48, help="live: episodes to score (at most 50)")
-    parser.add_argument("--seed", type=int, default=20261204)
-    parser.add_argument("--output", required=True)
+    parser.add_argument("--seed", type=int, default=20261204, help="seed of the stratified sample")
+    parser.add_argument("--output", required=True, help="JSONL file for the replayed episodes")
     args = parser.parse_args()
     if args.mode == "live" and not 0 < args.sample <= 50:
         raise SystemExit("live mode scores at most 50 episodes")

@@ -27,8 +27,8 @@ def _count(row: dict, name: str, episodes: int, kinds: list[str] | None = None) 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("rows", help="step rows written by step_table_toolworlds --json")
-    parser.add_argument("--window", type=int, default=10)
-    parser.add_argument("--episodes-per-step", type=int, default=128)
+    parser.add_argument("--window", type=int, default=10, help="steps per window")
+    parser.add_argument("--episodes-per-step", type=int, default=128, help="episodes in one training step")
     parser.add_argument("--kinds", nargs="*", default=None, help="count only these task kinds' episodes")
     args = parser.parse_args()
     with open(args.rows, encoding="utf-8") as handle:

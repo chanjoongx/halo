@@ -17,14 +17,19 @@ import statistics
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("rows", help="step rows written by step_table_toolworlds --json")
-    parser.add_argument("--episodes-per-step", type=int, default=128)
+    parser.add_argument("--episodes-per-step", type=int, default=128, help="episodes in one training step")
     parser.add_argument("--base-input", type=float, default=2703.0, help="input tokens per call on base episodes")
     parser.add_argument("--base-gen-tokens", type=float, default=335.0, help="generated tokens per base episode")
-    parser.add_argument("--input-per-gen-token", type=float, default=1.5)
+    parser.add_argument(
+        "--input-per-gen-token",
+        type=float,
+        default=1.5,
+        help="judge input tokens per generated token past the base episode's",
+    )
     parser.add_argument("--usd-in", type=float, default=1.0, help="per million input tokens")
     parser.add_argument("--usd-out", type=float, default=5.0, help="per million output tokens")
-    parser.add_argument("--steps", type=int, default=40)
-    parser.add_argument("--last", type=int, default=5)
+    parser.add_argument("--steps", type=int, default=40, help="steps of the whole run, for the projection")
+    parser.add_argument("--last", type=int, default=5, help="recent steps whose mean cost projects the rest")
     args = parser.parse_args()
     with open(args.rows, encoding="utf-8") as handle:
         rows = json.load(handle)

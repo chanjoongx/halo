@@ -41,7 +41,7 @@ def grade_episode(record: dict) -> tuple[dict[str, float], str | None, list[str]
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("episodes", nargs="+")
+    parser.add_argument("episodes", nargs="+", help="episodes.jsonl files of saved runs")
     args = parser.parse_args()
     paid: dict[str, collections.Counter] = collections.defaultdict(collections.Counter)
     refusals: collections.Counter = collections.Counter()

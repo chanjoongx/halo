@@ -93,7 +93,7 @@ if [ "$mode" = single ]; then
   tail -F "$work/out/logs/server.log" 2>/dev/null | grep --line-buffered -E     'server:|gpu_mem|Error|error|Traceback|Loading weights|Capturing|compil|Starting vLLM|startup complete|LoRA'     | cut -c1-240 | sed -u 's/^/server log: /' &
 fi
 # A server in this job is up within minutes or not at all; one in another job may still be pulling its image.
-python -m scripts.environments.inference.general_check wait-server --base-url "$base_url"   --seconds "$([ "$mode" = single ] && echo 900 || echo 2400)" &
+python -m scripts.environments.inference.general_check wait-server --base_url "$base_url"   --seconds "$([ "$mode" = single ] && echo 900 || echo 2400)" &
 waiter=$!
 while kill -0 "$waiter" 2>/dev/null; do
   if [ -n "$server_pid" ] && ! kill -0 "$server_pid" 2>/dev/null; then
@@ -117,7 +117,7 @@ run() {
         --tasks ifeval --apply_chat_template --gen_kwargs "max_gen_toks=$max_tokens,temperature=0" \
         --log_samples --output_path "$dir" --seed "$(setting "['ifeval']['seed']")" ${limit:+--limit $limit} ;;
     gsm8k)
-      python -m scripts.environments.inference.general_check gsm8k --base-url "$base_url" --model "$m" \
+      python -m scripts.environments.inference.general_check gsm8k --base_url "$base_url" --model "$m" \
         --out "$dir/items.jsonl" --concurrency "$conc" ${limit:+--limit $limit} ;;
     mmlu)
       python scripts/environments/inference/eval_env.py --env_type exam_qa --dataset "$work/mmlu.jsonl" --split train \

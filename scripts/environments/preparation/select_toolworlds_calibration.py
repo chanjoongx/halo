@@ -78,13 +78,17 @@ def select(group_run: list[dict], pool: list[dict], groups: int, extra: int, tar
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--group-run", required=True)
-    parser.add_argument("--group-label", default="r3-groups")
-    parser.add_argument("--pool", nargs="+", default=[])
-    parser.add_argument("--groups", type=int, default=40)
-    parser.add_argument("--extra", type=int, default=100)
-    parser.add_argument("--target", type=int, default=30)
-    parser.add_argument("--output", required=True)
+    parser.add_argument(
+        "--group-run", required=True, help="episodes.jsonl of the run whose task groups are kept whole"
+    )
+    parser.add_argument("--group-label", default="r3-groups", help="prefix of the group ids the whole groups get")
+    parser.add_argument("--pool", nargs="+", default=[], help="episodes.jsonl files the extra episodes come from")
+    parser.add_argument("--groups", type=int, default=40, help="whole groups kept, split evenly over the task kinds")
+    parser.add_argument("--extra", type=int, default=100, help="at most this many extra episodes from --pool")
+    parser.add_argument(
+        "--target", type=int, default=30, help="episodes wanted per outcome; extra episodes stop at it"
+    )
+    parser.add_argument("--output", required=True, help="JSONL file for the selected episodes")
     args = parser.parse_args()
     group_run = read_episodes([args.group_run])
     pool = read_episodes(args.pool)

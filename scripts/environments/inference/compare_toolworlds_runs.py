@@ -28,8 +28,8 @@ def _assistant_turns(episode: dict) -> list[str]:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("first")
-    parser.add_argument("second")
+    parser.add_argument("first", help="episodes.jsonl of the first run")
+    parser.add_argument("second", help="episodes.jsonl of the second run")
     args = parser.parse_args()
     first, second = load_episodes(args.first), load_episodes(args.second)
     if set(first) != set(second):

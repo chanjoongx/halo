@@ -24,7 +24,9 @@ _REFERENCE = {kind: f"reference_{kind}" for kind in TASK_KINDS}
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--split", choices=tuple(SEED_RANGES), default="train")
+    parser.add_argument(
+        "--split", choices=tuple(SEED_RANGES), default="train", help="the split whose seeds are described"
+    )
     parser.add_argument("--seeds", type=int, default=500, help="seeds per skin, from the start of the split's range")
     parser.add_argument("--samples", type=int, default=10, help="task texts to print per skin")
     parser.add_argument(

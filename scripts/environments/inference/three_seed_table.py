@@ -114,11 +114,25 @@ def paired(a: dict[str, dict], b: dict[str, dict], field: str, kind: str, seed: 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--arm", nargs=2, action="append", required=True, metavar=("NAME", "FILES"))
-    parser.add_argument("--pair", nargs=2, action="append", default=[], metavar=("A", "B"))
-    parser.add_argument("--seed", type=int, default=0)
+    parser.add_argument(
+        "--arm",
+        nargs=2,
+        action="append",
+        required=True,
+        metavar=("NAME", "FILES"),
+        help="an arm's name and its episodes files, one per seed, comma-separated; repeat per arm",
+    )
+    parser.add_argument(
+        "--pair",
+        nargs=2,
+        action="append",
+        default=[],
+        metavar=("A", "B"),
+        help="two arm names whose paired difference is reported; repeat per pair",
+    )
+    parser.add_argument("--seed", type=int, default=0, help="seed of the bootstrap resamples")
     parser.add_argument("--families", nargs="*", default=[], help="subtypes to add as groups, e.g. assign_condition")
-    parser.add_argument("--json", default=None)
+    parser.add_argument("--json", default=None, help="also write the results as JSON to this file")
     args = parser.parse_args()
     arms = {name: pooled(files.split(",")) for name, files in args.arm}
     first = next(iter(arms.values()))[0]

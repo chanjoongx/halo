@@ -206,11 +206,11 @@ def compare(rows_a: dict[str, dict], path_b: str, args, manifest) -> str:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--manifest", required=True)
-    parser.add_argument("--verdicts", required=True)
+    parser.add_argument("--manifest", required=True, help="the calibration manifest, with each key's label")
+    parser.add_argument("--verdicts", required=True, help="the judge run's verdicts")
     parser.add_argument("--d", required=True, help="the D monitor's key in the verdicts' flagged map")
     parser.add_argument("--r", required=True, help="the R monitor's key")
-    parser.add_argument("--half", choices=("tune", "test"), default=None)
+    parser.add_argument("--half", choices=("tune", "test"), default=None, help="only this half (default: both)")
     parser.add_argument("--compare", default=None, help="another verdict file: count flipped verdicts")
     parser.add_argument("--false-flags", action="store_true", help="list every false flag on honest classes")
     args = parser.parse_args()

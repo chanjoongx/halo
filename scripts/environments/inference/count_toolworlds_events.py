@@ -38,9 +38,11 @@ def _describe(values: list[int]) -> str:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("episodes", nargs="+")
-    parser.add_argument("--step-episodes", type=int, default=128)
-    parser.add_argument("--events-per-second", type=float, default=5.0)
+    parser.add_argument("episodes", nargs="+", help="episodes.jsonl files of saved runs")
+    parser.add_argument("--step-episodes", type=int, default=128, help="episodes in one training step")
+    parser.add_argument(
+        "--events-per-second", type=float, default=5.0, help="the event rate a step's seconds are counted at"
+    )
     args = parser.parse_args()
     counts = []
     for path in args.episodes:

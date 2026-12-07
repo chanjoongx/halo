@@ -156,9 +156,9 @@ def _window(step: int, size: int) -> str:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("completions", help="the run's completions folder (completions_*/rank*.parquet)")
-    parser.add_argument("--label", required=True)
-    parser.add_argument("--out", required=True)
-    parser.add_argument("--window", type=int, default=10)
+    parser.add_argument("--label", required=True, help="the run's label in the output file names")
+    parser.add_argument("--out", required=True, help="output folder")
+    parser.add_argument("--window", type=int, default=10, help="steps per window")
     args = parser.parse_args()
     rows = []
     for path in sorted(glob.glob(os.path.join(args.completions, "completions_*", "*.parquet"))):

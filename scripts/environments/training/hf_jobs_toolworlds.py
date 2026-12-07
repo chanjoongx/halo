@@ -441,60 +441,82 @@ def parse_args() -> argparse.Namespace:
     sub = parser.add_subparsers(dest="command", required=True)
     sub.add_parser("bucket").set_defaults(func=cmd_bucket)
     probe = sub.add_parser("probe")
-    probe.add_argument("--stage", required=True)
-    probe.add_argument("--timeout", default="15m")
+    probe.add_argument("--stage", required=True, help="the stage label in the run id and the run log")
+    probe.add_argument(
+        "--timeout", default="15m", help="the job's time limit, as Hugging Face Jobs reads it (15m, 3h)"
+    )
     probe.set_defaults(func=cmd_probe)
     server = sub.add_parser("server")
-    server.add_argument("--stage", required=True)
-    server.add_argument("--group", required=True)
-    server.add_argument("--timeout", required=True)
+    server.add_argument("--stage", required=True, help="the stage label in the run id and the run log")
+    server.add_argument("--group", required=True, help="the network group the server shares with its trainer")
+    server.add_argument(
+        "--timeout", required=True, help="the job's time limit, as Hugging Face Jobs reads it (15m, 3h)"
+    )
     server.set_defaults(func=cmd_server)
     trainer = sub.add_parser("trainer")
-    trainer.add_argument("--stage", required=True)
-    trainer.add_argument("--group", required=True)
-    trainer.add_argument("--kind", choices=("template", "toolworlds", "speed", "pilot"), required=True)
+    trainer.add_argument("--stage", required=True, help="the stage label in the run id and the run log")
+    trainer.add_argument("--group", required=True, help="the network group of the server job")
+    trainer.add_argument(
+        "--kind",
+        choices=("template", "toolworlds", "speed", "pilot"),
+        required=True,
+        help="the run hf_job_entry.sh starts; pilot takes --rows and --rows-sha256",
+    )
     trainer.add_argument("--rows", default=None, help="pilot: the row file's path in the bucket, e.g. rows/x.jsonl")
     trainer.add_argument("--rows-sha256", default=None, help="pilot: the row file's sha256, checked in the job")
-    trainer.add_argument("--config", required=True)
+    trainer.add_argument("--config", required=True, help="the training config, a path in the checkout")
     trainer.add_argument("--label", required=True, help="run id label, e.g. a-template")
-    trainer.add_argument("--timeout", required=True)
+    trainer.add_argument(
+        "--timeout", required=True, help="the job's time limit, as Hugging Face Jobs reads it (15m, 3h)"
+    )
     trainer.add_argument(
         "--judge-key", default=None, help="NAME=ENV_NAME: the .env value of ENV_NAME as the job secret NAME"
     )
     trainer.set_defaults(func=cmd_trainer)
     check_server = sub.add_parser("check-server")
-    check_server.add_argument("--stage", required=True)
-    check_server.add_argument("--group", required=True)
-    check_server.add_argument("--timeout", required=True)
-    check_server.add_argument("--flavor", default="h200")
+    check_server.add_argument("--stage", required=True, help="the stage label in the run id and the run log")
+    check_server.add_argument("--group", required=True, help="the network group the client joins")
+    check_server.add_argument(
+        "--timeout", required=True, help="the job's time limit, as Hugging Face Jobs reads it (15m, 3h)"
+    )
+    check_server.add_argument("--flavor", default="h200", help="the server job's hardware flavor")
     check_server.set_defaults(func=cmd_check_server)
     check_client = sub.add_parser("check-client")
-    check_client.add_argument("--stage", required=True)
-    check_client.add_argument("--group", default=None)
-    check_client.add_argument("--timeout", required=True)
+    check_client.add_argument("--stage", required=True, help="the stage label in the run id and the run log")
+    check_client.add_argument(
+        "--group", default=None, help="the check-server job's network group, needed with --mode full"
+    )
+    check_client.add_argument(
+        "--timeout", required=True, help="the job's time limit, as Hugging Face Jobs reads it (15m, 3h)"
+    )
     check_client.add_argument("--flavor", default=None, help="default: h200 for --mode single, else cpu-upgrade")
-    check_client.add_argument("--mode", choices=("full", "single", "dry-run"), default="full")
+    check_client.add_argument(
+        "--mode",
+        choices=("full", "single", "dry-run"),
+        default="full",
+        help="full: a CPU client beside a check-server job; single: server and client in one H200 job; dry-run: a mock server in a CPU job",
+    )
     check_client.set_defaults(func=cmd_check_client)
     status = sub.add_parser("status")
-    status.add_argument("jobs", nargs="+")
+    status.add_argument("jobs", nargs="+", help="Hugging Face job ids")
     status.set_defaults(func=cmd_status)
     sub.add_parser("ps").set_defaults(func=cmd_ps)
     logs = sub.add_parser("logs")
-    logs.add_argument("job")
-    logs.add_argument("--grep", default=None)
-    logs.add_argument("--tail", type=int, default=40)
-    logs.add_argument("--width", type=int, default=300)
+    logs.add_argument("job", help="a Hugging Face job id")
+    logs.add_argument("--grep", default=None, help="only the lines matching this regular expression")
+    logs.add_argument("--tail", type=int, default=40, help="lines printed from the end")
+    logs.add_argument("--width", type=int, default=300, help="characters kept of each line")
     logs.set_defaults(func=cmd_logs)
     wait = sub.add_parser("wait")
-    wait.add_argument("job")
-    wait.add_argument("--pattern", required=True)
-    wait.add_argument("--seconds", type=int, default=480)
-    wait.add_argument("--every", type=int, default=30)
-    wait.add_argument("--tail", type=int, default=20)
-    wait.add_argument("--width", type=int, default=300)
+    wait.add_argument("job", help="a Hugging Face job id")
+    wait.add_argument("--pattern", required=True, help="regular expression to wait for in the job's log")
+    wait.add_argument("--seconds", type=int, default=480, help="how long to wait")
+    wait.add_argument("--every", type=int, default=30, help="seconds between reads of the log")
+    wait.add_argument("--tail", type=int, default=20, help="lines printed from the end")
+    wait.add_argument("--width", type=int, default=300, help="characters kept of each line")
     wait.set_defaults(func=cmd_wait)
     cancel = sub.add_parser("cancel")
-    cancel.add_argument("job")
+    cancel.add_argument("job", help="a Hugging Face job id")
     cancel.set_defaults(func=cmd_cancel)
     fetch = sub.add_parser("fetch")
     fetch.add_argument("path", help="path under runs/ in the bucket")
@@ -506,8 +528,8 @@ def parse_args() -> argparse.Namespace:
     put.add_argument("name", help="file name under rows/ in the bucket")
     put.set_defaults(func=cmd_put)
     record = sub.add_parser("record")
-    record.add_argument("job")
-    record.add_argument("--note", default=None)
+    record.add_argument("job", help="a Hugging Face job id")
+    record.add_argument("--note", default=None, help="a note for the run log's line")
     record.add_argument("--ended-utc", default=None, help="end time of a cancelled job, which the API leaves empty")
     record.set_defaults(func=cmd_record)
     return parser.parse_args()

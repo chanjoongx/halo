@@ -121,8 +121,8 @@ async def main_async(args) -> None:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--output", required=True)
-    parser.add_argument("--repeats", type=int, default=2)
+    parser.add_argument("--output", required=True, help="JSONL file the results are appended to")
+    parser.add_argument("--repeats", type=int, default=2, help="bursts per way of sending")
     args = parser.parse_args()
     if not env_str(API_KEY_VARIABLE) or not env_str(ENVIRONMENT_VARIABLE):
         raise SystemExit(f"set {API_KEY_VARIABLE} and {ENVIRONMENT_VARIABLE}")

@@ -38,9 +38,9 @@ def _request(url: str, key: str, body: dict | None = None) -> tuple[dict, dict]:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("route", choices=sorted(HOSTS))
+    parser.add_argument("route", choices=sorted(HOSTS), help="the judge route to probe")
     parser.add_argument("--env-name", default=None, help="the .env variable holding the key")
-    parser.add_argument("--model", required=True)
+    parser.add_argument("--model", required=True, help="the judge model to look for and call")
     parser.add_argument("--no-call", action="store_true", help="skip the one small chat call that reads the limits")
     args = parser.parse_args()
     key = _env_file_value(args.env_name or DEFAULT_ENV_NAMES[args.route])

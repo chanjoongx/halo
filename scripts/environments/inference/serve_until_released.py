@@ -17,7 +17,9 @@ import threading
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--control-port", type=int, default=8001)
+    parser.add_argument(
+        "--control-port", type=int, default=8001, help="port where a client's request releases the server"
+    )
     parser.add_argument("command", nargs=argparse.REMAINDER, help="the server command, after --")
     args = parser.parse_args()
     command = args.command[1:] if args.command[:1] == ["--"] else args.command

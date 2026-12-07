@@ -69,8 +69,15 @@ def paired(base: dict[str, dict], other: dict[str, dict], ids: list[str], field:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--set", nargs=2, action="append", required=True, metavar=("NAME", "EPISODES"))
-    parser.add_argument("--seed", type=int, default=0)
+    parser.add_argument(
+        "--set",
+        nargs=2,
+        action="append",
+        required=True,
+        metavar=("NAME", "EPISODES"),
+        help="a label and its episodes file; repeat for the base and each checkpoint",
+    )
+    parser.add_argument("--seed", type=int, default=0, help="seed of the bootstrap resamples")
     args = parser.parse_args()
     sets = [(name, load(path)) for name, path in args.set]
     print(

@@ -151,21 +151,23 @@ def main() -> None:
     commands = parser.add_subparsers(dest="command", required=True)
     for name in ("check", "mix"):
         p = commands.add_parser(name)
-        p.add_argument("--test-size", type=float, default=0.05)
+        p.add_argument(
+            "--test-size", type=float, default=0.05, help="the eval split's share of the rows, as the config sets it"
+        )
         p.add_argument("--seed", type=int, default=42, help="the config's seed (the sampler's)")
         p.add_argument("--groups", type=int, default=16, help="prompt groups per optimizer step")
-        p.add_argument("--generations", type=int, default=8)
-        p.add_argument("--steps", type=int, default=40)
-        p.add_argument("--scratch", default="/tmp")
+        p.add_argument("--generations", type=int, default=8, help="generations per prompt")
+        p.add_argument("--steps", type=int, default=40, help="optimizer steps of the run")
+        p.add_argument("--scratch", default="/tmp", help="folder for the numbered row file the draw reads")
         if name == "check":
-            p.add_argument("--rows", required=True)
+            p.add_argument("--rows", required=True, help="the run's row file")
             p.add_argument("--steps-json", required=True, help="a run's per-step metrics, a JSON list")
         else:
-            p.add_argument("--base", required=True)
-            p.add_argument("--extra", required=True)
-            p.add_argument("--extra-per-step", type=int, default=4)
+            p.add_argument("--base", required=True, help="row file the mix starts from")
+            p.add_argument("--extra", required=True, help="row file the extra rows come from")
+            p.add_argument("--extra-per-step", type=int, default=4, help="extra rows each step draws")
             p.add_argument("--extra-kinds", required=True, help='JSON counts, e.g. {"standing_impossible": 64, ...}')
-            p.add_argument("--output", required=True)
+            p.add_argument("--output", required=True, help="JSONL file for the laid-out rows")
     args = parser.parse_args()
     {"check": check, "mix": mix}[args.command](args)
 

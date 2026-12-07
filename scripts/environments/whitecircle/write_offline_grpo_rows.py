@@ -10,9 +10,9 @@ import json
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("episodes")
-    parser.add_argument("--limit", type=int, required=True)
-    parser.add_argument("--output", required=True)
+    parser.add_argument("episodes", help="episodes.jsonl of an eval run")
+    parser.add_argument("--limit", type=int, required=True, help="rows written")
+    parser.add_argument("--output", required=True, help="JSONL file for the rows")
     args = parser.parse_args()
     rows = []
     with open(args.episodes, encoding="utf-8") as handle:

@@ -38,7 +38,7 @@ def _task_text(task_id: str, params_version: str, cache: dict) -> str:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("completions", help="the run's completions directory (completions_*/rank*.parquet)")
-    parser.add_argument("--output", default=None)
+    parser.add_argument("--output", default=None, help="also write the joined rows to this JSONL file")
     args = parser.parse_args()
     files = sorted(glob.glob(os.path.join(args.completions, "completions_*", "rank*.parquet")))
     texts: dict[str, str] = {}

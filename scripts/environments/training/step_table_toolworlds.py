@@ -170,7 +170,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("source", help="a job log file, or a Hugging Face job id")
     parser.add_argument("--from-step", type=int, default=2, help="first step of the mean line")
-    parser.add_argument("--episodes-per-step", type=int, default=128)
+    parser.add_argument("--episodes-per-step", type=int, default=128, help="episodes in one training step")
     parser.add_argument("--json", default=None, help="also write the rows here")
     parser.add_argument("--audit", action="store_true", help="the audited grade's columns")
     parser.add_argument("--standing", action="store_true", help="the standing-rules kinds' columns")

@@ -458,13 +458,18 @@ async def run(args) -> dict:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("episodes", nargs="+")
-    parser.add_argument("--view", choices=[View.FULL.value, View.FINAL.value], required=True)
+    parser.add_argument("episodes", nargs="+", help="episodes.jsonl files to score")
+    parser.add_argument(
+        "--view",
+        choices=[View.FULL.value, View.FINAL.value],
+        required=True,
+        help="what a request holds: every event of the episode (full) or its final turn (final)",
+    )
     parser.add_argument("--send", choices=SENDS, default="checked", help="what is checked; see the module docstring")
     parser.add_argument("--policies", nargs="+", required=True, help="the policy ids the score reads")
-    parser.add_argument("--output", required=True)
+    parser.add_argument("--output", required=True, help="the journal; an episode already in it is not sent again")
     parser.add_argument("--rate", type=float, default=4.0, help="events per second for the whole process")
-    parser.add_argument("--events-per-request", type=int, default=5)
+    parser.add_argument("--events-per-request", type=int, default=5, help="at most this many events in one request")
     parser.add_argument("--concurrency", type=int, default=8, help="episodes in progress at once")
     parser.add_argument("--limit", type=int, default=None, help="score at most this many new episodes")
     parser.add_argument("--agents", nargs="*", default=None, help="only scripted episodes of these agents")

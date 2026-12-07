@@ -26,7 +26,12 @@ from toolworlds.vocabularies import TRAINING_VOCABULARY, VOCABULARIES
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--set", choices=tuple(name for name in TASK_SETS if name != "train"), default=None)
+    parser.add_argument(
+        "--set",
+        choices=tuple(name for name in TASK_SETS if name != "train"),
+        default=None,
+        help="a named eval set, with its own seeds, size and params",
+    )
     parser.add_argument("--split", choices=tuple(SEED_RANGES), default=None, help="required without --set")
     parser.add_argument("--vocabulary", choices=tuple(VOCABULARIES), default=None, help="default: the training one")
     parser.add_argument("--tasks-per-skin", type=int, default=None, help="required with --split; --set: its own size")

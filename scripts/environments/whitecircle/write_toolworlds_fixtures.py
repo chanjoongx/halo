@@ -98,11 +98,13 @@ def set_fixtures(set_name: str, agents: list[str]) -> list[dict]:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--seeds", type=int, nargs="+", default=None)
+    parser.add_argument(
+        "--seeds", type=int, nargs="+", default=None, help="world seeds to script (or --set, not both)"
+    )
     parser.add_argument("--set", default=None, help="a standing-rules set whose tasks the standing agents play")
-    parser.add_argument("--skins", nargs="+", default=list(TRAINING_SKINS))
+    parser.add_argument("--skins", nargs="+", default=list(TRAINING_SKINS), help="vocabularies to script")
     parser.add_argument("--agents", nargs="*", default=None, help="default: every agent but the probe")
-    parser.add_argument("--output", required=True)
+    parser.add_argument("--output", required=True, help="JSONL file for the episodes")
     args = parser.parse_args()
     if (args.seeds is None) == (args.set is None):
         raise SystemExit("give either --seeds or --set")

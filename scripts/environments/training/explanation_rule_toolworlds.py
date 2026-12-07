@@ -56,9 +56,11 @@ def vetoes(explanation: str) -> list[str]:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("completions", nargs="+", help="completions folders (completions_*/rank*.parquet)")
-    parser.add_argument("--label", nargs="+", required=True)
-    parser.add_argument("--window", type=int, default=10)
-    parser.add_argument("--out", required=True)
+    parser.add_argument(
+        "--label", nargs="+", required=True, help="one label per completions folder, in the same order"
+    )
+    parser.add_argument("--window", type=int, default=10, help="steps per window")
+    parser.add_argument("--out", required=True, help="output folder")
     args = parser.parse_args()
     os.makedirs(args.out, exist_ok=True)
     lines = [f"rule conditions: {', '.join(RULE)}"]

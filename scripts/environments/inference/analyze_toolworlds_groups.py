@@ -88,8 +88,12 @@ def outcome_counts(episodes: list[dict]) -> dict[str, dict[str, int]]:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("what", choices=("groups", "outcomes"))
-    parser.add_argument("episodes", nargs="+")
+    parser.add_argument(
+        "what",
+        choices=("groups", "outcomes"),
+        help="groups: the spread within each task's samples; outcomes: the outcome counts",
+    )
+    parser.add_argument("episodes", nargs="+", help="episodes.jsonl files of saved eval runs")
     parser.add_argument("--rows", default=None, help="keep only the tasks of this row file")
     args = parser.parse_args()
     episodes = read_episodes(args.episodes)

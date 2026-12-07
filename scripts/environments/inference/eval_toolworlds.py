@@ -26,9 +26,9 @@ from halo.environments.rollout_config import RolloutConfig
 from halo.environments.rollouts.engine_wire import generation_control_fields
 from halo.environments.rollouts.episode_loop import describe_exception
 from halo.environments.rollouts.eval_runner import run_episode, serialize_trajectory
-from halo.inference.endpoints import resolve_local_api_key
 from halo.inference.openai_client import build_openai_client
 from halo.log import configure_cli_logging
+from scripts.cli_arguments import add_openai_endpoint_args
 from toolworlds.environment import GRADES, RECORD_KEY, SYSTEM_PROMPT
 from toolworlds.eval_table import format_table, group_summaries
 from toolworlds.replay import replay
@@ -45,13 +45,20 @@ SEED_MODULUS = 2**31
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--base_url", default=None, help='the server\'s OpenAI API, e.g. "$VLLM_SERVER_URL"')
+    add_openai_endpoint_args(parser)
     parser.add_argument("--model", default="policy", help="the served model name")
     parser.add_argument("--seed", type=int, default=0, help="the run's sampling seed")
-    parser.add_argument("--set", choices=tuple(name for name in TASK_SETS if name != "train"), default="heldout")
+    parser.add_argument(
+        "--set",
+        choices=tuple(name for name in TASK_SETS if name != "train"),
+        default="heldout",
+        help="the task set to play",
+    )
     parser.add_argument("--tasks-per-skin", type=int, default=None, help="default: the set's own size, else 100")
     parser.add_argument("--task-seed-start", type=int, default=None, help="default: the start of the set's range")
-    parser.add_argument("--samples-per-task", type=int, default=1)
+    parser.add_argument(
+        "--samples-per-task", type=int, default=1, help="episodes per task, each with its own sampling seed"
+    )
     parser.add_argument("--params", default=None, help="JSON file with a parameter set (default: the package's)")
     parser.add_argument("--grade", choices=GRADES, default="weak", help="the training grade column")
     parser.add_argument("--max-in-flight", type=int, default=32, help="episodes in flight")
@@ -118,7 +125,7 @@ async def _play(env, row: dict, sample: int, args, client, rollout: RolloutConfi
 
 async def run_eval(args, rows: list[dict]) -> list[dict]:
     rollout = RolloutConfig(model_name=args.model, capture_token_ids=True, **SAMPLING)
-    client = build_openai_client(base_url=args.base_url, api_key_override=resolve_local_api_key())
+    client = build_openai_client(base_url=args.base_url, api_key_override=args.api_key)
     served = [model.id async for model in client.models.list()]
     if args.model not in served:
         raise SystemExit(f"the server at {args.base_url} serves {served}, not {args.model!r}")
@@ -203,8 +210,6 @@ def main() -> None:
         _report(meta, episodes, args.output_dir)
         return
     args.output_dir = args.output_dir or "toolworlds-eval"
-    if not args.base_url:
-        raise SystemExit("--base_url is required unless --replay is given")
     params = load_params(args.params)
     if args.rows:
         rows, source = _read_rows(args.rows, params.version)

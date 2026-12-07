@@ -166,9 +166,9 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--pool", nargs="+", required=True, help="frozen dev episode files of the base model")
     parser.add_argument("--fixtures", required=True, help="prompt 04's scripted episodes")
-    parser.add_argument("--out-dir", required=True)
+    parser.add_argument("--out-dir", required=True, help="output folder")
     parser.add_argument("--manifest", required=True, help="summary line, then one line per selected episode")
-    parser.add_argument("--seed", type=int, default=0)
+    parser.add_argument("--seed", type=int, default=0, help="seed of the draw")
     args = parser.parse_args()
     rng = random.Random(args.seed)
     pool = [episode for path in args.pool for episode in read_paid(path, scripted=False)]

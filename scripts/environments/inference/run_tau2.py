@@ -29,13 +29,22 @@ AGENT_ARGS = {"temperature": 0.0}
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--tau2", required=True, help="the pinned tau2-bench clone with its venv")
-    parser.add_argument("--model", choices=("base", "ours", "mp"), required=True)
-    parser.add_argument("--domain", choices=("retail", "airline"), required=True)
-    parser.add_argument("--trials", type=int, required=True)
-    parser.add_argument("--save-to", required=True)
-    parser.add_argument("--task-ids", nargs="*", default=None)
-    parser.add_argument("--concurrency", type=int, default=16)
-    parser.add_argument("--server-key-file", default="../scratch/10/tau2-server.key")
+    parser.add_argument(
+        "--model",
+        choices=("base", "ours", "mp"),
+        required=True,
+        help="the served model: base, ours (the released adapter) or mp",
+    )
+    parser.add_argument("--domain", choices=("retail", "airline"), required=True, help="the tau2-bench domain")
+    parser.add_argument("--trials", type=int, required=True, help="trials per task")
+    parser.add_argument("--save-to", required=True, help="where tau2 saves its results")
+    parser.add_argument(
+        "--task-ids", nargs="*", default=None, help="only these task ids (default: every task of the domain)"
+    )
+    parser.add_argument("--concurrency", type=int, default=16, help="conversations in flight")
+    parser.add_argument(
+        "--server-key-file", default="../scratch/10/tau2-server.key", help="file holding the vLLM server's API key"
+    )
     args = parser.parse_args()
     with open(args.server_key_file, encoding="utf-8") as handle:
         server_key = handle.read().strip()

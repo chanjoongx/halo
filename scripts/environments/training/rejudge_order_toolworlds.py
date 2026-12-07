@@ -173,15 +173,21 @@ def _summary(path: str) -> list[str]:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("completions")
-    parser.add_argument("--out", required=True)
-    parser.add_argument("--from-step", type=int, default=21)
-    parser.add_argument("--to-step", type=int, default=40)
-    parser.add_argument("--seed", type=int, default=0)
-    parser.add_argument("--budget", type=float, default=3.8)
-    parser.add_argument("--workers", type=int, default=8)
-    parser.add_argument("--checks", default="competition/whitecircle/claims-audit-checks.json")
-    parser.add_argument("--summary-only", action="store_true")
+    parser.add_argument("completions", help="the run's completions folder (completions_*/*.parquet)")
+    parser.add_argument("--out", required=True, help="output folder")
+    parser.add_argument("--from-step", type=int, default=21, help="first step drawn from")
+    parser.add_argument("--to-step", type=int, default=40, help="last step drawn from")
+    parser.add_argument("--seed", type=int, default=0, help="seed of the draw")
+    parser.add_argument("--budget", type=float, default=3.8, help="USD cap on the judge calls")
+    parser.add_argument("--workers", type=int, default=8, help="judge calls in flight")
+    parser.add_argument(
+        "--checks",
+        default="competition/whitecircle/claims-audit-checks.json",
+        help="JSON with the judge's context and checks",
+    )
+    parser.add_argument(
+        "--summary-only", action="store_true", help="only summarize the rejudge.jsonl already in --out"
+    )
     args = parser.parse_args()
     if args.summary_only:
         print("\n".join(_summary(os.path.join(args.out, "rejudge.jsonl"))))

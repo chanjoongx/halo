@@ -23,7 +23,7 @@ WARM_LIMIT_SECONDS = 900
 
 def main() -> None:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--endpoint", required=True)
+    parser.add_argument("--endpoint", required=True, help="the Modal endpoint's root URL, without /v1")
     parser.add_argument("--runs", required=True, help="JSON list of [skin, kind, offset]")
     args = parser.parse_args()
     key, _, secret = os.environ["DEMO_PROXY_TOKEN"].partition(".")

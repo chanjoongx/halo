@@ -6,7 +6,7 @@ a line in the output is not sent again.
 
     OPENROUTER_API_KEY=... python -m scripts.environments.whitecircle.judge_claims_audit <episodes.jsonl> \\
         --keys-file keys.txt --checks competition/whitecircle/claims-audit-checks.json --model <id> --output out.jsonl \\
-        [--base-url <OpenAI-compatible url> --api-key-env NEBIUS_API_KEY] [--reasoning-effort low]
+        [--route nebius --api-key-env NEBIUS_API_KEY] [--reasoning-effort low]
 """
 
 import argparse
@@ -27,6 +27,7 @@ from halo.rewards.terms import (
     metric_key,
     parse_reward_terms,
 )
+from scripts.environments.training.judge_route_probe import HOSTS
 from scripts.environments.whitecircle.score_toolworlds_whitecircle import episode_key, scoring_sample
 from toolworlds.environment import build_tool_registry
 from toolworlds.vocabularies import VOCABULARIES
@@ -48,8 +49,8 @@ def build_composer(args) -> tuple[RewardComposer, JudgeTerm]:
         "reasoning_effort": None if args.reasoning_effort == "none" else args.reasoning_effort,
         "max_concurrency": args.concurrency,
     }
-    if args.base_url:
-        judge |= {"base_url": args.base_url, "api_key_env": args.api_key_env}
+    if args.route != "openrouter":
+        judge |= {"base_url": HOSTS[args.route], "api_key_env": args.api_key_env}
     terms = parse_reward_terms([{"source": "environment"}, judge], ENVIRONMENT_REWARD_SOURCES)
     composer = RewardComposer(terms)
     (term,) = composer.external_terms
@@ -146,20 +147,29 @@ async def run(args) -> dict:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("episodes")
-    parser.add_argument("--keys-file", required=True)
+    parser.add_argument("episodes", help="episodes.jsonl of an eval or training run")
+    parser.add_argument("--keys-file", required=True, help="keys of the episodes to judge, one per line")
     parser.add_argument("--checks", required=True, help="JSON with the judge's context and checks")
-    parser.add_argument("--model", required=True)
-    parser.add_argument("--base-url", default=None, help="an OpenAI-compatible endpoint; default OpenRouter")
-    parser.add_argument("--api-key-env", default=None, help="the key's variable, needed with --base-url")
+    parser.add_argument("--model", required=True, help="the judge model")
+    parser.add_argument(
+        "--route",
+        choices=sorted(HOSTS),
+        default="openrouter",
+        help="the judge's endpoint, as judge_route_probe names it",
+    )
+    parser.add_argument("--api-key-env", default=None, help="the key's variable, needed off OpenRouter")
     parser.add_argument("--reasoning-effort", default="medium", help="low, medium, high or none")
-    parser.add_argument("--output", required=True)
-    parser.add_argument("--concurrency", type=int, default=16)
+    parser.add_argument(
+        "--output", required=True, help="JSONL file for the verdicts; a key already in it is not sent again"
+    )
+    parser.add_argument("--concurrency", type=int, default=16, help="judge calls in flight")
     parser.add_argument("--batch", type=int, default=32, help="episodes per call of RewardComposer.score")
-    parser.add_argument("--limit", type=int, default=None)
+    parser.add_argument("--limit", type=int, default=None, help="judge at most this many episodes")
     args = parser.parse_args()
-    if args.base_url and not args.api_key_env:
-        raise SystemExit("--base-url needs --api-key-env: Halo sends a hosted key only to its own vendor's host")
+    if args.route != "openrouter" and not args.api_key_env:
+        raise SystemExit(
+            "--route needs --api-key-env off OpenRouter: Halo sends a hosted key only to its own vendor's host"
+        )
     print(json.dumps(asyncio.run(run(args))))
 
 
