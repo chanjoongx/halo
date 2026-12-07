@@ -1,0 +1,411 @@
+vllm 0.32.0
+module of Hermes2ProToolParser : vllm.tool_parsers.hermes_tool_parser
+module of ChatCompletionRequest : vllm.entrypoints.openai.chat_completion.protocol
+##### __init__
+    def __init__(self, tokenizer: TokenizerLike, tools: list[Tool] | None = None):
+        super().__init__(tokenizer, tools)
+
+        if is_mistral_tokenizer(tokenizer):
+            logger.error("Detected Mistral tokenizer when using a Hermes model")
+            self.model_tokenizer = tokenizer.tokenizer
+
+        if not self.model_tokenizer:
+            raise ValueError(
+                "The model tokenizer must be passed to the ToolParser "
+                "constructor during construction."
+            )
+
+        # Streaming state: what has been sent to the client.
+        self._sent_content_idx: int = 0
+
+##### adjust_request
+    def adjust_request(
+        self, request: ChatCompletionRequest | ResponsesRequest
+    ) -> ChatCompletionRequest | ResponsesRequest:
+        request = super().adjust_request(request)
+        if request.tools and request.tool_choice != "none":
+            # do not skip special tokens because the tool_call tokens are
+            # marked "special" in some models. Since they are skipped
+            # prior to the call to the tool parser, it breaks tool calling.
+            request.skip_special_tokens = False
+        return request
+
+##### extract_tool_calls
+    def extract_tool_calls(
+        self,
+        model_output: str,
+        request: ChatCompletionRequest,
+    ) -> ExtractedToolCallInformation:
+        # sanity check; avoid unnecessary processing
+        if self.tool_call_start_token not in model_output:
+            return ExtractedToolCallInformation(
+                tools_called=False, tool_calls=[], content=model_output
+            )
+
+        else:
+            try:
+                # there are two possible captures - between tags, or between a
+                # tag and end-of-string so the result of
+                # findall is an array of tuples where one is a function call and
+                # the other is None
+                function_call_tuples = self.tool_call_regex.findall(model_output)
+
+                # load the JSON, and then use it to build the Function and
+                # Tool Call
+                raw_function_calls = [
+                    json.loads(match[0] if match[0] else match[1])
+                    for match in function_call_tuples
+                ]
+                tool_calls = [
+                    ToolCall(
+                        type="function",
+                        function=FunctionCall(
+                            name=function_call["name"],
+                            # function call args are JSON but as a string
+                            arguments=json.dumps(
+                                function_call["arguments"], ensure_ascii=False
+                            ),
+                        ),
+                    )
+                    for function_call in raw_function_calls
+                ]
+
+                content = model_output[: model_output.find(self.tool_call_start_token)]
+                return ExtractedToolCallInformation(
+                    tools_called=True,
+                    tool_calls=tool_calls,
+                    content=content if content else None,
+                )
+
+            except Exception:
+                logger.exception("Error in extracting tool call from response.")
+                return ExtractedToolCallInformation(
+                    tools_called=False, tool_calls=[], content=model_output
+                )
+
+##### start token '<tool_call>' end token '</tool_call>'
+##### regex '<tool_call>(.*?)</tool_call>|<tool_call>(.*)' 8240
+##### entrypoints/anthropic/serving.py 868
+            content.append(
+                AnthropicContentBlock(
+                    type="text",
+                    text=choice.message.content,
+                )
+            )
+
+        for tool_call in choice.message.tool_calls:
+            anthropic_tool_call = AnthropicContentBlock(
+                type="tool_use",
+                id=tool_call.id,
+                name=tool_call.function.name,
+                input=json.loads(tool_call.function.arguments),
+            )
+            content += [anthropic_tool_call]
+
+        # Anthropic's canonical shape for an empty completion is a single
+        # empty text block, not []. Some strict clients assume content[0]
+##### entrypoints/mcp/tool.py 161
+            tool_output_msgs.append(msg)
+        return tool_output_msgs
+
+    async def get_result_parsable_context(self, context: "ConversationContext") -> Any:
+        """This function converts parsable context types to harmony and
+        back so we can use GPTOSS demo python tool
+        """
+        from vllm.entrypoints.openai.responses.context import ParsableContext
+
+        assert isinstance(context, ParsableContext)
+
+        last_msg = context.response_messages[-1]
+        args = json.loads(last_msg.arguments)
+
+        last_msg_harmony = Message(
+            author=Author(role="assistant", name=None),
+            content=[TextContent(text=args["code"])],
+            channel="analysis",
+##### entrypoints/openai/responses/context.py 454
+        if last_message.name.startswith("container"):
+            return "container" in self.available_tools
+        return False
+
+    async def call_python_tool(
+        self,
+        tool_session: Union["ClientSession", Tool],
+        last_msg: ResponseFunctionToolCall,
+    ) -> list[ResponseInputOutputItem]:
+        self.called_tools.add("python")
+        if isinstance(tool_session, Tool):
+            return await tool_session.get_result_parsable_context(self)
+        args = json.loads(last_msg.arguments)
+        param = {
+            "code": args["code"],
+        }
+        result = await tool_session.call_tool("python", param)
+        result_str = result.content[0].text
+##### entrypoints/openai/responses/context.py 481
+        return [message]
+
+    async def call_search_tool(
+        self,
+        tool_session: Union["ClientSession", Tool],
+        last_msg: ResponseFunctionToolCall,
+    ) -> list[ResponseInputOutputItem]:
+        self.called_tools.add("browser")
+        if isinstance(tool_session, Tool):
+            return await tool_session.get_result_parsable_context(self)
+        if envs.VLLM_TOOL_JSON_ERROR_AUTOMATIC_RETRY:
+            try:
+                args = json.loads(last_msg.arguments)
+            except json.JSONDecodeError as e:
+                return _create_json_parse_error_messages(last_msg, e)
+        else:
+            args = json.loads(last_msg.arguments)
+        result = await tool_session.call_tool("search", args)
+##### entrypoints/openai/responses/context.py 485
+        tool_session: Union["ClientSession", Tool],
+        last_msg: ResponseFunctionToolCall,
+    ) -> list[ResponseInputOutputItem]:
+        self.called_tools.add("browser")
+        if isinstance(tool_session, Tool):
+            return await tool_session.get_result_parsable_context(self)
+        if envs.VLLM_TOOL_JSON_ERROR_AUTOMATIC_RETRY:
+            try:
+                args = json.loads(last_msg.arguments)
+            except json.JSONDecodeError as e:
+                return _create_json_parse_error_messages(last_msg, e)
+        else:
+            args = json.loads(last_msg.arguments)
+        result = await tool_session.call_tool("search", args)
+        result_str = result.content[0].text
+
+        message = ResponseFunctionToolCallOutputItem(
+            id=f"fco_{random_uuid()}",
+##### entrypoints/openai/responses/context.py 525
+                    "env":optional[object/dict] "environment variables",
+                    "session_name":optional[str] "session name",
+                    "timeout":optional[int] "timeout in seconds",
+                    "user":optional[str] "user name",
+                }
+        """
+        self.called_tools.add("container")
+        if isinstance(tool_session, Tool):
+            return await tool_session.get_result_parsable_context(self)
+        # tool_name = last_msg.recipient.split(".")[1].split(" ")[0]
+        if envs.VLLM_TOOL_JSON_ERROR_AUTOMATIC_RETRY:
+            try:
+                args = json.loads(last_msg.arguments)
+            except json.JSONDecodeError as e:
+                return _create_json_parse_error_messages(last_msg, e)
+        else:
+            args = json.loads(last_msg.arguments)
+        result = await tool_session.call_tool("exec", args)
+##### entrypoints/openai/responses/context.py 529
+                }
+        """
+        self.called_tools.add("container")
+        if isinstance(tool_session, Tool):
+            return await tool_session.get_result_parsable_context(self)
+        # tool_name = last_msg.recipient.split(".")[1].split(" ")[0]
+        if envs.VLLM_TOOL_JSON_ERROR_AUTOMATIC_RETRY:
+            try:
+                args = json.loads(last_msg.arguments)
+            except json.JSONDecodeError as e:
+                return _create_json_parse_error_messages(last_msg, e)
+        else:
+            args = json.loads(last_msg.arguments)
+        result = await tool_session.call_tool("exec", args)
+        result_str = result.content[0].text
+
+        message = ResponseFunctionToolCallOutputItem(
+            id=f"fco_{random_uuid()}",
+##### entrypoints/openai/responses/utils.py 76
+
+
+def _custom_tool_payload(parsed: Any) -> str | None:
+    if not isinstance(parsed, dict):
+        return None
+    value = parsed.get(CUSTOM_TOOL_INPUT_KEY)
+    return value if isinstance(value, str) else None
+
+
+def decode_custom_tool_input(arguments: str) -> str:
+    """Payload of a completed shim call; bare text is passed through."""
+    try:
+        payload = _custom_tool_payload(json.loads(arguments))
+    except ValueError:
+        return arguments
+    return arguments if payload is None else payload
+
+
+##### parser/harmony.py 223
+                case _SegmentType.REASONING if self.reasoning_parser and text:
+                    reasoning_parts.append(text)
+                case _SegmentType.CONTENT if text:
+                    content_parts.append(text)
+                case _SegmentType.TOOL if self.tool_parser:
+                    recipient = msg.recipient
+                    content_type = msg.content_type
+                    assert recipient is not None
+                    if content_type is not None and "json" not in content_type:
+                        arguments = text
+                    else:
+                        try:
+                            arguments = json.dumps(json.loads(text))
+                        except json.JSONDecodeError:
+                            arguments = text
+                    tool_calls.append(
+                        FunctionCall(
+                            name=extract_function_from_recipient(recipient),
+##### tokenizers/deepseek_v32_encoding.py 84
+        {
+            "name": tool_call["function"]["name"],
+            "arguments": tool_call["function"]["arguments"],
+        }
+        for tool_call in tool_calls
+    ]
+
+
+def encode_arguments_to_dsml(tool_call: dict[str, str]) -> str:
+    p_dsml_template = """<{dsml_token}parameter name="{key}" string="{is_str}">{value}</{dsml_token}parameter>"""
+    P_dsml_strs = []
+    if isinstance(tool_call["arguments"], str):
+        arguments = json.loads(tool_call["arguments"])
+    else:
+        arguments = tool_call["arguments"]
+
+    for k, v in arguments.items():
+        p_dsml_str = p_dsml_template.format(
+##### tokenizers/deepseek_v41_encoding.py 271
+    p_dsml_template = (
+        '<{dsml_token}{tool_parameter_tag_name} name="{key}" string="{is_str}">'
+        "{value}</{dsml_token}{tool_parameter_tag_name}>"
+    )
+    P_dsml_strs = []
+
+    arguments = tool_call["arguments"]
+    if not isinstance(arguments, dict):
+        # Tolerate JSON strings, including double-encoded ones.
+        for _ in range(2):
+            if isinstance(arguments, str):
+                try:
+                    arguments = json.loads(arguments)
+                except Exception:
+                    break
+            else:
+                break
+        if not isinstance(arguments, dict):
+##### tokenizers/deepseek_v4_encoding.py 156
+    Encode tool call arguments into DSML parameter format.
+
+    Args:
+        tool_call: Dict with "name" and "arguments" keys.
+
+    Returns:
+        DSML-formatted parameter string.
+    """
+    p_dsml_template = '<{dsml_token}parameter name="{key}" string="{is_str}">{value}</{dsml_token}parameter>'
+    P_dsml_strs = []
+
+    if isinstance(tool_call["arguments"], str):
+        arguments = json.loads(tool_call["arguments"])
+    else:
+        arguments = tool_call["arguments"]
+
+    for k, v in arguments.items():
+        p_dsml_str = p_dsml_template.format(
+##### tool_parsers/ernie45_tool_parser.py 186
+                self.streamed_args_for_tool.append("")
+
+            extracted_tool_calls = self.extract_tool_calls(
+                cur_text[: end_idx + len(self.tool_call_end_token)], request
+            )
+
+            if len(extracted_tool_calls.tool_calls) == 0:
+                logger.warning("Failed to extract any tool calls.")
+                return None
+            tool_call = extracted_tool_calls.tool_calls[0]
+            self.prev_tool_call_arr[self.current_tool_id] = {
+                "name": tool_call.function.name,
+                "arguments": json.loads(tool_call.function.arguments),
+            }
+            self.streamed_args_for_tool[self.current_tool_id] = (
+                tool_call.function.arguments
+            )
+            delta = DeltaMessage(
+##### tool_parsers/hy_v3_tool_parser.py 517
+        deltas: list[DeltaToolCall] = []
+        while (start_idx := self._buffer.find(self.tool_call_start_token)) != -1:
+            end_idx = self._buffer.find(self.tool_call_end_token, start_idx)
+            if end_idx == -1:
+                break
+            end_idx += len(self.tool_call_end_token)
+            complete_call = self._buffer[start_idx:end_idx]
+            self._buffer = self._buffer[end_idx:]
+            for call in self._extract_tool_calls(complete_call, request):
+                self.current_tool_id += 1
+                arguments = call.function.arguments
+                self.prev_tool_call_arr.append(
+                    {"name": call.function.name, "arguments": json.loads(arguments)}
+                )
+                self.streamed_args_for_tool.append(arguments)
+                deltas.append(
+                    DeltaToolCall(
+                        index=self.current_tool_id,
+##### tool_parsers/k2_horizon_tool_parser.py 353
+                return content
+        if final:
+            self._pending_content = ""
+        return None
+
+    def _streaming_tool_calls(
+        self,
+        tool_calls: list[ToolCall],
+    ) -> list[DeltaToolCall]:
+        deltas: list[DeltaToolCall] = []
+        for index, tool_call in enumerate(tool_calls):
+            arguments_json = tool_call.function.arguments
+            arguments = json.loads(arguments_json)
+            self.prev_tool_call_arr.append(
+                {"name": tool_call.function.name, "arguments": arguments}
+            )
+            self.streamed_args_for_tool.append(arguments_json)
+            deltas.append(
+##### tool_parsers/kimi_k3_tool_parser.py 235
+        call_attrs = self._attrs(attrs)
+        tool_name = call_attrs.get("tool", "")
+        arguments: dict = {}
+        for arg_match in self._arg_re.finditer(body):
+            arg_attrs = self._attrs(arg_match["attrs"])
+            key = arg_attrs.get("key", "")
+            arg_type = arg_attrs.get("type", "string")
+            raw_value = arg_match["val"]
+            if arg_type == "string":
+                arguments[key] = raw_value
+            else:
+                try:
+                    arguments[key] = json.loads(raw_value)
+                except json.JSONDecodeError:
+                    arguments[key] = raw_value
+        if not tool_name:
+            return None
+        return ToolCall(
+##### tool_parsers/lfm2_tool_parser.py 106
+    # Rename for readability. This is NOT a tool id.
+    @property
+    def current_tool_index(self) -> int:
+        return self.current_tool_id
+
+    @current_tool_index.setter
+    def current_tool_index(self, value: int) -> None:
+        self.current_tool_id = value
+
+    @staticmethod
+    def _restore_reserved(tool_call):
+        """Restore parameter names renamed by ``rename_reserved_kwargs``."""
+        arguments = json.loads(tool_call.function.arguments)
+        restored = restore_reserved_kwarg_names(arguments)
+        if restored != arguments:
+            tool_call.function.arguments = json.dumps(restored, ensure_ascii=False)
+        return tool_call
+
+W1207 10:57:27.009000 4 torch/utils/cpp_extension.py:178] No CUDA runtime is found, using CUDA_HOME='/usr/local/cuda'
