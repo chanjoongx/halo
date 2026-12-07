@@ -1,5 +1,5 @@
 """Stage 10 Part 3: run the application trial. Each episode gets a fresh shop database behind its own reference MCP SQLite
-server (stdio), the shop rules as system prompt and one request; the agent (``base`` or ``ours`` on the tau2 agent server)
+server (stdio), the shop rules as system prompt and one request; the agent (``base``, ``ours`` or ``mp`` on the tau2 agent server)
 calls the server's tools until it answers without a call or reaches 12 turns. Sampling is our eval's (temperature 0.7,
 top-p 0.95, 1,024 tokens a turn) with a seed per sample, the same for both models. One JSON line per episode.
 
@@ -121,7 +121,7 @@ async def run(args) -> None:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--model", choices=("base", "ours"), required=True)
+    parser.add_argument("--model", choices=("base", "ours", "mp"), required=True)
     parser.add_argument("--out", required=True)
     parser.add_argument("--samples", type=int, default=3)
     parser.add_argument("--scenarios", nargs="*", default=None)
