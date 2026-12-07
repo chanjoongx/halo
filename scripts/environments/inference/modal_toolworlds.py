@@ -220,6 +220,8 @@ TEST_COMMANDS = (
     "tests/cpu/environments/test_toolworlds_environment.py",
     f"python -m pytest -p no:cacheprovider -q -m cpu -rfE {_XDIST} tests/cpu/conventions",
     f"python -m pytest -p no:cacheprovider -q -m cpu -rfE {_XDIST} tests/cpu/environments",
+    # The whole CPU tier, as the Makefile's test-cpu runs it.
+    f"python -m pytest -p no:cacheprovider -q -m cpu -rfE {_XDIST} tests/cpu",
 )
 
 
