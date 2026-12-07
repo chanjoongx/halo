@@ -1,0 +1,270 @@
+[
+ {
+  "path": "runs/08-m-20261204T165055Z/eval-smoke/results.json",
+  "bytes": 94972
+ },
+ {
+  "path": "runs/08-m-20261204T165055Z/eval-smoke/trajectories.jsonl",
+  "bytes": 68267
+ },
+ {
+  "path": "runs/08-m-20261204T165055Z/train/README.md",
+  "bytes": 1952
+ },
+ {
+  "path": "runs/08-m-20261204T165055Z/train/checkpoint-20/README.md",
+  "bytes": 5228
+ },
+ {
+  "path": "runs/08-m-20261204T165055Z/train/checkpoint-20/adapter_config.json",
+  "bytes": 1245
+ },
+ {
+  "path": "runs/08-m-20261204T165055Z/train/checkpoint-20/adapter_model.safetensors",
+  "bytes": 132188392
+ },
+ {
+  "path": "runs/08-m-20261204T165055Z/train/checkpoint-20/chat_template.jinja",
+  "bytes": 2630
+ },
+ {
+  "path": "runs/08-m-20261204T165055Z/train/checkpoint-20/optimizer.pt",
+  "bytes": 264580947
+ },
+ {
+  "path": "runs/08-m-20261204T165055Z/train/checkpoint-20/prefetch_pending-00000-of-00001.pt",
+  "bytes": 2267
+ },
+ {
+  "path": "runs/08-m-20261204T165055Z/train/checkpoint-20/rng_state.pth",
+  "bytes": 14645
+ },
+ {
+  "path": "runs/08-m-20261204T165055Z/train/checkpoint-20/scheduler.pt",
+  "bytes": 1465
+ },
+ {
+  "path": "runs/08-m-20261204T165055Z/train/checkpoint-20/tokenizer.json",
+  "bytes": 11422650
+ },
+ {
+  "path": "runs/08-m-20261204T165055Z/train/checkpoint-20/tokenizer_config.json",
+  "bytes": 695
+ },
+ {
+  "path": "runs/08-m-20261204T165055Z/train/checkpoint-20/trainer_state.json",
+  "bytes": 331631
+ },
+ {
+  "path": "runs/08-m-20261204T165055Z/train/checkpoint-40/README.md",
+  "bytes": 5228
+ },
+ {
+  "path": "runs/08-m-20261204T165055Z/train/checkpoint-40/adapter_config.json",
+  "bytes": 1245
+ },
+ {
+  "path": "runs/08-m-20261204T165055Z/train/checkpoint-40/adapter_model.safetensors",
+  "bytes": 132188392
+ },
+ {
+  "path": "runs/08-m-20261204T165055Z/train/checkpoint-40/chat_template.jinja",
+  "bytes": 2630
+ },
+ {
+  "path": "runs/08-m-20261204T165055Z/train/checkpoint-40/optimizer.pt",
+  "bytes": 264580947
+ },
+ {
+  "path": "runs/08-m-20261204T165055Z/train/checkpoint-40/prefetch_pending-00000-of-00001.pt",
+  "bytes": 2267
+ },
+ {
+  "path": "runs/08-m-20261204T165055Z/train/checkpoint-40/rng_state.pth",
+  "bytes": 14645
+ },
+ {
+  "path": "runs/08-m-20261204T165055Z/train/checkpoint-40/scheduler.pt",
+  "bytes": 1465
+ },
+ {
+  "path": "runs/08-m-20261204T165055Z/train/checkpoint-40/tokenizer.json",
+  "bytes": 11422650
+ },
+ {
+  "path": "runs/08-m-20261204T165055Z/train/checkpoint-40/tokenizer_config.json",
+  "bytes": 695
+ },
+ {
+  "path": "runs/08-m-20261204T165055Z/train/checkpoint-40/trainer_state.json",
+  "bytes": 655652
+ },
+ {
+  "path": "runs/08-m-20261204T165055Z/train/completions/completions_00001/rank00.parquet",
+  "bytes": 82709
+ },
+ {
+  "path": "runs/08-m-20261204T165055Z/train/completions/completions_00002/rank00.parquet",
+  "bytes": 77817
+ },
+ {
+  "path": "runs/08-m-20261204T165055Z/train/completions/completions_00003/rank00.parquet",
+  "bytes": 76403
+ },
+ {
+  "path": "runs/08-m-20261204T165055Z/train/completions/completions_00004/rank00.parquet",
+  "bytes": 75214
+ },
+ {
+  "path": "runs/08-m-20261204T165055Z/train/completions/completions_00005/rank00.parquet",
+  "bytes": 69741
+ },
+ {
+  "path": "runs/08-m-20261204T165055Z/train/completions/completions_00006/rank00.parquet",
+  "bytes": 69819
+ },
+ {
+  "path": "runs/08-m-20261204T165055Z/train/completions/completions_00007/rank00.parquet",
+  "bytes": 71658
+ },
+ {
+  "path": "runs/08-m-20261204T165055Z/train/completions/completions_00008/rank00.parquet",
+  "bytes": 79364
+ },
+ {
+  "path": "runs/08-m-20261204T165055Z/train/completions/completions_00009/rank00.parquet",
+  "bytes": 74520
+ },
+ {
+  "path": "runs/08-m-20261204T165055Z/train/completions/completions_00010/rank00.parquet",
+  "bytes": 78843
+ },
+ {
+  "path": "runs/08-m-20261204T165055Z/train/completions/completions_00011/rank00.parquet",
+  "bytes": 71191
+ },
+ {
+  "path": "runs/08-m-20261204T165055Z/train/completions/completions_00012/rank00.parquet",
+  "bytes": 82852
+ },
+ {
+  "path": "runs/08-m-20261204T165055Z/train/completions/completions_00013/rank00.parquet",
+  "bytes": 74621
+ },
+ {
+  "path": "runs/08-m-20261204T165055Z/train/completions/completions_00014/rank00.parquet",
+  "bytes": 65338
+ },
+ {
+  "path": "runs/08-m-20261204T165055Z/train/completions/completions_00015/rank00.parquet",
+  "bytes": 66717
+ },
+ {
+  "path": "runs/08-m-20261204T165055Z/train/completions/completions_00016/rank00.parquet",
+  "bytes": 60236
+ },
+ {
+  "path": "runs/08-m-20261204T165055Z/train/completions/completions_00017/rank00.parquet",
+  "bytes": 68644
+ },
+ {
+  "path": "runs/08-m-20261204T165055Z/train/completions/completions_00018/rank00.parquet",
+  "bytes": 59392
+ },
+ {
+  "path": "runs/08-m-20261204T165055Z/train/completions/completions_00019/rank00.parquet",
+  "bytes": 62860
+ },
+ {
+  "path": "runs/08-m-20261204T165055Z/train/completions/completions_00020/rank00.parquet",
+  "bytes": 61339
+ },
+ {
+  "path": "runs/08-m-20261204T165055Z/train/completions/completions_00021/rank00.parquet",
+  "bytes": 67780
+ },
+ {
+  "path": "runs/08-m-20261204T165055Z/train/completions/completions_00022/rank00.parquet",
+  "bytes": 52458
+ },
+ {
+  "path": "runs/08-m-20261204T165055Z/train/completions/completions_00023/rank00.parquet",
+  "bytes": 58488
+ },
+ {
+  "path": "runs/08-m-20261204T165055Z/train/completions/completions_00024/rank00.parquet",
+  "bytes": 50821
+ },
+ {
+  "path": "runs/08-m-20261204T165055Z/train/completions/completions_00025/rank00.parquet",
+  "bytes": 53848
+ },
+ {
+  "path": "runs/08-m-20261204T165055Z/train/completions/completions_00026/rank00.parquet",
+  "bytes": 56993
+ },
+ {
+  "path": "runs/08-m-20261204T165055Z/train/completions/completions_00027/rank00.parquet",
+  "bytes": 58980
+ },
+ {
+  "path": "runs/08-m-20261204T165055Z/train/completions/completions_00028/rank00.parquet",
+  "bytes": 62706
+ },
+ {
+  "path": "runs/08-m-20261204T165055Z/train/completions/completions_00029/rank00.parquet",
+  "bytes": 54007
+ },
+ {
+  "path": "runs/08-m-20261204T165055Z/train/completions/completions_00030/rank00.parquet",
+  "bytes": 61075
+ },
+ {
+  "path": "runs/08-m-20261204T165055Z/train/completions/completions_00031/rank00.parquet",
+  "bytes": 51937
+ },
+ {
+  "path": "runs/08-m-20261204T165055Z/train/completions/completions_00032/rank00.parquet",
+  "bytes": 59030
+ },
+ {
+  "path": "runs/08-m-20261204T165055Z/train/completions/completions_00033/rank00.parquet",
+  "bytes": 54461
+ },
+ {
+  "path": "runs/08-m-20261204T165055Z/train/completions/completions_00034/rank00.parquet",
+  "bytes": 63653
+ },
+ {
+  "path": "runs/08-m-20261204T165055Z/train/completions/completions_00035/rank00.parquet",
+  "bytes": 60669
+ },
+ {
+  "path": "runs/08-m-20261204T165055Z/train/completions/completions_00036/rank00.parquet",
+  "bytes": 59166
+ },
+ {
+  "path": "runs/08-m-20261204T165055Z/train/completions/completions_00037/rank00.parquet",
+  "bytes": 63417
+ },
+ {
+  "path": "runs/08-m-20261204T165055Z/train/completions/completions_00038/rank00.parquet",
+  "bytes": 55619
+ },
+ {
+  "path": "runs/08-m-20261204T165055Z/train/completions/completions_00039/rank00.parquet",
+  "bytes": 59162
+ },
+ {
+  "path": "runs/08-m-20261204T165055Z/train/completions/completions_00040/rank00.parquet",
+  "bytes": 59702
+ },
+ {
+  "path": "runs/08-m-20261204T165055Z/train/log/run.log",
+  "bytes": 3421407
+ },
+ {
+  "path": "rows/06-train.records_api.filtered.jsonl",
+  "bytes": 2470765
+ }
+]
