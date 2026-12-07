@@ -235,8 +235,15 @@ def viewer_report(datasets: list[str], row_offsets: dict[str, list[int]]) -> dic
                 if valid.status_code == 200 and valid.json().get("viewer") or time.monotonic() - began > 1200:
                     break
                 time.sleep(30)
-            splits = http.get("/splits", params={"dataset": dataset})
+            while True:
+                splits = http.get("/splits", params={"dataset": dataset})
+                body = splits.json() if splits.status_code == 200 else {}
+                if not body.get("pending") or time.monotonic() - began > 1200:
+                    break
+                time.sleep(30)
             entry["splits_http"] = splits.status_code
+            entry["splits_pending"] = body.get("pending", [])
+            entry["splits_failed"] = body.get("failed", [])
             sizes = http.get("/size", params={"dataset": dataset})
             rows_by = {}
             if sizes.status_code == 200:
@@ -525,6 +532,7 @@ def viewer_check(datasets: str, stage: str, row_offsets: str = "{}") -> None:
     _write(run_id, "viewer.json", json.dumps(report, indent=1) + "\n")
     for dataset, entry in report.items():
         print(dataset, entry["is_valid"], "splits HTTP", entry["splits_http"], entry.get("rows_at_offsets", ""))
+        print("  pending:", entry["splits_pending"], "failed:", json.dumps(entry["splits_failed"])[:600])
         for name, config in entry["configs"].items():
             print(f"  {name}: HTTP {config['first_rows_http']}, {config['num_rows']} rows, {config['columns']}")
 
