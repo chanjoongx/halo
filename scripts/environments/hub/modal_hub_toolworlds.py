@@ -46,13 +46,12 @@ STAGED = f"{MOUNT}/hub/staged"
 app = modal.App("toolworlds-hub")
 hub_image = (
     modal.Image.debian_slim(python_version="3.12")
-    .pip_install("huggingface_hub==2.5.0", "pyarrow==21.0.0")
+    .pip_install("huggingface_hub==2.5.0", "pyarrow==21.0.0", "gradio_client==2.7.2")
     .env({"PYTHONPATH": "/workspace", "TOOLWORLDS_COMMIT": COMMIT})
 )
 if _ARCHIVE is not None:
     hub_image = hub_image.add_local_file(_ARCHIVE, CHECKOUT_ARCHIVE)
-space_check_image = hub_image.pip_install("gradio_client==2.7.2")
-with space_check_image.imports():
+with hub_image.imports():
     from gradio_client import Client
 
 # The demo server's key, read at launch from the local file DEMO_SERVER_KEY_FILE names; only space_settings holds it.
@@ -229,7 +228,7 @@ def space_settings(repo_id: str, variables: dict[str, str]) -> dict:
     }
 
 
-@app.function(image=space_check_image, secrets=[hf_secret], cpu=1, memory=2048, timeout=3000)
+@app.function(image=hub_image, secrets=[hf_secret], cpu=1, memory=2048, timeout=3000)
 def check_space(repo_id: str, live_runs: list[list]) -> dict:
     """Wait until the Space runs, open every recorded task through its API, then play ``live_runs`` ([skin, kind,
     offset] each) one after another, timing each."""
