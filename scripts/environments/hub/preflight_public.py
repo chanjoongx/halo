@@ -1,0 +1,514 @@
+"""The check to run right before each repo goes public: it changes nothing and prints pass or fail per item.
+
+1. ``manifest``: ``competition/submission.yaml`` parses, has the template's keys and value types, every path it names
+   exists at ``HEAD``, and every number of ``SUBMISSION.md`` is in it.
+2. ``hub-files``: each Hub repo's files and hashes equal its committed manifest (on Modal, where the token is).
+3. ``links``: every link in the writeup, the cards and the Space text points at a repo or file that exists.
+4. ``dashes-hangul``: no en or em dash and no Hangul in those texts, ``SUBMISSION.md`` and ``submission.yaml``.
+5. ``env-file``: no ``.env`` is tracked or was ever committed on ``origin/work``.
+6. ``trufflehog-git`` and ``trufflehog-tree``: no verified secret in the history of ``origin/work`` or in the tree at
+   ``HEAD``; unverified findings are listed for a reader to judge.
+7. ``user-name`` and ``addresses``: the PC's user folder name and email addresses outside reserved test domains, in the
+   tree and in the history of this branch's own commits; each hit is listed with its commit and file, masked.
+
+    MODAL_PROFILE=halo TZ=KST-9 PYTHONUTF8=1 MSYS_NO_PATHCONV=1 modal run -m scripts.environments.hub.preflight_public \\
+        --trufflehog <path to trufflehog 3.100.1> --out <report.json outside the repo>
+"""
+
+import datetime
+import hashlib
+import json
+import os
+import pathlib
+import re
+import subprocess
+import sys
+import tarfile
+import tempfile
+import urllib.error
+import urllib.request
+
+import modal
+import yaml
+from huggingface_hub import HfApi, hf_hub_download
+from huggingface_hub.errors import EntryNotFoundError, RepositoryNotFoundError
+
+from scripts.environments.hub.modal_hub_toolworlds import hub_image
+from scripts.environments.inference.modal_toolworlds import hf_secret
+
+BRANCH = "origin/work"
+OWNER = "chanjoongx"
+# Each Hub repo and where its expected files are recorded.
+HUB_REPOS = {
+    "toolworlds-qwen3-4b-lora": "model",
+    "toolworlds-train": "dataset",
+    "toolworlds-eval": "dataset",
+    "toolworlds-evidence": "dataset",
+    "toolworlds-trajectories": "dataset",
+    "toolworlds-demo": "space",
+}
+CARDS = [f"competition/hub/{name}/README.md" for name in HUB_REPOS if name != "toolworlds-demo"]
+SPACE_TEXT = ["competition/space/README.md", "competition/space/page.md", "competition/space/sources.md"]
+WRITEUP = ["competition/writeup/WRITEUP.md", "competition/writeup/sources.md"]
+TEXTS = [*WRITEUP, *CARDS, *SPACE_TEXT, "competition/SUBMISSION.md", "competition/submission.yaml"]
+DASH = re.compile("[–—]")
+HANGUL = re.compile("[ᄀ-ᇿ㄰-㆏가-힣]")
+URL = re.compile(r"https?://[^\s)<>\]\"'`|]+")
+EMAIL = re.compile(
+    r"(?<![\w.%+-])[A-Za-z0-9][A-Za-z0-9._%+-]*@([A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,})(?![\w(])"
+)
+RESERVED = ("example.com", "example.org", "example.net")
+RESERVED_SUFFIXES = (".example", ".test", ".invalid", ".localhost")
+
+app = modal.App("toolworlds-preflight")
+
+
+def _git(*args: str, check: bool = True) -> str:
+    done = subprocess.run(["git", *args], capture_output=True, text=True, encoding="utf-8", errors="replace")
+    if check and done.returncode:
+        raise SystemExit(f"git {' '.join(args)}: {done.stderr.strip()}")
+    return done.stdout
+
+
+def _sha256(path: str) -> str:
+    digest = hashlib.sha256()
+    with open(path, "rb") as handle:
+        for block in iter(lambda: handle.read(1 << 20), b""):
+            digest.update(block)
+    return digest.hexdigest()
+
+
+@app.function(image=hub_image, secrets=[hf_secret], cpu=2, memory=4096, timeout=1800)
+def hub_report(expected: dict[str, dict], links: list[str]) -> dict:
+    """Read-only: each repo's files against ``expected`` (repo id to type and {path: [bytes, sha256]}), and whether
+    each Hub link resolves, with the token and without it."""
+    api = HfApi()
+    repos = {}
+    for repo_id, spec in expected.items():
+        try:
+            info = api.repo_info(repo_id, repo_type=spec["type"], files_metadata=True)
+        except RepositoryNotFoundError:
+            repos[repo_id] = {"exists": False}
+            continue
+        found, problems = {}, []
+        for sibling in info.siblings:
+            if sibling.rfilename == ".gitattributes":
+                continue
+            if sibling.lfs:
+                found[sibling.rfilename] = [sibling.size, sibling.lfs.sha256]
+            else:
+                path = hf_hub_download(repo_id, sibling.rfilename, repo_type=spec["type"], revision=info.sha)
+                found[sibling.rfilename] = [os.path.getsize(path), _sha256(path)]
+        for path in sorted(set(spec["files"]) | set(found)):
+            if path not in found:
+                problems.append(f"missing on the Hub: {path}")
+            elif path not in spec["files"]:
+                problems.append(f"not in the manifest: {path}")
+            elif found[path] != spec["files"][path]:
+                problems.append(f"differs: {path} (Hub {found[path][0]} bytes, manifest {spec['files'][path][0]})")
+        repos[repo_id] = {
+            "exists": True,
+            "private": info.private,
+            "sha": info.sha,
+            "files": len(found),
+            "problems": problems,
+        }
+    checked = {}
+    for link in links:
+        match = re.match(
+            r"https://huggingface\.co/(datasets/|spaces/)?([^/]+/[^/#?]+)(?:/(blob|resolve|tree)/([^/]+)/(.+))?", link
+        )
+        if not match:
+            checked[link] = {"ok": False, "why": "not a repo link"}
+            continue
+        kind = {"datasets/": "dataset", "spaces/": "space"}.get(match.group(1) or "", "model")
+        repo_id, revision, path = match.group(2), match.group(4), match.group(5)
+        anonymous = urllib.request.Request(f"https://huggingface.co/api/{kind}s/{repo_id}", method="GET")
+        try:
+            with urllib.request.urlopen(anonymous, timeout=30) as reply:
+                public = reply.status == 200
+        except urllib.error.HTTPError:
+            public = False
+        try:
+            api.repo_info(repo_id, repo_type=kind)
+            if path is None:
+                ok = True
+            elif match.group(3) == "tree":
+                ok = any(api.list_repo_tree(repo_id, path_in_repo=path, repo_type=kind, revision=revision))
+            else:
+                ok = api.file_exists(repo_id, path.split("#")[0], repo_type=kind, revision=revision)
+            checked[link] = {"ok": bool(ok), "public": public, "why": "" if ok else "no such file"}
+        except (RepositoryNotFoundError, EntryNotFoundError):
+            checked[link] = {"ok": False, "public": public, "why": "no such repo"}
+    return {"repos": repos, "links": checked}
+
+
+def _template() -> dict:
+    _git("fetch", "--quiet", "halo", "competition")
+    return yaml.safe_load(_git("show", "FETCH_HEAD:competition/submission.yaml"))
+
+
+def _walk(ours, template, path: str = "") -> list[str]:
+    problems = []
+    if path == ".extra":
+        return [f".extra.{key} is not a quoted string" for key, value in ours.items() if not isinstance(value, str)]
+    if isinstance(template, dict):
+        if not isinstance(ours, dict):
+            return [f"{path}: not a mapping"]
+        if set(ours) != set(template):
+            problems.append(
+                f"{path}: keys differ: extra {sorted(set(ours) - set(template))}, missing {sorted(set(template) - set(ours))}"
+            )
+        for key in set(ours) & set(template):
+            problems += _walk(ours[key], template[key], f"{path}.{key}")
+    elif template is None:
+        if ours is not None and not isinstance(ours, (int, float)):
+            problems.append(f"{path}: {type(ours).__name__} where the template has an empty number")
+    elif type(ours) is not type(template) and not all(isinstance(v, (int, float)) for v in (ours, template)):
+        problems.append(f"{path}: {type(ours).__name__} where the template has {type(template).__name__}")
+    return problems
+
+
+def _named_paths(manifest: dict) -> list[str]:
+    """The repo paths the manifest's fields name: files, folders and the modules and scripts of its commands."""
+    paths = []
+    run, finetune = manifest.get("run", {}), manifest.get("finetune", {})
+    paths += [v for v in (run.get("config"), finetune.get("recipe")) if v]
+    paths += [p.strip() for p in (finetune.get("dataset_code") or "").split(",") if p.strip()]
+    for value in [*manifest.get("artifacts", []), *manifest.get("trajectories", [])]:
+        if not value.startswith("http"):
+            paths.append(value)
+    for command in (run.get("command"), finetune.get("command"), finetune.get("eval_command")):
+        for module in re.findall(r"-m\s+([\w.]+)", command or ""):
+            paths.append(module.replace(".", "/") + ".py")
+        paths += re.findall(
+            r"(?<![\w/$])((?:competition|scripts|toolworlds)/[\w./-]+\.(?:py|sh|yaml|json))", command or ""
+        )
+    return sorted(set(paths))
+
+
+def check_manifest() -> dict:
+    sys.path.insert(0, "competition/writeup")
+    from make_figures import _norm, numbers  # noqa: PLC0415  the writeup's number reader, a script folder, local only
+
+    text = _git("show", "HEAD:competition/submission.yaml")
+    manifest = yaml.safe_load(text)
+    problems = _walk(manifest, _template())
+    for path in _named_paths(manifest):
+        if subprocess.run(["git", "cat-file", "-e", f"HEAD:{path.rstrip('/')}"], capture_output=True).returncode:
+            problems.append(f"names a path missing at HEAD: {path}")
+    held = {_norm(t) for t in numbers(text)}
+    summary = _git("show", "HEAD:competition/SUBMISSION.md")
+    problems += [f"SUBMISSION.md number not in the manifest: {t}" for t in numbers(summary) if _norm(t) not in held]
+    return {"ok": not problems, "paths_checked": len(_named_paths(manifest)), "problems": problems}
+
+
+def _expected_hub() -> dict[str, dict]:
+    expected = {}
+    for name, kind in HUB_REPOS.items():
+        folder = f"competition/hub/{name}"
+        if name == "toolworlds-trajectories":
+            summary = json.loads(_git("show", "HEAD:competition/runs/13-trajectories/summary.json"))["archive"]
+            card = _git("show", f"HEAD:{folder}/README.md").encode("utf-8")
+            files = {
+                "trajectories.tar.gz": [summary["bytes"], summary["sha256"]],
+                "README.md": [len(card), hashlib.sha256(card).hexdigest()],
+            }
+        else:
+            spec = json.loads(_git("show", f"HEAD:{folder}/manifest.json"))
+            files = {path: [entry["bytes"], entry["sha256"]] for path, entry in spec["files"].items()}
+        expected[f"{OWNER}/{name}"] = {"type": kind, "files": files}
+    return expected
+
+
+# Hub pages that are not repos: checked as plain web pages.
+HUB_SITE = ("docs", "blog", "papers", "pricing", "join", "learn", "settings", "api")
+
+
+def _hub_repo_link(url: str) -> bool:
+    parts = url.split("/")
+    return url.startswith("https://huggingface.co/") and len(parts) > 4 and parts[3] not in HUB_SITE
+
+
+def _links() -> list[str]:
+    found = []
+    for path in [*WRITEUP, *CARDS, *SPACE_TEXT]:
+        for url in URL.findall(_git("show", f"HEAD:{path}")):
+            found.append(url.rstrip(".,;:"))
+    return sorted(set(found))
+
+
+def _http_status(url: str) -> int:
+    request = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"}, method="GET")
+    try:
+        with urllib.request.urlopen(request, timeout=30) as reply:
+            return reply.status
+    except urllib.error.HTTPError as error:
+        return error.code
+    except (urllib.error.URLError, OSError):
+        return 0
+
+
+def check_other_links(links: list[str]) -> dict:
+    """GitHub links through ``gh api`` (repo, and the file or folder at its ref); the rest by an HTTP GET."""
+    results = {}
+    for link in links:
+        if _hub_repo_link(link):
+            continue
+        match = re.match(r"https://github\.com/([^/]+/[^/#?]+)(?:/(?:blob|tree)/([^/]+)/([^#?]+))?", link)
+        if match:
+            repo, ref, path = match.groups()
+            api_path = f"repos/{repo}" if path is None else f"repos/{repo}/contents/{path}?ref={ref}"
+            done = subprocess.run(["gh", "api", api_path, "--silent"], capture_output=True, text=True)
+            results[link] = {
+                "ok": done.returncode == 0,
+                "why": "" if done.returncode == 0 else done.stderr.strip()[:120],
+            }
+        else:
+            status = _http_status(link)
+            blocked = status in (401, 403, 429)
+            results[link] = {
+                "ok": 200 <= status < 400 or blocked,
+                "status": status,
+                "why": "refuses automated reading" if blocked else "",
+            }
+    return results
+
+
+def check_texts() -> dict:
+    counts = {}
+    for path in TEXTS:
+        text = _git("show", f"HEAD:{path}")
+        counts[path] = [len(DASH.findall(text)), len(HANGUL.findall(text))]
+    bad = {path: c for path, c in counts.items() if any(c)}
+    return {
+        "ok": not bad,
+        "files": len(counts),
+        "problems": [f"{p}: {c[0]} dashes, {c[1]} Hangul" for p, c in bad.items()],
+    }
+
+
+def check_env_file() -> dict:
+    tracked = [p for p in _git("ls-files").splitlines() if p == ".env" or p.endswith("/.env")]
+    ever = sorted(
+        {
+            line.split(" ", 1)[1]
+            for line in _git("rev-list", "--objects", BRANCH).splitlines()
+            if " " in line and (line.endswith(" .env") or line.endswith("/.env"))
+        }
+    )
+    return {"ok": not tracked and not ever, "tracked": tracked, "in_history": ever}
+
+
+def _trufflehog(binary: str, *args: str) -> list[dict]:
+    done = subprocess.run(
+        [binary, *args, "--json", "--no-update"], capture_output=True, text=True, encoding="utf-8", errors="replace"
+    )
+    findings = []
+    for line in done.stdout.splitlines():
+        try:
+            item = json.loads(line)
+        except json.JSONDecodeError:
+            continue
+        if "DetectorName" not in item:
+            continue
+        data = item.get("SourceMetadata", {}).get("Data", {})
+        where = data.get("Git") or data.get("Filesystem") or {}
+        raw = item.get("Raw") or ""
+        findings.append(
+            {
+                "detector": item["DetectorName"],
+                "verified": item.get("Verified", False),
+                "commit": (where.get("commit") or "")[:12],
+                "file": where.get("file", ""),
+                "line": where.get("line"),
+                "shape": f"{raw[:4]}... ({len(raw)} characters)",
+            }
+        )
+    return findings
+
+
+def check_trufflehog(binary: str) -> dict:
+    history = _trufflehog(binary, "git", pathlib.Path.cwd().as_uri(), f"--branch={BRANCH.split('/', 1)[1]}")
+    with tempfile.TemporaryDirectory() as tree:
+        archive = os.path.join(tree, "head.tar")
+        subprocess.run(["git", "archive", "--format=tar", "-o", archive, "HEAD"], check=True)
+        with tarfile.open(archive) as handle:
+            handle.extractall(os.path.join(tree, "head"), filter="data")
+        os.remove(archive)
+        files = _trufflehog(binary, "filesystem", os.path.join(tree, "head"))
+        for item in files:
+            item["file"] = os.path.relpath(item["file"], os.path.join(tree, "head")) if item["file"] else ""
+    return {
+        "git": {
+            "ok": not any(f["verified"] for f in history),
+            "verified": sum(f["verified"] for f in history),
+            "unverified": [f for f in history if not f["verified"]],
+        },
+        "tree": {
+            "ok": not any(f["verified"] for f in files),
+            "verified": sum(f["verified"] for f in files),
+            "unverified": [f for f in files if not f["verified"]],
+        },
+    }
+
+
+def _mask(address: str) -> str:
+    local, _, domain = address.partition("@")
+    return f"{local[0]}***@{domain}"
+
+
+def _reserved(domain: str) -> bool:
+    domain = domain.lower()
+    return domain in RESERVED or domain == "localhost" or domain.endswith(RESERVED_SUFFIXES)
+
+
+def check_name_and_addresses(user_name: str, base: str) -> dict:
+    """The user folder name and the addresses outside reserved domains: in the tree at HEAD (an address also in the
+    base commit's tree is Halo's own and listed apart), and in this branch's own commits (patches, messages, author and
+    committer)."""
+    name = re.compile(re.escape(user_name), re.I)
+    tree_name = [
+        line.split(":")[1]
+        for line in _git("grep", "--text", "-i", "-c", "-F", user_name, "HEAD", check=False).splitlines()
+    ]
+    base_addresses = {
+        m.group(0).lower()
+        for m in EMAIL.finditer(
+            _git("grep", "-h", "-I", "-o", "-E", r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}", base, check=False)
+        )
+    }
+    tree_addresses = {}
+    for line in _git(
+        "grep", "-I", "-n", "-o", "-E", r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}", "HEAD", check=False
+    ).splitlines():
+        _, path, number, found = line.split(":", 3)
+        for match in EMAIL.finditer(found):
+            if _reserved(match.group(1)) or match.group(0).lower() in base_addresses:
+                continue
+            tree_addresses.setdefault(_mask(match.group(0)), []).append(f"{path}:{number}")
+    history_name, history_addresses = [], {}
+    log = _git(
+        "log",
+        "-p",
+        "--text",
+        "--no-color",
+        "--format=COMMIT %H%nAUTHOR %an <%ae>%nCOMMITTER %cn <%ce>%n%B",
+        f"{base}..{BRANCH}",
+    )
+    commit, path = "", ""
+    for line in log.splitlines():
+        if line.startswith("COMMIT "):
+            commit, path = line[7:19], ""
+            continue
+        if line.startswith("+++ b/"):
+            path = line[6:]
+            continue
+        if line.startswith(("-", "--- ")):
+            continue
+        where = f"{commit} {path or '(message or author)'}"
+        if name.search(line):
+            history_name.append(where)
+        for match in EMAIL.finditer(line):
+            if not _reserved(match.group(1)):
+                kind = (
+                    "author/committer"
+                    if line.startswith(("AUTHOR ", "COMMITTER "))
+                    else "patch"
+                    if path
+                    else "message"
+                )
+                history_addresses.setdefault(f"{_mask(match.group(0))} ({kind})", set()).add(commit)
+    return {
+        "user_name": {"tree": tree_name, "history": sorted(set(history_name))},
+        "addresses": {
+            "tree": tree_addresses,
+            "history": {k: {"commits": len(v), "first": sorted(v)[:3]} for k, v in history_addresses.items()},
+        },
+    }
+
+
+@app.local_entrypoint()
+def main(trufflehog: str, out: str, user_name: str = "") -> None:
+    user_name = user_name or os.path.basename(os.environ.get("USERPROFILE") or os.environ["HOME"])
+    base = re.search(r'^base_commit: "([0-9a-f]{40})"$', _git("show", "HEAD:competition/submission.yaml"), re.M).group(
+        1
+    )
+    report = {
+        "head": _git("rev-parse", "HEAD").strip(),
+        "branch": _git("rev-parse", BRANCH).strip(),
+        "when_utc": datetime.datetime.now(datetime.UTC).isoformat(timespec="seconds"),
+    }
+    report["manifest"] = check_manifest()
+    links = _links()
+    hub = hub_report.remote(_expected_hub(), [u for u in links if _hub_repo_link(u)])
+    report["hub_files"] = {
+        "ok": all(r.get("exists") and not r["problems"] for r in hub["repos"].values()),
+        "repos": hub["repos"],
+    }
+    other = check_other_links(links)
+    every = {**hub["links"], **other}
+    report["links"] = {
+        "ok": all(v["ok"] for v in every.values()),
+        "count": len(every),
+        "failing": {k: v for k, v in every.items() if not v["ok"]},
+        "all": every,
+    }
+    report["dashes_hangul"] = check_texts()
+    report["env_file"] = check_env_file()
+    report["trufflehog"] = check_trufflehog(trufflehog)
+    found = check_name_and_addresses(user_name, base)
+    report["user_name"] = found["user_name"]
+    report["addresses"] = found["addresses"]
+    with open(out, "w", encoding="utf-8", newline="\n") as handle:
+        json.dump(report, handle, indent=1, ensure_ascii=False, default=sorted)
+    rows = [
+        (
+            "manifest",
+            report["manifest"]["ok"],
+            f"{len(report['manifest']['problems'])} problems, {report['manifest']['paths_checked']} paths",
+        ),
+        (
+            "hub-files",
+            report["hub_files"]["ok"],
+            "; ".join(
+                f"{k.split('/')[1]}: {'private' if v.get('private') else 'public'}, {len(v.get('problems', []))} problems"
+                for k, v in hub["repos"].items()
+            ),
+        ),
+        ("links", report["links"]["ok"], f"{len(report['links']['failing'])} failing of {report['links']['count']}"),
+        (
+            "dashes-hangul",
+            report["dashes_hangul"]["ok"],
+            f"{len(report['dashes_hangul']['problems'])} files with either, of {report['dashes_hangul']['files']}",
+        ),
+        (
+            "env-file",
+            report["env_file"]["ok"],
+            f"tracked {report['env_file']['tracked']}, in history {report['env_file']['in_history']}",
+        ),
+        (
+            "trufflehog-git",
+            report["trufflehog"]["git"]["ok"],
+            f"verified {report['trufflehog']['git']['verified']}, unverified {len(report['trufflehog']['git']['unverified'])}",
+        ),
+        (
+            "trufflehog-tree",
+            report["trufflehog"]["tree"]["ok"],
+            f"verified {report['trufflehog']['tree']['verified']}, unverified {len(report['trufflehog']['tree']['unverified'])}",
+        ),
+        (
+            "user-name",
+            not found["user_name"]["tree"] and not found["user_name"]["history"],
+            f"tree {len(found['user_name']['tree'])} files, history {len(found['user_name']['history'])} places",
+        ),
+        (
+            "addresses",
+            not found["addresses"]["tree"] and not found["addresses"]["history"],
+            f"tree {len(found['addresses']['tree'])}, history {len(found['addresses']['history'])} (masked, in the report)",
+        ),
+    ]
+    print(f"preflight at {report['head'][:12]} ({BRANCH} {report['branch'][:12]})")
+    for item, ok, note in rows:
+        print(f"{'PASS' if ok else 'FAIL'}  {item:16} {note}")
+    print(f"details: {out}")
