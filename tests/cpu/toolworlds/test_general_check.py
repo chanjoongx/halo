@@ -95,3 +95,7 @@ def test_the_items_file_is_complete_and_consistent():
             assert len(model["adapter_model_sha256"]) == len(model["adapter_config_sha256"]) == 64
     for name in ("ifeval", "gsm8k", "mmlu"):
         assert len(items[name]["revision"]) == 40
+
+
+if __name__ == "__main__":
+    raise SystemExit(pytest.main([__file__, "-v"]))
