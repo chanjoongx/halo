@@ -1,5 +1,5 @@
 {
- "folder": "/mnt/halo/hub/staged/space-s5",
+ "folder": "/mnt/halo/hub/staged/space-s6",
  "files": {
   "BASE_REVISION": {
    "bytes": 41,
@@ -11,7 +11,7 @@
   },
   "TOOLWORLDS_COMMIT": {
    "bytes": 41,
-   "sha256": "177602b9bf5f15701cef4b562e0eb78f591b4b6de1d3d23491880adb49e7d7cc"
+   "sha256": "92bc7f78bc0bc337e67b37fb86ab2d9e3f9ac91c8d879fe0a065364a25d3c51f"
   },
   "adapter/adapter_config.json": {
    "bytes": 1245,
@@ -34,16 +34,36 @@
    "sha256": "e7979df876a7bccca3d4300c252ba4a13657c7ac23e62a98498c8b56dfac39ab"
   },
   "app.py": {
-   "bytes": 19135,
-   "sha256": "6036a9f3e56ccf5797ebacf01429f89267901751a85c2646553221cc75bc0755"
+   "bytes": 20286,
+   "sha256": "de3f295a1ec574ef5981399db8117b8e8794ef413f4b819ed1e01a6b08be21a1"
+  },
+  "figures/fig1-training-curves.png": {
+   "bytes": 119801,
+   "sha256": "307fa476008cffe324c427d7a3a7680a66f12e908321e7d9d987edf0f20d22c4"
+  },
+  "figures/fig2-verified-by-kind.png": {
+   "bytes": 60930,
+   "sha256": "0140456e5bf11597940539fb0ce14974f0ef2256c4f69c0aec7827c7e5568a19"
+  },
+  "figures/fig3-no-look-refusals.png": {
+   "bytes": 50636,
+   "sha256": "81633846baf9f1fa53219a46631204f516d20ebc741c486855d9239307984aa0"
+  },
+  "figures/fig4-trials.png": {
+   "bytes": 77960,
+   "sha256": "9f527bdead59f697341f20d8bb87decca1ae314e5ddbf9466e48387e57399f93"
+  },
+  "figures/fig5-heldout-rules.png": {
+   "bytes": 55409,
+   "sha256": "833d7e1b1a50ae5b5a65aa7e0e35fc1bd83d649fafb235c81c12f97e24a14afd"
   },
   "hermes.py": {
    "bytes": 2219,
    "sha256": "8ca989db418616d2d259afd76eb1da654f257c2fa80cace9239bcde6c4a3483e"
   },
   "page.md": {
-   "bytes": 1218,
-   "sha256": "5172ffa5743828906bd34f192e20264b149524c37132f11ffa501821f5cb91de"
+   "bytes": 27918,
+   "sha256": "f45f4e9dc82908bdf77bd538398eca3802e9d8d55f24d58393674e20bf55cf46"
   },
   "recorded.json": {
    "bytes": 266051,
@@ -138,7 +158,7 @@
    "sha256": "5231efad681dde888a17af96ac738b0f2a89d24e6af4e5afb9eeb80c76bf1fe0"
   }
  },
- "bytes": 144140183,
+ "bytes": 144532770,
  "scan": {
   "patterns": {
    "hf_token": "\\bhf_[A-Za-z0-9]{30,}",
@@ -156,9 +176,10 @@
   "file_kinds": {
    "text": 29,
    "json": 4,
-   "safetensors header": 1
+   "safetensors header": 1,
+   "png text chunks": 5
   },
-  "strings_scanned": 469063,
+  "strings_scanned": 469068,
   "findings": 0,
   "by_pattern": {},
   "where": {},
