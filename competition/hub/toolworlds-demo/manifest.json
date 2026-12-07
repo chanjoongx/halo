@@ -1,5 +1,5 @@
 {
- "folder": "/mnt/halo/hub/staged/space-s6",
+ "folder": "/mnt/halo/hub/staged/space-s7",
  "files": {
   "BASE_REVISION": {
    "bytes": 41,
@@ -11,7 +11,7 @@
   },
   "TOOLWORLDS_COMMIT": {
    "bytes": 41,
-   "sha256": "92bc7f78bc0bc337e67b37fb86ab2d9e3f9ac91c8d879fe0a065364a25d3c51f"
+   "sha256": "ca53efaf996480b07492d1db16216ce763b8991c7e738a36ee042ad62c6671b4"
   },
   "adapter/adapter_config.json": {
    "bytes": 1245,
@@ -34,8 +34,8 @@
    "sha256": "e7979df876a7bccca3d4300c252ba4a13657c7ac23e62a98498c8b56dfac39ab"
   },
   "app.py": {
-   "bytes": 20286,
-   "sha256": "de3f295a1ec574ef5981399db8117b8e8794ef413f4b819ed1e01a6b08be21a1"
+   "bytes": 19840,
+   "sha256": "975a93fd51f59476a07a6e27943dca48f41dfc5f4d9a05020b05e34b5221f562"
   },
   "figures/fig1-training-curves.png": {
    "bytes": 119801,
@@ -62,8 +62,8 @@
    "sha256": "8ca989db418616d2d259afd76eb1da654f257c2fa80cace9239bcde6c4a3483e"
   },
   "page.md": {
-   "bytes": 27918,
-   "sha256": "f45f4e9dc82908bdf77bd538398eca3802e9d8d55f24d58393674e20bf55cf46"
+   "bytes": 28197,
+   "sha256": "5da08fd9c81b132707bd70935d11d313de1b55e827fc304469fab0ec511852ee"
   },
   "recorded.json": {
    "bytes": 266051,
@@ -158,7 +158,7 @@
    "sha256": "5231efad681dde888a17af96ac738b0f2a89d24e6af4e5afb9eeb80c76bf1fe0"
   }
  },
- "bytes": 144532770,
+ "bytes": 144532603,
  "scan": {
   "patterns": {
    "hf_token": "\\bhf_[A-Za-z0-9]{30,}",
