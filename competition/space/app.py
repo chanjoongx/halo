@@ -216,18 +216,19 @@ def live(skin: str, kind: str, offset: float):
     started, ready, failure = time.monotonic(), threading.Event(), []
 
     def warm() -> None:
-        """Ask until the server answers: Modal's proxy gives up on one request after about 150 s of a cold start."""
+        """Ask until the server answers. Modal's proxy ends one request about 150 s into a cold start, so a timeout,
+        a 5xx or a 408 or 429 is asked again; any other 4xx (a refused key, a stopped app) ends the run at once."""
         while True:
             try:
-                reply = httpx.get(f"{ENDPOINT}/v1/models", headers=_headers(), timeout=200)
-                if reply.status_code == 401:
-                    failure.append(RuntimeError("the server refused this Space's key"))
+                reply = httpx.get(f"{ENDPOINT}/v1/models", headers=_headers(), timeout=200, follow_redirects=True)
+                if 400 <= reply.status_code < 500 and reply.status_code not in (408, 429):
+                    failure.append(f"HTTP {reply.status_code}")
                     break
                 reply.raise_for_status()
                 break
             except httpx.HTTPError as exc:
                 if time.monotonic() - started > WARM_LIMIT_SECONDS:
-                    failure.append(exc)
+                    failure.append(type(exc).__name__)
                     break
                 time.sleep(3)
         ready.set()
@@ -242,14 +243,14 @@ def live(skin: str, kind: str, offset: float):
         yield (status, head, "", "", "", "", system, stay)
     if failure:
         yield (
-            f"{count} The model server did not answer: {type(failure[0]).__name__}.",
+            f"{count} The model server is not answering ({failure[0]}). The recorded tab shows saved episodes.",
             head,
             "",
             "",
             "",
             "",
             system,
-            stay,
+            gr.Tabs(selected="recorded"),
         )
         return
     waited = int(time.monotonic() - started)
