@@ -106,7 +106,8 @@ class Redactor:
         # Longest first, so a value that contains another is replaced whole.
         self.secrets = sorted(secrets.items(), key=lambda item: -len(item[1]))
         self.accounts = sorted(accounts, key=len, reverse=True)
-        self.user = re.compile(rf"(?i)\b{re.escape(user_name)}\b")
+        # Also after a URL-encoded separator (%5C, %2F) or a regex's \b, where no word boundary precedes the name.
+        self.user = re.compile(rf"(?i)(?:(?<=%5c)|(?<=%2f)|(?<=\\b)|\b){re.escape(user_name)}\b")
         self.tokens = [re.compile(PATTERNS[name]) for name in TOKEN_PATTERNS]
         self.counts = collections.Counter()
         self.secret_names = collections.Counter()
