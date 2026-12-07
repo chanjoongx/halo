@@ -17,7 +17,8 @@ import modal
 
 from scripts.environments.inference.modal_toolworlds import COMMIT, MOUNT, RUN_LOG, _vllm_env, vllm_image, volume
 
-BASE_MODEL_DIR = f"{MOUNT}/adapters/08-m-20261204T165055Z/checkpoint-40"
+# The released checkpoint, saved with its tokenizer files.
+TOKENIZER_DIR = f"{MOUNT}/adapters/08-m-20261204T165055Z/checkpoint-40"
 
 app = modal.App("toolworlds-vllm-parity")
 
@@ -30,7 +31,7 @@ def _vllm_python(code: str) -> str:
     return done.stdout + done.stderr
 
 
-@app.function(image=vllm_image, cpu=2, memory=8192, timeout=900)
+@app.function(image=vllm_image, volumes={MOUNT: volume}, cpu=2, memory=8192, timeout=900)
 def vllm_source() -> str:
     return _vllm_python(
         """
@@ -47,11 +48,18 @@ P = importlib.import_module(find("Hermes2ProToolParser")).Hermes2ProToolParser
 for name in ("__init__", "adjust_request", "extract_tool_calls"):
     if hasattr(P, name):
         print("#####", name); print(inspect.getsource(getattr(P, name)))
-import vllm.entrypoints.chat_utils as cu
-src = inspect.getsource(cu)
-for m in re.finditer(r"\\n(def [a-z_]+\\(.*?)(?=\\ndef |\\Z)", src, re.S):
-    if "arguments" in m.group(1) and "json.loads" in m.group(1):
-        print("##### chat_utils"); print(m.group(1))
+from transformers import AutoTokenizer
+parser = P(AutoTokenizer.from_pretrained("""
+        + repr(TOKENIZER_DIR)
+        + """))
+print("##### start token", repr(parser.tool_call_start_token), "end token", repr(parser.tool_call_end_token))
+print("##### regex", repr(parser.tool_call_regex.pattern), parser.tool_call_regex.flags)
+for path in sorted(root.rglob("*.py")):
+    lines = path.read_text(errors="ignore").splitlines()
+    for n, line in enumerate(lines):
+        if "json.loads" in line and "arguments" in line:
+            print("#####", path.relative_to(root), n + 1)
+            print("\n".join(lines[max(0, n - 12) : n + 6]))
 """
     )
 
@@ -63,7 +71,7 @@ import json
 from transformers import AutoTokenizer
 from vllm.tool_parsers.hermes_tool_parser import Hermes2ProToolParser
 from vllm.entrypoints.openai.chat_completion.protocol import ChatCompletionRequest
-tokenizer = AutoTokenizer.from_pretrained({BASE_MODEL_DIR!r})
+tokenizer = AutoTokenizer.from_pretrained({TOKENIZER_DIR!r})
 parser = Hermes2ProToolParser(tokenizer)
 request = ChatCompletionRequest(model="policy", messages=[{{"role": "user", "content": "x"}}], tools=[
     {{"type": "function", "function": {{"name": "f", "parameters": {{"type": "object", "properties": {{}}}}}}}}])
