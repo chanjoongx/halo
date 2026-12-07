@@ -69,7 +69,7 @@ if modal.is_local() and ADAPTER_REPO:
         raise SystemExit("set TOOLWORLDS_ADAPTER or TOOLWORLDS_ADAPTER_REPO, not both")
     ADAPTER = f"{MOUNT}/hub-adapters/{datetime.datetime.now(datetime.UTC):%Y%m%dT%H%M%SZ}/adapter"
 # "!" keeps Modal from moving the request to another card, so every eval of a plan runs on the card it names: an H100
-# unless TOOLWORLDS_GPU names another (H200! measures the eval on the card the training command uses).
+# unless TOOLWORLDS_GPU names another (H200, which takes no "!", measures the eval on the training command's card).
 GPU = os.environ.get("TOOLWORLDS_GPU", "H100!")
 TIMEOUT = 3600
 CHECKOUT_ARCHIVE = "/opt/toolworlds/checkout.tar.gz"
