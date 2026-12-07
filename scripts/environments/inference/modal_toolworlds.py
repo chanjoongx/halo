@@ -205,7 +205,8 @@ TEST_COMMANDS = (
     "python -c 'import halo, sys; print(halo.__file__, sys.version.split()[0])' && ruff --version && ruff check . "
     "&& ruff format --check .",
     "python -m pytest -p no:cacheprovider -q -m cpu tests/cpu/toolworlds",
-    "python -m pytest -p no:cacheprovider -q -m cpu tests/cpu/environments/test_toolworlds_environment.py",
+    "python -m pytest -p no:cacheprovider -q -m cpu tests/cpu/environments/test_toolworlds_chat_episode.py "
+    "tests/cpu/environments/test_toolworlds_environment.py",
     f"python -m pytest -p no:cacheprovider -q -m cpu -rfE {_XDIST} tests/cpu/conventions",
     f"python -m pytest -p no:cacheprovider -q -m cpu -rfE {_XDIST} tests/cpu/environments",
 )

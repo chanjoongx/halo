@@ -6,7 +6,6 @@ import json
 import pytest
 import yaml
 
-from halo.environments.registry import _environment_registry
 from scripts.environments.inference.eval_toolworlds import SAMPLING as EVAL_SAMPLING
 from toolworlds.chat_episode import MAX_TURNS, SAMPLING, play
 from toolworlds.environment import RECORD_KEY, ToolWorldsEnvironment
@@ -16,8 +15,8 @@ from toolworlds.scripted_agents import AGENTS, scripted_episode
 from toolworlds.seeds import SEED_RANGES
 from toolworlds.vocabularies import VOCABULARIES
 
-# Registered by the import above; kept out of the shared registry, whose sweeps pin the shipped environments.
-_environment_registry.pop("toolworlds", None)
+# The import above registers "toolworlds"; test_toolworlds_environment takes it out of the shared registry, at its
+# own import, in either collection order.
 COMBINATIONS = (
     ("records_api", "helpdesk", "dev"),
     ("items_api", "hotel", "eval"),
