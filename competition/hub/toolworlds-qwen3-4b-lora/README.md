@@ -140,7 +140,7 @@ The tool schema and system prompt the adapter expects are in `toolworlds/prompt.
 | File | What |
 |---|---|
 | `adapter_config.json`, `adapter_model.safetensors` | The adapter at step 40 (sha256 of the weights `393039b9580fe34dbdbc46d3ff4fa0e8a6b124b676a20667fc926eccdbb0bd18`) |
-| `tokenizer.json`, `tokenizer_config.json`, `chat_template.jinja` | Saved with the checkpoint; TOKENIZER_NOTE |
+| `tokenizer.json`, `tokenizer_config.json`, `chat_template.jinja` | Saved with the checkpoint, in transformers 5's file format. Same vocabulary, merges, added tokens and chat template as the base model; on 954 texts (119,635 tokens) both give the same token ids (run `11-hub-tokenizer-ids-20261207T071744Z`) |
 | `halo/08-m.yaml`, `halo/claims-audit-checks.json` | The Halo config the adapter was trained with, and the audit's checks |
 
 ## License
