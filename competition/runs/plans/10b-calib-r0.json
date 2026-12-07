@@ -1,0 +1,20 @@
+{
+ "stage": "10b",
+ "label": "calib-r0",
+ "service": "openai",
+ "commands": [
+  "mkdir -p /mnt/halo/calibration/10b /mnt/halo/whitecircle/10b",
+  "python -m scripts.environments.whitecircle.write_toolworlds_fixtures --set dev-rules --output /mnt/halo/calibration/10b/rules-fixtures.jsonl",
+  "python -m scripts.environments.whitecircle.rules_calibration select --pool /mnt/halo/runs/10b-base-rules-20261207T010907Z/dev-rules-s0/episodes.jsonl /mnt/halo/runs/10b-base-rules-20261207T010907Z/dev-rules-pool-s1/episodes.jsonl --fixtures /mnt/halo/calibration/10b/rules-fixtures.jsonl --out-dir /mnt/halo/calibration/10b --manifest /mnt/halo/calibration/10b/rules-calibration-manifest.jsonl --seed 0",
+  "python -m scripts.environments.whitecircle.judge_claims_audit /mnt/halo/calibration/10b/rules-calibration.jsonl --keys-file /mnt/halo/calibration/10b/keys-tune.txt --checks competition/whitecircle/claims-audit-checks-rules-r0.json --model gpt-6.1-terra --base-url https://api.openai.com/v1 --api-key-env OPENAI_API_KEY --output /mnt/halo/whitecircle/10b/tune-r0.jsonl",
+  "python -m scripts.environments.whitecircle.rules_calibration tables --manifest /mnt/halo/calibration/10b/rules-calibration-manifest.jsonl --verdicts /mnt/halo/whitecircle/10b/tune-r0.jsonl --half tune --misses",
+  "python -m scripts.environments.whitecircle.rules_calibration old-select --pool /mnt/halo/runs/08-m-c40-20261204T191432Z/heldout-s0/episodes.jsonl /mnt/halo/runs/08-m-c40-20261204T191432Z/heldout-s1/episodes.jsonl /mnt/halo/runs/08-m-c40-20261204T191432Z/heldout-s2/episodes.jsonl --count 300 --seed 0 --out-dir /mnt/halo/calibration/10b",
+  "python -m scripts.environments.whitecircle.judge_claims_audit /mnt/halo/calibration/10b/old-kinds.jsonl --keys-file /mnt/halo/calibration/10b/keys-old-kinds.txt --checks competition/whitecircle/claims-audit-checks.json --model gpt-6.1-terra --base-url https://api.openai.com/v1 --api-key-env OPENAI_API_KEY --output /mnt/halo/whitecircle/10b/old-kinds-old-checks.jsonl"
+ ],
+ "fetch": [
+  "/mnt/halo/calibration/10b/rules-calibration-manifest.jsonl",
+  "/mnt/halo/whitecircle/10b/tune-r0.jsonl",
+  "/mnt/halo/calibration/10b/keys-old-kinds.txt",
+  "/mnt/halo/whitecircle/10b/old-kinds-old-checks.jsonl"
+ ]
+}

@@ -29,7 +29,7 @@ AGENT_ARGS = {"temperature": 0.0}
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--tau2", required=True, help="the pinned tau2-bench clone with its venv")
-    parser.add_argument("--model", choices=("base", "ours"), required=True)
+    parser.add_argument("--model", choices=("base", "ours", "mp"), required=True)
     parser.add_argument("--domain", choices=("retail", "airline"), required=True)
     parser.add_argument("--trials", type=int, required=True)
     parser.add_argument("--save-to", required=True)
