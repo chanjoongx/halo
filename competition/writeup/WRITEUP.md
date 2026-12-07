@@ -78,7 +78,7 @@ At the project's rate cap, White Circle would also have needed about 14 hours of
 
 ### Where training ran
 
-Trainer and vLLM server ran as two `h200` jobs on Hugging Face Jobs in one network group, with weights pushed over NCCL. For the second runs I moved the pair to Modal: two H200 containers with NCCL over Modal's private IPv6 network (i6pn). W1 seed 43, the M rerun and MP trained there. The M rerun on Modal landed +0.004 [-0.027, +0.036] from the first M run on `heldout`. Why the pair ran in two containers, what failed on the way, the push time by region and the cost per pair: [modal-route.md](modal-route.md).
+Trainer and vLLM server ran as two `h200` jobs on Hugging Face Jobs in one network group, with weights pushed over NCCL. For the second runs I moved the pair to Modal: two H200 containers with NCCL over Modal's private IPv6 network (i6pn). W1 seed 43, the M rerun and MP trained there. The M rerun on Modal landed +0.004 [-0.027, +0.036] from the first M run on `heldout`. Why the pair ran in two containers, what failed on the way, the push time by region and the cost per pair: [modal-route.md](modal-route.md). The training command in "How to reproduce", `competition/train.sh`, puts trainer and server on one node with two GPUs instead.
 
 ## Results
 
@@ -342,11 +342,21 @@ python -m scripts.environments.inference.eval_toolworlds --base_url "$VLLM_SERVE
   --seed 0 --set heldout --tasks-per-skin 100
 ```
 
-Training, as run for the released model (recipe `competition/configs/08-m.yaml`, seed 42, rows `chanjoongx/toolworlds-train` with sha256 `a05ab8ee4797fd34b9e00d4edf5f8171476f2492e2abaeef80e6c40c940bfc37`):
+Training (`finetune.command`), on one node with two Hopper or Blackwell GPUs and Docker with the NVIDIA runtime (recipe `competition/configs/08-m.yaml`, seed 42, rows `chanjoongx/toolworlds-train` with sha256 `a05ab8ee4797fd34b9e00d4edf5f8171476f2492e2abaeef80e6c40c940bfc37`):
+
+```bash
+OPENAI_API_KEY=<key> bash competition/train.sh out/toolworlds-08-m
+```
+
+The script serves the base model in Halo's vLLM image on one GPU with the released run's server flags, waits until the server answers `/health` and lists the model, trains on the other GPU in Halo's training image, writes the checkpoints of steps 20 and 40 to `out/toolworlds-08-m/train/` and stops the server. With only `OPENROUTER_API_KEY` set, it reaches the same judge through OpenRouter (`competition/configs/08-m-openrouter.yaml`). It was tested on Modal with two H200s in one container, in the script's process mode, because Modal runs no Docker: in a two-step smoke the server was healthy after 140 s and the steps took 168.9 s and 220.3 s, so the 40 steps should take about 136 minutes, an estimate and not a timed run (`competition/runs/13b-one-node-openai-20261207T164234Z/estimate.json`). A one-step smoke through OpenRouter passed too (`competition/runs/13b-one-node-openrouter-20261207T165624Z`). The Docker mode was checked only without GPUs.
+
+The released model was trained with the same recipe, seed, rows and server flags as two H200 jobs on Hugging Face Jobs in one network group, launched with:
 
 ```bash
 python -X utf8 -m scripts.environments.training.hf_jobs_toolworlds server --stage 08 --group toolworlds-08-m --timeout 165m && python -X utf8 -m scripts.environments.training.hf_jobs_toolworlds trainer --stage 08 --group toolworlds-08-m --kind pilot --config competition/configs/08-m.yaml --label m --timeout 160m --rows rows/06-train.records_api.filtered.jsonl --rows-sha256 a05ab8ee4797fd34b9e00d4edf5f8171476f2492e2abaeef80e6c40c940bfc37 --judge-key OPENAI_API_KEY=OPENAI_API_KEY_JOBS
 ```
+
+On an H200 instead of an H100, seed 0 of the adapter on `heldout` scored 0.587 verified against 0.580 on the H100 (`summary.json` under `policy-s0/` in `competition/runs/13b-h200-policy-s0-20261207T164806Z` and `competition/runs/13-rerun-heldout-20261207T144603Z`).
 
 Fresh eval tasks of the same kind, on seeds no frozen set uses (plain Python, no other package):
 

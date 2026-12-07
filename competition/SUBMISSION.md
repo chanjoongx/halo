@@ -34,8 +34,10 @@ Every number with its run, and the other sets, runs and seeds: the writeup (`com
 
 Training (`finetune.command`):
 
+On one node with two Hopper or Blackwell GPUs and Docker with the NVIDIA runtime; `OPENROUTER_API_KEY` instead reaches the same judge through OpenRouter:
+
 ```bash
-python -X utf8 -m scripts.environments.training.hf_jobs_toolworlds server --stage 08 --group toolworlds-08-m --timeout 165m && python -X utf8 -m scripts.environments.training.hf_jobs_toolworlds trainer --stage 08 --group toolworlds-08-m --kind pilot --config competition/configs/08-m.yaml --label m --timeout 160m --rows rows/06-train.records_api.filtered.jsonl --rows-sha256 a05ab8ee4797fd34b9e00d4edf5f8171476f2492e2abaeef80e6c40c940bfc37 --judge-key OPENAI_API_KEY=OPENAI_API_KEY_JOBS
+OPENAI_API_KEY=<key> bash competition/train.sh out/toolworlds-08-m
 ```
 
 Eval (`finetune.eval_command`), against a vLLM server in Halo's image that serves the base model as `base` and the adapter as `policy`:
@@ -44,7 +46,7 @@ Eval (`finetune.eval_command`), against a vLLM server in Halo's image that serve
 python -m scripts.environments.inference.eval_toolworlds --base_url "$VLLM_SERVER_URL" --model policy --seed 0 --set heldout --tasks-per-skin 100
 ```
 
-Training ran as one H200 trainer job and one H200 vLLM server job on Hugging Face Jobs. The server command and the eval's settings are in `competition/toolworlds.md`.
+The released model was trained with the same recipe, seed, rows and server flags as one H200 trainer job and one H200 vLLM server job on Hugging Face Jobs; that command is in the writeup's "How to reproduce". `competition/train.sh` was tested as a two-step smoke on Modal with two H200s in its process mode (Modal runs no Docker); `run.minutes` (136) is an estimate from those steps. The server command and the eval's settings are in `competition/toolworlds.md`.
 
 ## What it builds on
 

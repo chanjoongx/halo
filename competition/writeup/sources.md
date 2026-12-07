@@ -71,6 +71,9 @@ Eval runs used below. `heldout`, step 40, three eval seeds: base `08-base-202612
 | $27, $13.6, $0.88 | Nebius, estimates | `competition/writeup/report-extracts.md` | stages 10, 10b, 04c |
 | $2.524, $0.17 | OpenRouter | `competition/writeup/report-extracts.md` | stages 04c, 07 |
 | 04, 07, 08, 09, 10 | stage numbers | `competition/runs/runs.jsonl` | |
+| 140, 168.9, 220.3, 136, 40 | `competition/train.sh` smoke on two H200s: server healthy after, step walls, the estimate of run.minutes for 40 steps | `competition/runs/13b-one-node-openai-20261207T164234Z/estimate.json` | `13b-one-node-openai-20261207T164234Z` |
+| 0.587 | seed 0 of the adapter on `heldout`, on an H200 | `competition/runs/13b-h200-policy-s0-20261207T164806Z/policy-s0/summary.json` | `13b-h200-policy-s0-20261207T164806Z` |
+| 0.580 | seed 0 of the adapter on `heldout`, on an H100 | `competition/runs/13-rerun-heldout-20261207T144603Z/policy-s0/summary.json` | `13-rerun-heldout-20261207T144603Z` |
 
 ## Figures
 

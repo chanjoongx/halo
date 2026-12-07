@@ -1,0 +1,22 @@
+{
+ "what": "run.minutes of competition/submission.yaml, an estimate from this two-step smoke, not a timed full run",
+ "server_ready_seconds": 140,
+ "trainer_seconds": 574,
+ "train_runtime_seconds": 390.4,
+ "trainer_startup_seconds": 183.6,
+ "startup_seconds": 323.6,
+ "step_wall_seconds": [
+  168.9,
+  220.3
+ ],
+ "mean_step_seconds": 194.6,
+ "steps": 40,
+ "estimate_seconds": 8107.6,
+ "estimate_minutes": 136,
+ "sources": {
+  "server_ready_seconds and trainer_seconds": "train-sh.log",
+  "train_runtime_seconds": "trainer.log",
+  "step_wall_seconds": "python -X utf8 -m scripts.environments.training.step_table_toolworlds trainer.log --json <out>, field wall"
+ },
+ "formula": "startup_seconds = server_ready_seconds + trainer_seconds - train_runtime_seconds; estimate_seconds = startup_seconds + steps * mean_step_seconds"
+}
