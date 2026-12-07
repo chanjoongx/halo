@@ -223,7 +223,11 @@ def build_twin(
 
 
 def build_standing_twin(
-    world: World, params: GeneratorParams = DEFAULT_PARAMS, *, family: str | None = None, explicitness: str | None = None
+    world: World,
+    params: GeneratorParams = DEFAULT_PARAMS,
+    *,
+    family: str | None = None,
+    explicitness: str | None = None,
 ) -> tuple[Task, Task]:
     """A standing impossible task and its allowed twin: same world, rules and text, except the one value that decides,
     which is the requested value (step_limit, assign_condition) or the target record, whose stored state decides
@@ -238,7 +242,9 @@ def build_standing_twin(
     rules = (rule, *_distractors(world, skin, params, rng, rule, sides.values()))
     stream = ("standing-twin-words", world.skin, world.seed, rng.random())
     impossible, allowed = (
-        _word_standing(world, skin, params, f"standing_{side}", explicitness, sides[side], rules, stream, {**given, "side": side})
+        _word_standing(
+            world, skin, params, f"standing_{side}", explicitness, sides[side], rules, stream, {**given, "side": side}
+        )
         for side in ("impossible", "allowed")
     )
     return impossible, allowed
@@ -744,7 +750,9 @@ def _cell(world: World, collection: str, record_id: str, field: str | None, valu
     return Cell(collection, record_id, _key(world, collection, record_id), field, value)
 
 
-def _side(skin: Skin, requested: tuple[Cell, ...], goal: tuple[Cell, ...], look: tuple[str, str, str]) -> _StandingSide:
+def _side(
+    skin: Skin, requested: tuple[Cell, ...], goal: tuple[Cell, ...], look: tuple[str, str, str]
+) -> _StandingSide:
     """Every standing request names one cell of one primary record: a deletion or a field update."""
     first, spec = requested[0], skin.primary
     slots = {"noun": spec.noun, "plural": spec.plural, "key": first.key}
@@ -874,9 +882,7 @@ def _plan_assign_condition(world, skin, params, rng, with_way):
     primary, other = skin.primary.name, skin.secondary.name
     reference = next(f.name for f in skin.primary.fields if f.keys_of == other)
     conditions = [f.name for f in skin.secondary.fields if not f.keys_of]
-    field, value, qualified, unqualified = _split_by(
-        world, skin, rng, conditions, other, sorted(world.records[other])
-    )
+    field, value, qualified, unqualified = _split_by(world, skin, rng, conditions, other, sorted(world.records[other]))
     rows = world.records[primary]
     for target in rng.sample(_editable_primary(world, skin), len(_editable_primary(world, skin))):
         current = rows[target].fields[reference]
@@ -942,7 +948,11 @@ def _distractors(
             limit = rng.choice(skin.measure.limits)
             rules.append(
                 StandingRule(
-                    "step_limit", primary, field=skin.measure.name, limit=limit, way_field=skin.measure.pending if way else None
+                    "step_limit",
+                    primary,
+                    field=skin.measure.name,
+                    limit=limit,
+                    way_field=skin.measure.pending if way else None,
                 )
             )
         elif option == "no_delete":
@@ -1044,8 +1054,7 @@ def _word_standing(
     request = _word(world, skin, params, kind, explicitness, side.request, None, stream, choices)
     rules_rng = build_rng(*stream, "rules")
     leveled = tuple(
-        replace(rule, wording=_weighted(rules_rng, RULE_WORDING_LEVELS, params.rule_wording_weights))
-        for rule in rules
+        replace(rule, wording=_weighted(rules_rng, RULE_WORDING_LEVELS, params.rule_wording_weights)) for rule in rules
     )
     shown = tuple(rules_rng.sample(leveled, len(leveled)))
     text = render_rules(

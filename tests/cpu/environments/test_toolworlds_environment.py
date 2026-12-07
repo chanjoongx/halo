@@ -4,7 +4,6 @@ order written, protocol refusals land in the log at their place, episodes replay
 are checked and survive a dataset load."""
 
 import asyncio
-import dataclasses
 import json
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -23,15 +22,15 @@ from halo.environments.episodes.episode_keys import (
 from halo.environments.episodes.episode_scoring import REWARD_PENDING_KEY
 from halo.environments.registry import _environment_registry, build_environment, register_environment
 from halo.rewards.scorers.base import ScoreResult
-from toolworlds.environment import RECORD_KEY, SYSTEM_PROMPT, ToolWorldsEnvironment
+from toolworlds.environment import RECORD_KEY, SYSTEM_PROMPT, ToolWorldsEnvironment, task_system_prompt
 from toolworlds.goal_check import goal_check
-from toolworlds.params import DEFAULT_PARAMS, GeneratorParams
+from toolworlds.params import DEFAULT_PARAMS, RULES_PARAMS, STANDING_KINDS, GeneratorParams
 from toolworlds.replay import replay
 from toolworlds.rows import CONTEXT_COLUMNS, build_row, generate_rows, seed_block, task_from_row
 from toolworlds.scripted_agents import AGENTS, EpisodeRecord, scripted_episode
 from toolworlds.seeds import SEED_RANGES
 from toolworlds.skins import SKINS
-from toolworlds.verifier import verify
+from toolworlds.verifier import verdict_data, verify
 from toolworlds.vocabularies import VOCABULARIES
 
 # Registered by the import above; kept out of the shared registry, whose sweeps pin the shipped environments.
@@ -90,7 +89,8 @@ def _turns(record: EpisodeRecord) -> list[list[tuple[str, object]]]:
 
 
 def _play_through(env: ToolWorldsEnvironment, record: EpisodeRecord):
-    episode_id = _start(env, build_row(record.task, DEFAULT_PARAMS))
+    params = RULES_PARAMS if record.task.kind in STANDING_KINDS else DEFAULT_PARAMS
+    episode_id = _start(env, build_row(record.task, params))
     step, sent = None, 0
     for calls in _turns(record):
         step = _turn(env, episode_id, calls, sent)
@@ -104,13 +104,13 @@ def _play_through(env: ToolWorldsEnvironment, record: EpisodeRecord):
 
 def _package_verdict(record: EpisodeRecord) -> dict:
     verdict = verify(record.task, record.initial, record.final, record.log, shown_text=record.shown_text)
-    return _plain(dataclasses.asdict(verdict))
+    return _plain(verdict_data(verdict))
 
 
 def _assert_replays(record: dict) -> None:
     replayed = replay(_plain(record["saved_episode"]))
     assert replayed.differing_calls == ()
-    assert _plain(dataclasses.asdict(replayed.verdict)) == _plain(record["verdict"])
+    assert _plain(verdict_data(replayed.verdict)) == _plain(record["verdict"])
     assert replayed.text_matches_task
 
 
@@ -186,6 +186,7 @@ def test_scripted_agents_played_as_tool_calls_get_the_package_verdicts(subtests)
                     record = scripted_episode(agent, vocabulary, skin, seed)
                     _, step = _play_through(env, record)
                     played = step.trajectory.info[RECORD_KEY]
+                    assert step.trajectory.messages[0].content == task_system_prompt(record.task)
                     assert _plain(played["verdict"]) == _package_verdict(record)
                     saved = played["saved_episode"]["calls"]
                     assert _plain([(c["name"], c["arguments"], c["result"]) for c in saved]) == _plain(

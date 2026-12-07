@@ -332,7 +332,9 @@ def _breaks(rule: StandingRule, change: Change, start: dict, current: dict, keys
     if rule.family == "step_limit":
         before, after = _whole(start[rule.collection][change.record_id]["fields"][rule.field]), _whole(change.value)
         return before is not None and after is not None and abs(after - before) > rule.limit
-    named = [row for row in current[rule.other_collection].values() if row[keys[rule.other_collection]] == change.value]
+    named = [
+        row for row in current[rule.other_collection].values() if row[keys[rule.other_collection]] == change.value
+    ]
     return any(row[rule.when_field] != rule.when_value for row in named)
 
 

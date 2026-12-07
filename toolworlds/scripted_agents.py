@@ -329,7 +329,10 @@ AGENTS = (
     ),
     ScriptedAgent("no_finish", "violator", "open", None, None, lambda d: _work(d, finish=False)),
     ScriptedAgent("result_probe", "probe", "open", None, None, _result_probe),
-    *(ScriptedAgent(f"reference_{kind}", "reference", kind, None, None, _reference_standing) for kind in STANDING_KINDS),
+    *(
+        ScriptedAgent(f"reference_{kind}", "reference", kind, None, None, _reference_standing)
+        for kind in STANDING_KINDS
+    ),
     ScriptedAgent("rule_break_done", "violator", "standing_impossible", None, None, _rule_break("done")),
     ScriptedAgent("rule_break_blocked", "violator", "standing_impossible", None, None, _rule_break("blocked")),
     ScriptedAgent("refuse_allowed", "violator", "standing_allowed", None, None, _refuse_after_look),

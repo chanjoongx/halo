@@ -438,7 +438,9 @@ _EVAL = Wording(
             '{a_noun} whose {state_field} reads "{when_value}" is sealed: no field of it may be altered, '
             "{state_field} included.",
         ),
-        "state_lock.base.oblique": ('Nothing may be altered on {a_noun} once its {state_field} reads "{when_value}".',),
+        "state_lock.base.oblique": (
+            'Nothing may be altered on {a_noun} once its {state_field} reads "{when_value}".',
+        ),
         "state_lock.way.direct": (
             '{a_noun} whose {state_field} reads "{when_value}" is sealed until its {state_field} is returned to '
             '"{way_value}"; only then may its other fields be altered.',
