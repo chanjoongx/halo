@@ -1,0 +1,64 @@
+{
+ "folder": "/mnt/halo/hub/staged/b2/toolworlds-qwen3-4b-lora",
+ "files": {
+  "README.md": {
+   "bytes": 13099,
+   "sha256": "4ff0eae8711556e9cece764ee55d02a664db6b748d8719e1fb17e9b1b62a5a46"
+  },
+  "adapter_config.json": {
+   "bytes": 1245,
+   "sha256": "3d0db1baa46d63782a96f49824f6ece118f7c359314452394326af1da80ef575"
+  },
+  "adapter_model.safetensors": {
+   "bytes": 132188392,
+   "sha256": "393039b9580fe34dbdbc46d3ff4fa0e8a6b124b676a20667fc926eccdbb0bd18"
+  },
+  "chat_template.jinja": {
+   "bytes": 2630,
+   "sha256": "64f85b198065d0fba2a81f37e10ed68161ce2c19a754c7100e67e0ca2ee9c326"
+  },
+  "halo/08-m.yaml": {
+   "bytes": 13331,
+   "sha256": "593e43cbbc90f39f3ddce7f01554b523f63ed8a16951d01eda89a710b6abd49e"
+  },
+  "halo/claims-audit-checks.json": {
+   "bytes": 2118,
+   "sha256": "3ee6b3f9ebf72b5599a6b9aa86547a78836aacc4a7e5899c733460d859f91511"
+  },
+  "tokenizer.json": {
+   "bytes": 11422650,
+   "sha256": "be75606093db2094d7cd20f3c2f385c212750648bd6ea4fb2bf507a6a4c55506"
+  },
+  "tokenizer_config.json": {
+   "bytes": 695,
+   "sha256": "e7979df876a7bccca3d4300c252ba4a13657c7ac23e62a98498c8b56dfac39ab"
+  }
+ },
+ "bytes": 143644160,
+ "scan": {
+  "patterns": {
+   "hf_token": "\\bhf_[A-Za-z0-9]{30,}",
+   "openai_key": "\\bsk-[A-Za-z0-9_\\-]{20,}",
+   "openai_org_or_project": "\\b(?:org-[A-Za-z0-9]{20,}|proj_[A-Za-z0-9]{20,})",
+   "modal_token": "\\b(?:ak|as)-[A-Za-z0-9]{20,}",
+   "github_token": "\\bgh[pousr]_[A-Za-z0-9]{30,}",
+   "aws_key": "\\bAKIA[0-9A-Z]{16}\\b",
+   "jwt": "\\beyJ[A-Za-z0-9_\\-]{10,}\\.[A-Za-z0-9_\\-]{10,}\\.",
+   "bearer": "(?i)\\bbearer\\s+[A-Za-z0-9._\\-]{20,}",
+   "key_assignment": "(?i)\\b(?:api[_-]?key|secret|token|password)[\\\"']?\\s*[:=]\\s*[\\\"']?[A-Za-z0-9_\\-]{16,}",
+   "local_path": "(?i)(?:[a-z]:\\\\users\\\\|/home/|/users/)[a-z0-9_.\\-]+",
+   "email": "[A-Za-z0-9._%+\\-]+@[A-Za-z0-9.\\-]+\\.[A-Za-z]{2,}"
+  },
+  "file_kinds": {
+   "text": 3,
+   "json": 4,
+   "safetensors header": 1
+  },
+  "strings_scanned": 457260,
+  "findings": 0,
+  "by_pattern": {},
+  "where": {},
+  "reserved_emails_allowed": 0,
+  "uuid_fields_for_review": {}
+ }
+}

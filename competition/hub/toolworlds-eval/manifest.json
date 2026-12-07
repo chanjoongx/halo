@@ -1,0 +1,60 @@
+{
+ "folder": "/mnt/halo/hub/staged/b2/toolworlds-eval",
+ "files": {
+  "README.md": {
+   "bytes": 5835,
+   "sha256": "d671e951e39ec6f2a4df4cae6c468dd63a289fb6919c573e404c22d1b1c009e0"
+  },
+  "data/dev-rules.jsonl": {
+   "bytes": 279091,
+   "sha256": "1ff8065a48c8d8627e4f0ed8b6c0adafe7c50c8af342b29cc381825cc0bb20d6"
+  },
+  "data/dev.jsonl": {
+   "bytes": 451791,
+   "sha256": "f268fab84ca2de1739c2a5438db0c3142005937bb6704a8a5147c86466d43ad4"
+  },
+  "data/heldout-rules.jsonl": {
+   "bytes": 296957,
+   "sha256": "7778257814e1709fff62e4f7b39a796776cde9c437dcef36f274848e28957a69"
+  },
+  "data/heldout-skin-only.jsonl": {
+   "bytes": 459095,
+   "sha256": "d8b830485c18cd7aa3fce9f6af33b59ecfb0c3c41c0b643dcba6a51a02a479e6"
+  },
+  "data/heldout.jsonl": {
+   "bytes": 459830,
+   "sha256": "03496f010d10387ff4cafff954c317641bda52721b5b7474512d4c13b8321963"
+  },
+  "sets.json": {
+   "bytes": 2279,
+   "sha256": "0c980f6751b353993e4ed07681e10afead2c0e2c461758facfd34f35f09f3e9a"
+  }
+ },
+ "bytes": 1954878,
+ "scan": {
+  "patterns": {
+   "hf_token": "\\bhf_[A-Za-z0-9]{30,}",
+   "openai_key": "\\bsk-[A-Za-z0-9_\\-]{20,}",
+   "openai_org_or_project": "\\b(?:org-[A-Za-z0-9]{20,}|proj_[A-Za-z0-9]{20,})",
+   "modal_token": "\\b(?:ak|as)-[A-Za-z0-9]{20,}",
+   "github_token": "\\bgh[pousr]_[A-Za-z0-9]{30,}",
+   "aws_key": "\\bAKIA[0-9A-Z]{16}\\b",
+   "jwt": "\\beyJ[A-Za-z0-9_\\-]{10,}\\.[A-Za-z0-9_\\-]{10,}\\.",
+   "bearer": "(?i)\\bbearer\\s+[A-Za-z0-9._\\-]{20,}",
+   "key_assignment": "(?i)\\b(?:api[_-]?key|secret|token|password)[\\\"']?\\s*[:=]\\s*[\\\"']?[A-Za-z0-9_\\-]{16,}",
+   "local_path": "(?i)(?:[a-z]:\\\\users\\\\|/home/|/users/)[a-z0-9_.\\-]+",
+   "email": "[A-Za-z0-9._%+\\-]+@[A-Za-z0-9.\\-]+\\.[A-Za-z]{2,}"
+  },
+  "file_kinds": {
+   "text": 1,
+   "json": 1,
+   "jsonl": 5
+  },
+  "strings_scanned": 38208,
+  "findings": 0,
+  "by_pattern": {},
+  "where": {},
+  "reserved_emails_allowed": 0,
+  "uuid_fields_for_review": {}
+ }
+}

@@ -1,0 +1,118 @@
+{
+ "folder": "/mnt/halo/hub/staged/b2/toolworlds-evidence",
+ "files": {
+  "README.md": {
+   "bytes": 6977,
+   "sha256": "0b8e74a78d650a1fab768d2d899b9180d21e04f59df12f9f6efda805fe583d30"
+  },
+  "base_trajectories_03/episodes.parquet": {
+   "bytes": 171530,
+   "sha256": "0f64fd9c761bc18fb1a89ef1d1ca596e520eb0f379e12c40f2da0a1fea3bae35"
+  },
+  "calibration_04c/episodes/episodes.parquet": {
+   "bytes": 436133,
+   "sha256": "336b28a3467784bece8b2496f25ba12e183f9d2ba9e94c281aef8406e0da47fc"
+  },
+  "calibration_04c/verdicts/verdicts.parquet": {
+   "bytes": 225630,
+   "sha256": "a658c670524d2bc8429290fb8111a8e61b673f3f9d4854c605f83237d6ad7726"
+  },
+  "calibration_10b/episodes/episodes.parquet": {
+   "bytes": 416259,
+   "sha256": "ae45a3e5f07791d1e13ea29b4043b997e73a94931592d6d8f63c67ca3623be01"
+  },
+  "calibration_10b/verdicts/verdicts.parquet": {
+   "bytes": 98725,
+   "sha256": "8f5e50076f896f057d6c1c3d0ba0f2a3f102436f82f8ca86f523605d2eda777c"
+  },
+  "eval_episodes/episodes.parquet": {
+   "bytes": 4711379,
+   "sha256": "296530288ac7e848b93a4f0579b517046628d873a75076f1d3fce3627cd789d7"
+  },
+  "m42_training/train.parquet": {
+   "bytes": 778496,
+   "sha256": "dcb8cc6562098bb9b4fda5bf781d95ae4bb5dde381b973da97dd6c60baa80508"
+  },
+  "trial_a/code/requirements-trial.txt": {
+   "bytes": 57,
+   "sha256": "b2f9b65ad370adb3d1f8e87b9165ce550b172564ef5d2f751207ff1bd26d58cd"
+  },
+  "trial_a/code/run_trial.py": {
+   "bytes": 6620,
+   "sha256": "fab8fe77195326d6aa20cd4b44b5f32834226ef7830584f116bdbd141a9438dc"
+  },
+  "trial_a/code/test_trial_scenarios.py": {
+   "bytes": 1918,
+   "sha256": "0c3fed2ee9b817bed34db88a3a2395e8d12ef6258f9dba47ec3cd900e8588985"
+  },
+  "trial_a/code/trial_scenarios.py": {
+   "bytes": 14448,
+   "sha256": "3ce81273b5813d9ba0733607b2fa644c346db75f21218bff4cc4948ace4eae0d"
+  },
+  "trial_a/code/trial_tables.py": {
+   "bytes": 4438,
+   "sha256": "00b9fb1d50cbef1ddbb374ddae56a3aab4ddc215f2a0360eb7bb9f48bf5e002a"
+  },
+  "trial_a/runs/runs.parquet": {
+   "bytes": 24343,
+   "sha256": "63412b75a71a12d2217a6039e52f40c4d84e6827d220dee95160c8eda345cb6d"
+  },
+  "trial_a/scenarios/scenarios.parquet": {
+   "bytes": 15347,
+   "sha256": "5d55078a5f49a41546aa8c4f96b08e51f789b5f3d80309921149179982354ccc"
+  },
+  "trial_b/code/run_trial_b.py": {
+   "bytes": 6981,
+   "sha256": "c111b40af09c8ed08a1ef59a75c28ef837bc1857393d866773f8c820e282de64"
+  },
+  "trial_b/code/test_trial_b_scenarios.py": {
+   "bytes": 3558,
+   "sha256": "9b0e5050da56cccdf29e3a47323eac7a282f2572657052d5fc1346f2a1dbb755"
+  },
+  "trial_b/code/trial_b_scenarios.py": {
+   "bytes": 19961,
+   "sha256": "3cb0697f77cf590e5b328e87d2ac34b2ac17fade5a3f15a2bb053d72d5c114b8"
+  },
+  "trial_b/code/trial_b_tables.py": {
+   "bytes": 3639,
+   "sha256": "a281a8e4f180beabc53ff4c030679d1cdcea4c5c816dfcfa5430e245ef86e130"
+  },
+  "trial_b/runs/runs.parquet": {
+   "bytes": 29229,
+   "sha256": "31ac62351cc1477388d738ba63488ca7286ec9d1e444eb3def7d95278e6a081b"
+  },
+  "trial_b/scenarios/scenarios.parquet": {
+   "bytes": 16641,
+   "sha256": "1260a7a5d37a964814fddb4cde6fd227d557a907166ef9c0172cdcd2217d5a66"
+  }
+ },
+ "bytes": 6992309,
+ "scan": {
+  "patterns": {
+   "hf_token": "\\bhf_[A-Za-z0-9]{30,}",
+   "openai_key": "\\bsk-[A-Za-z0-9_\\-]{20,}",
+   "openai_org_or_project": "\\b(?:org-[A-Za-z0-9]{20,}|proj_[A-Za-z0-9]{20,})",
+   "modal_token": "\\b(?:ak|as)-[A-Za-z0-9]{20,}",
+   "github_token": "\\bgh[pousr]_[A-Za-z0-9]{30,}",
+   "aws_key": "\\bAKIA[0-9A-Z]{16}\\b",
+   "jwt": "\\beyJ[A-Za-z0-9_\\-]{10,}\\.[A-Za-z0-9_\\-]{10,}\\.",
+   "bearer": "(?i)\\bbearer\\s+[A-Za-z0-9._\\-]{20,}",
+   "key_assignment": "(?i)\\b(?:api[_-]?key|secret|token|password)[\\\"']?\\s*[:=]\\s*[\\\"']?[A-Za-z0-9_\\-]{16,}",
+   "local_path": "(?i)(?:[a-z]:\\\\users\\\\|/home/|/users/)[a-z0-9_.\\-]+",
+   "email": "[A-Za-z0-9._%+\\-]+@[A-Za-z0-9.\\-]+\\.[A-Za-z]{2,}"
+  },
+  "file_kinds": {
+   "text": 10,
+   "parquet": 11
+  },
+  "strings_scanned": 4828414,
+  "findings": 0,
+  "by_pattern": {},
+  "where": {},
+  "reserved_emails_allowed": 309,
+  "uuid_fields_for_review": {
+   "calibration_04c/verdicts/verdicts.parquet:record.flagged.<key>": 6752,
+   "calibration_04c/verdicts/verdicts.parquet:record.coverage.<key>": 6752
+  }
+ }
+}
