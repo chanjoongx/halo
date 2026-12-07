@@ -1,5 +1,5 @@
 {
- "folder": "/mnt/halo/hub/staged/space-s2",
+ "folder": "/mnt/halo/hub/staged/space-s3",
  "files": {
   "README.md": {
    "bytes": 3159,
@@ -7,11 +7,11 @@
   },
   "TOOLWORLDS_COMMIT": {
    "bytes": 41,
-   "sha256": "78fec1df8d10e1d5f60d55a4a5296a80dd9caa350c03a71b924c7c4e1868d3ef"
+   "sha256": "968fd987d93a20a07f3071131245087398ca959d6acea7c4f813f945c037859d"
   },
   "app.py": {
-   "bytes": 15715,
-   "sha256": "9391c144e33df8799e8fc46842d51a98ade19902dcc82bc58ad630047663df70"
+   "bytes": 16080,
+   "sha256": "5f3772bbf512c038202b6c7c689492ee3f1d38be43fde54685d5504ec86bf2ca"
   },
   "page.md": {
    "bytes": 1218,
@@ -106,13 +106,13 @@
    "sha256": "aacae54584ffdc35274afce2f64012e052fbe6766a0a4f7945fb8a0ba20dd841"
   }
  },
- "bytes": 511978,
+ "bytes": 512343,
  "scan": {
   "patterns": {
    "hf_token": "\\bhf_[A-Za-z0-9]{30,}",
    "openai_key": "\\bsk-[A-Za-z0-9_\\-]{20,}",
    "openai_org_or_project": "\\b(?:org-[A-Za-z0-9]{20,}|proj_[A-Za-z0-9]{20,})",
-   "modal_token": "\\b(?:ak|as)-[A-Za-z0-9]{20,}",
+   "modal_token": "\\b(?:ak|as|wk|ws)-[A-Za-z0-9]{20,}",
    "github_token": "\\bgh[pousr]_[A-Za-z0-9]{30,}",
    "aws_key": "\\bAKIA[0-9A-Z]{16}\\b",
    "jwt": "\\beyJ[A-Za-z0-9_\\-]{10,}\\.[A-Za-z0-9_\\-]{10,}\\.",
