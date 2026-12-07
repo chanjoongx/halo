@@ -1,0 +1,39 @@
+{
+ "stage": "10b",
+ "label": "hr-base",
+ "jobs": [
+  {
+   "name": "heldout-rules-s0",
+   "args": [
+    "--seed",
+    "0",
+    "--set",
+    "heldout-rules",
+    "--max-in-flight",
+    "128"
+   ]
+  },
+  {
+   "name": "heldout-rules-s1",
+   "args": [
+    "--seed",
+    "1",
+    "--set",
+    "heldout-rules",
+    "--max-in-flight",
+    "128"
+   ]
+  },
+  {
+   "name": "heldout-rules-s2",
+   "args": [
+    "--seed",
+    "2",
+    "--set",
+    "heldout-rules",
+    "--max-in-flight",
+    "128"
+   ]
+  }
+ ]
+}
