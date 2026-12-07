@@ -573,3 +573,28 @@ def space_status(repo: str, stage: str, lines: int = 40) -> None:
     run_id = _record("hub-space-status", started, {"repo_id": repo, "space_stage": result["space_stage"]}, stage)
     _write(run_id, "status.json", json.dumps(result, indent=1, ensure_ascii=False) + "\n")
     print(result["space_stage"], result["hardware"], "\n", result["error"], "\nRUN LOG:\n" + "\n".join(result["run"]))
+
+
+# The one repo stage 11b may delete: the ZeroGPU trial Space, once the main Space has passed its tests on ZeroGPU.
+DELETABLE_REPOS = ("chanjoongx/toolworlds-demo-zgpu",)
+
+
+@app.function(image=hub_image, secrets=[hf_secret], cpu=1, memory=2048, timeout=600)
+def delete_space(repo_id: str) -> dict:
+    """Delete the private Space ``repo_id`` if it is in ``DELETABLE_REPOS``; returns its last commit and what the Hub
+    answers afterwards."""
+    if repo_id not in DELETABLE_REPOS:
+        raise SystemExit(f"{repo_id} is not in DELETABLE_REPOS; refusing to delete it")
+    api = HfApi()
+    _own_private_space(api, repo_id)
+    sha = api.space_info(repo_id).sha
+    api.delete_repo(repo_id, repo_type="space")
+    return {"deleted_sha": sha, "exists_after": api.repo_exists(repo_id, repo_type="space")}
+
+
+@app.local_entrypoint()
+def space_delete(repo: str, stage: str) -> None:
+    started = datetime.datetime.now(datetime.UTC)
+    result = delete_space.remote(repo)
+    _record("hub-space-delete", started, {"repo_id": repo, **result}, stage)
+    print(json.dumps(result))
