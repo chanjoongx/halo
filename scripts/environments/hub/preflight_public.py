@@ -51,14 +51,24 @@ CARDS = [f"competition/hub/{name}/README.md" for name in HUB_REPOS if name != "t
 SPACE_TEXT = ["competition/space/README.md", "competition/space/page.md", "competition/space/sources.md"]
 WRITEUP = ["competition/writeup/WRITEUP.md", "competition/writeup/sources.md"]
 TEXTS = [*WRITEUP, *CARDS, *SPACE_TEXT, "competition/SUBMISSION.md", "competition/submission.yaml"]
-DASH = re.compile("[–—]")
-HANGUL = re.compile("[ᄀ-ᇿ㄰-㆏가-힣]")
+DASH = re.compile("[\u2013\u2014]")
+HANGUL = re.compile("[\u1100-\u11ff\u3130-\u318f\uac00-\ud7a3]")
 URL = re.compile(r"https?://[^\s)<>\]\"'`|]+")
 EMAIL = re.compile(
-    r"(?<![\w.%+-])[A-Za-z0-9][A-Za-z0-9._%+-]*@([A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,})(?![\w(])"
+    r"(?<![\w.%+-])[A-Za-z0-9](?:[A-Za-z0-9._%+-]*[A-Za-z0-9])?@([A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,})(?![\w(])"
 )
+# What git grep pre-selects; EMAIL then reads the whole line, so a match is never cut at the grep's edge.
+LOOSE_ADDRESS = r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}"
 RESERVED = ("example.com", "example.org", "example.net")
 RESERVED_SUFFIXES = (".example", ".test", ".invalid", ".localhost")
+# Hits accepted on purpose, each with its reason; they are listed in the report but do not fail the check.
+ACCEPTED_NAME_IN_HISTORY = {
+    # Report 12 replaced the user folder name in this log (commit 652ab624); the commit that added it keeps the line.
+    "d2c5a91fc2fb competition/runs/05-adapter-dev-s0-20261203T032238Z/modal_run.log",
+}
+ACCEPTED_ADDRESSES = {
+    "noreply@anthropic.com": "the Co-Authored-By trailer the session rules put on every commit",
+}
 
 app = modal.App("toolworlds-preflight")
 
@@ -300,10 +310,17 @@ def check_env_file() -> dict:
     return {"ok": not tracked and not ever, "tracked": tracked, "in_history": ever}
 
 
-def _trufflehog(binary: str, *args: str) -> list[dict]:
+def _trufflehog(binary: str, *args: str) -> tuple[dict, list[dict]]:
+    """trufflehog's own summary (chunks, bytes and the two counts; empty when the scan did not finish) and each
+    finding, its raw value cut to four characters."""
     done = subprocess.run(
         [binary, *args, "--json", "--no-update"], capture_output=True, text=True, encoding="utf-8", errors="replace"
     )
+    summary = {}
+    for line in done.stderr.splitlines():
+        if '"finished scanning"' in line and not done.returncode:
+            entry = json.loads(line)
+            summary = {key: entry[key] for key in ("chunks", "bytes", "verified_secrets", "unverified_secrets")}
     findings = []
     for line in done.stdout.splitlines():
         try:
@@ -325,28 +342,33 @@ def _trufflehog(binary: str, *args: str) -> list[dict]:
                 "shape": f"{raw[:4]}... ({len(raw)} characters)",
             }
         )
-    return findings
+    return summary, findings
 
 
 def check_trufflehog(binary: str) -> dict:
-    history = _trufflehog(binary, "git", pathlib.Path.cwd().as_uri(), f"--branch={BRANCH.split('/', 1)[1]}")
+    # file:// and the path as written: trufflehog 3.100.1 doubles the drive letter of a file:/// URI on Windows.
+    git_summary, history = _trufflehog(
+        binary, "git", "file://" + pathlib.Path.cwd().as_posix(), f"--branch={BRANCH.split('/', 1)[1]}"
+    )
     with tempfile.TemporaryDirectory() as tree:
         archive = os.path.join(tree, "head.tar")
         subprocess.run(["git", "archive", "--format=tar", "-o", archive, "HEAD"], check=True)
         with tarfile.open(archive) as handle:
             handle.extractall(os.path.join(tree, "head"), filter="data")
         os.remove(archive)
-        files = _trufflehog(binary, "filesystem", os.path.join(tree, "head"))
+        tree_summary, files = _trufflehog(binary, "filesystem", os.path.join(tree, "head"))
         for item in files:
             item["file"] = os.path.relpath(item["file"], os.path.join(tree, "head")) if item["file"] else ""
     return {
         "git": {
-            "ok": not any(f["verified"] for f in history),
+            "ok": bool(git_summary) and not any(f["verified"] for f in history),
+            "scan": git_summary,
             "verified": sum(f["verified"] for f in history),
             "unverified": [f for f in history if not f["verified"]],
         },
         "tree": {
-            "ok": not any(f["verified"] for f in files),
+            "ok": bool(tree_summary) and not any(f["verified"] for f in files),
+            "scan": tree_summary,
             "verified": sum(f["verified"] for f in files),
             "unverified": [f for f in files if not f["verified"]],
         },
@@ -373,21 +395,19 @@ def check_name_and_addresses(user_name: str, base: str) -> dict:
         for line in _git("grep", "--text", "-i", "-c", "-F", user_name, "HEAD", check=False).splitlines()
     ]
     base_addresses = {
-        m.group(0).lower()
-        for m in EMAIL.finditer(
-            _git("grep", "-h", "-I", "-o", "-E", r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}", base, check=False)
-        )
+        m.group(0).lower() for m in EMAIL.finditer(_git("grep", "-h", "-I", "-E", LOOSE_ADDRESS, base, check=False))
     }
-    tree_addresses = {}
-    for line in _git(
-        "grep", "-I", "-n", "-o", "-E", r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}", "HEAD", check=False
-    ).splitlines():
+    tree_addresses, upstream = {}, set()
+    for line in _git("grep", "-I", "-n", "-E", LOOSE_ADDRESS, "HEAD", check=False).splitlines():
         _, path, number, found = line.split(":", 3)
         for match in EMAIL.finditer(found):
-            if _reserved(match.group(1)) or match.group(0).lower() in base_addresses:
+            if _reserved(match.group(1)):
+                continue
+            if match.group(0).lower() in base_addresses:
+                upstream.add(match.group(0).lower())
                 continue
             tree_addresses.setdefault(_mask(match.group(0)), []).append(f"{path}:{number}")
-    history_name, history_addresses = [], {}
+    history_name, history_addresses, accepted = [], {}, {}
     log = _git(
         "log",
         "-p",
@@ -410,7 +430,9 @@ def check_name_and_addresses(user_name: str, base: str) -> dict:
         if name.search(line):
             history_name.append(where)
         for match in EMAIL.finditer(line):
-            if not _reserved(match.group(1)):
+            if match.group(0).lower() in ACCEPTED_ADDRESSES:
+                accepted.setdefault(match.group(0).lower(), set()).add(commit)
+            elif not _reserved(match.group(1)):
                 kind = (
                     "author/committer"
                     if line.startswith(("AUTHOR ", "COMMITTER "))
@@ -420,10 +442,16 @@ def check_name_and_addresses(user_name: str, base: str) -> dict:
                 )
                 history_addresses.setdefault(f"{_mask(match.group(0))} ({kind})", set()).add(commit)
     return {
-        "user_name": {"tree": tree_name, "history": sorted(set(history_name))},
+        "user_name": {
+            "tree": tree_name,
+            "history": sorted(set(history_name) - ACCEPTED_NAME_IN_HISTORY),
+            "accepted": sorted(set(history_name) & ACCEPTED_NAME_IN_HISTORY),
+        },
         "addresses": {
             "tree": tree_addresses,
             "history": {k: {"commits": len(v), "first": sorted(v)[:3]} for k, v in history_addresses.items()},
+            "accepted": {k: {"commits": len(v), "why": ACCEPTED_ADDRESSES[k]} for k, v in accepted.items()},
+            "upstream_in_tree": len(upstream),
         },
     }
 
