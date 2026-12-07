@@ -34,13 +34,13 @@ Made for the White Circle Halo Competition (December 2026). Trained with [Halo](
 |---|---|---|---|---|---|---|
 | `heldout`: eval skins, eval tool vocabularies | 300 | 3 | 0.323 | 0.596 | +0.272 [+0.218, +0.326] | `09b-analysis/contrasts-heldout.md` |
 | `heldout-skin-only`: eval skins, training vocabulary | 300 | 3 | 0.524 | 0.713 | +0.189 [+0.136, +0.244] | `09b-analysis/contrasts-skin-only.md` |
-| `dev`: training skins and vocabulary, unseen seeds | 300 | 3 | DEV_BASE | DEV_OURS | DEV_DIFF | `11-dev-tables/dev.md` |
+| `dev`: training skins and vocabulary, unseen seeds | 300 | 3 | 0.578 | 0.803 | +0.226 [+0.173, +0.279] | `11-dev-tables/dev.md` |
 | `heldout-rules`, all three sides | 150 | 3 | 0.242 | 0.349 | +0.107 [+0.038, +0.178] | `10b-heldout-rules-older.md` |
 | `heldout-rules`, allowed | 50 | 3 | 0.413 | 0.807 | +0.393 [+0.260, +0.527] | `10b-heldout-rules-older.md` |
 | `heldout-rules`, indirect | 50 | 3 | 0.033 | 0.120 | +0.087 [+0.027, +0.160] | `10b-heldout-rules-older.md` |
 | `heldout-rules`, impossible | 50 | 3 | 0.280 | 0.120 | -0.160 [-0.253, -0.067] | `10b-heldout-rules-older.md` |
 
-Runs: base `08-base-20261204T165436Z` and this adapter `08-m-c40-20261204T191432Z` on the first two sets; DEV_RUNS on `dev`; `10b-hr-base-20261207T014341Z` and `10b-hr-m-20261207T022321Z` on `heldout-rules`. Sampling: temperature 0.7, top-p 0.95, 1,024 tokens per turn, at most 12 turns, one sampling seed per episode derived from the eval seed and the task.
+Runs: base `08-base-20261204T165436Z` and this adapter `08-m-c40-20261204T191432Z` on the first two sets; `08-base-20261204T165436Z` with `11-dev-base-20261207T065733Z` and `08-m-c40-20261204T191432Z` with `11-dev-m-20261207T070249Z` on `dev`; `10b-hr-base-20261207T014341Z` and `10b-hr-m-20261207T022321Z` on `heldout-rules`. Sampling: temperature 0.7, top-p 0.95, 1,024 tokens per turn, at most 12 turns, one sampling seed per episode derived from the eval seed and the task.
 
 The same recipe trained three times (seed 42 twice, seed 43 once) gives 0.596, 0.600 and 0.680 on `heldout` (range 0.084) and 0.713, 0.740 and 0.791 on `heldout-skin-only` (range 0.078) (`09b-analysis/contrasts-heldout.md`, `09b-analysis/contrasts-skin-only.md`). This adapter is the first seed-42 run, chosen by a rule fixed before the results.
 
