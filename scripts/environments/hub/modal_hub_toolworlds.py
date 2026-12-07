@@ -43,6 +43,8 @@ from scripts.environments.inference.modal_toolworlds import (
 
 BUCKET = "toolworlds-runs"
 STAGED = f"{MOUNT}/hub/staged"
+# The Space hardware a stage may pick: the free kinds only (cpu-basic; ZeroGPU, free with PRO).
+FREE_SPACE_HARDWARE = ("cpu-basic", "zero-a10g")
 
 app = modal.App("toolworlds-hub")
 hub_image = (
@@ -158,9 +160,13 @@ def run_command(command: str) -> dict:
 
 
 @app.function(image=hub_image, volumes={MOUNT: volume}, secrets=[hf_secret], cpu=2, memory=4096, timeout=3600)
-def upload_folder(repo_id: str, repo_type: str, folder: str, manifest: dict, message: str) -> dict:
+def upload_folder(
+    repo_id: str, repo_type: str, folder: str, manifest: dict, message: str, hardware: str = "cpu-basic"
+) -> dict:
     """Upload ``folder`` to the private repo ``repo_id`` when its files are exactly the manifest's, byte for byte;
-    creates the repo private, and refuses one that is public."""
+    creates the repo private, and refuses one that is public. A Space runs on ``hardware``, one of the free kinds."""
+    if hardware not in FREE_SPACE_HARDWARE:
+        raise RuntimeError(f"Space hardware {hardware!r} is not free: pick one of {FREE_SPACE_HARDWARE}")
     _install_checkout()
     volume.reload()
     found = _folder_files(folder)
@@ -171,10 +177,12 @@ def upload_folder(repo_id: str, repo_type: str, folder: str, manifest: dict, mes
     api = HfApi()
     if repo_id.split("/")[0] != api.whoami()["name"]:
         raise RuntimeError(f"{repo_id} is not under the token's own account")
-    space = {"space_sdk": "gradio", "space_hardware": "cpu-basic"} if repo_type == "space" else {}
+    space = {"space_sdk": "gradio", "space_hardware": hardware} if repo_type == "space" else {}
     api.create_repo(repo_id, repo_type=repo_type, private=True, exist_ok=True, **space)
     if not api.repo_info(repo_id, repo_type=repo_type).private:
         raise RuntimeError(f"{repo_id} exists and is public: refusing to upload into it")
+    if repo_type == "space" and api.get_space_runtime(repo_id).requested_hardware != hardware:
+        api.request_space_hardware(repo_id, hardware)
     commit = api.upload_folder(repo_id=repo_id, repo_type=repo_type, folder_path=folder, commit_message=message)
     info = api.repo_info(repo_id, repo_type=repo_type, files_metadata=True)
     remote = {s.rfilename: s.size for s in info.siblings}
@@ -201,6 +209,7 @@ def upload_folder(repo_id: str, repo_type: str, folder: str, manifest: dict, mes
         "size_mismatches": missing,
         "hash_mismatches": unmatched,
         "lfs_sha256": hashes,
+        "hardware": api.get_space_runtime(repo_id).requested_hardware if repo_type == "space" else None,
     }
 
 
@@ -212,46 +221,58 @@ def _own_private_space(api: HfApi, repo_id: str) -> None:
 
 
 @app.function(image=hub_image, secrets=[hf_secret, demo_key], cpu=1, memory=2048, timeout=600)
-def space_settings(repo_id: str, variables: dict[str, str]) -> dict:
-    """Put Modal's proxy token into the Space's secrets and ``variables`` into its variables, and remove the secret of
-    the server key the endpoint no longer takes; the Space restarts."""
-    proxy = os.environ.get("DEMO_PROXY_TOKEN")
-    if not proxy:
-        raise RuntimeError("no proxy token here: launch with DEMO_PROXY_TOKEN_FILE set")
+def space_settings(repo_id: str, variables: dict[str, str], proxy_token: bool) -> dict:
+    """Put ``variables`` into the Space's variables and, with ``proxy_token``, Modal's proxy token into its secrets,
+    removing the secret of the server key the endpoint no longer takes; the Space restarts."""
     api = HfApi()
     _own_private_space(api, repo_id)
-    api.add_space_secret(
-        repo_id, "DEMO_PROXY_TOKEN", proxy, description="Modal proxy token of the demo's model server"
-    )
-    try:
-        api.delete_space_secret(repo_id, "DEMO_ENDPOINT_TOKEN")
-    except HfHubHTTPError as error:
-        if error.response is None or error.response.status_code != 404:
-            raise
+    secrets = []
+    if proxy_token:
+        proxy = os.environ.get("DEMO_PROXY_TOKEN")
+        if not proxy:
+            raise RuntimeError("no proxy token here: launch with DEMO_PROXY_TOKEN_FILE set")
+        api.add_space_secret(
+            repo_id, "DEMO_PROXY_TOKEN", proxy, description="Modal proxy token of the demo's model server"
+        )
+        secrets.append("DEMO_PROXY_TOKEN")
+        try:
+            api.delete_space_secret(repo_id, "DEMO_ENDPOINT_TOKEN")
+        except HfHubHTTPError as error:
+            if error.response is None or error.response.status_code != 404:
+                raise
     for name, value in variables.items():
         api.add_space_variable(repo_id, name, value)
     runtime = api.get_space_runtime(repo_id)
-    return {
-        "secrets": ["DEMO_PROXY_TOKEN"],
-        "secrets_removed": ["DEMO_ENDPOINT_TOKEN"],
-        "variables": variables,
-        "stage": runtime.stage,
-        "hardware": runtime.hardware,
-    }
+    return {"secrets": secrets, "variables": variables, "stage": runtime.stage, "hardware": runtime.hardware}
 
 
-@app.function(image=hub_image, secrets=[hf_secret], cpu=1, memory=2048, timeout=3000)
-def check_space(repo_id: str, live_runs: list[list], recorded_expected: dict[str, dict[str, list[bool]]]) -> dict:
-    """Wait until the Space runs, open every recorded task through its API as a visitor does, group first
-    (``recorded_expected``: group, then task key, then the verified success of base and released), then play
-    ``live_runs`` ([skin, kind, offset] each) one after another, timing each."""
+def _wait_running(api: HfApi, repo_id: str, began: float) -> str:
+    while (stage := api.get_space_runtime(repo_id).stage) != "RUNNING":
+        if stage in ("BUILD_ERROR", "RUNTIME_ERROR", "CONFIG_ERROR") or time.monotonic() - began > 1800:
+            return stage
+        time.sleep(2)
+    return stage
+
+
+@app.function(image=hub_image, secrets=[hf_secret], cpu=1, memory=2048, timeout=7200)
+def check_space(
+    repo_id: str, live_runs: list[list], recorded_expected: dict[str, dict[str, list[bool]]], restart: bool
+) -> dict:
+    """With ``restart``, restart the Space and time it until it runs again; else wait until it runs. Then open every
+    recorded task through its API as a visitor does, group first (``recorded_expected``: group, then task key, then
+    the verified success of base and released), and play ``live_runs`` ([skin, kind, offset] each) one after another,
+    timing each run and its first answer (the first update that shows a model turn)."""
     api = HfApi()
     _own_private_space(api, repo_id)
-    waited = time.monotonic()
-    while (stage := api.get_space_runtime(repo_id).stage) != "RUNNING":
-        if stage in ("BUILD_ERROR", "RUNTIME_ERROR", "CONFIG_ERROR") or time.monotonic() - waited > 1200:
-            return {"stage": stage, "waited_s": round(time.monotonic() - waited)}
-        time.sleep(10)
+    began = time.monotonic()
+    if restart:
+        api.restart_space(repo_id)
+        while api.get_space_runtime(repo_id).stage == "RUNNING" and time.monotonic() - began < 120:
+            time.sleep(1)
+    stage = _wait_running(api, repo_id, began)
+    wake_s = round(time.monotonic() - began, 1)
+    if stage != "RUNNING":
+        return {"stage": stage, "waited_s": wake_s}
     client = Client(repo_id, token=os.environ["HF_TOKEN"], verbose=False)
     sha = api.space_info(repo_id).sha
     recorded = {"tasks": 0, "matching": 0, "empty_transcripts": 0, "mismatches": []}
@@ -268,22 +289,47 @@ def check_space(repo_id: str, live_runs: list[list], recorded_expected: dict[str
                 recorded["mismatches"].append(key)
     live = []
     for skin, kind, offset in live_runs:
-        began = time.monotonic()
+        began_run = time.monotonic()
         job = client.submit(skin, kind, offset, api_name="/live")
+        first_answer = None
+        for update in job:
+            if first_answer is None and any(mark in update[3] + update[5] for mark in ("**call**", "**model**")):
+                first_answer = round(time.monotonic() - began_run, 1)
         out = job.result()
         waiting = [update[0] for update in job.outputs() if "Starting the GPU server" in update[0]]
         live.append(
             {
                 "run": [skin, kind, offset],
-                "seconds": round(time.monotonic() - began, 1),
+                "seconds": round(time.monotonic() - began_run, 1),
+                "first_answer_s": first_answer,
                 "first_wait_status": waiting[0] if waiting else None,
                 "last_wait_status": waiting[-1] if waiting else None,
                 "status": out[0],
                 "base": " | ".join(out[2].splitlines()[:2]),
                 "released": " | ".join(out[4].splitlines()[:2]),
+                "record": out[7] if len(out) > 8 else None,
             }
         )
-    return {"stage": "RUNNING", "space_sha": sha, "recorded": recorded, "live": live}
+    return {
+        "stage": "RUNNING",
+        "wake_s": wake_s if restart else None,
+        "space_sha": sha,
+        "recorded": recorded,
+        "live": live,
+    }
+
+
+@app.function(image=hub_image, secrets=[demo_key], cpu=2, memory=4096, timeout=7200)
+def run_with_proxy_token(command: str) -> dict:
+    """One command on the uploaded checkout with Modal's proxy token in ``DEMO_PROXY_TOKEN``; no Hub token."""
+    _install_checkout()
+    started = time.monotonic()
+    done = subprocess.run(command, shell=True, capture_output=True, text=True, timeout=7000, cwd="/workspace")
+    return {
+        "returncode": done.returncode,
+        "seconds": round(time.monotonic() - started, 1),
+        "output": done.stdout + done.stderr,
+    }
 
 
 def _record(kind: str, started: datetime.datetime, extra: dict, stage: str) -> str:
@@ -351,7 +397,7 @@ def build(command: str, label: str, stage: str) -> None:
 
 
 @app.local_entrypoint()
-def publish(repo: str, repo_type: str, folder: str, manifest: str, stage: str) -> None:
+def publish(repo: str, repo_type: str, folder: str, manifest: str, stage: str, hardware: str = "cpu-basic") -> None:
     """Upload a staged folder whose scan manifest is committed at ``manifest`` (a path in the checkout)."""
     with open(manifest, encoding="utf-8") as handle:
         spec = json.load(handle)
@@ -359,26 +405,26 @@ def publish(repo: str, repo_type: str, folder: str, manifest: str, stage: str) -
         raise SystemExit(f"{manifest} records scan findings: fix them before publishing")
     started = datetime.datetime.now(datetime.UTC)
     message = f"Stage {stage}: {repo} from toolworlds commit {COMMIT[:8]}"
-    result = upload_folder.remote(repo, repo_type, folder, spec, message)
+    result = upload_folder.remote(repo, repo_type, folder, spec, message, hardware)
     _record("hub-publish", started, {"manifest": manifest, **result}, stage)
     print(json.dumps(result, indent=1))
 
 
 @app.local_entrypoint()
-def space_secret(repo: str, variables: str, stage: str) -> None:
-    """Set Modal's proxy token as the Space's secret (``DEMO_PROXY_TOKEN_FILE`` names the local file) and the JSON
-    object ``variables`` as its variables."""
+def space_secret(repo: str, variables: str, stage: str, proxy_token: bool = True) -> None:
+    """Set the JSON object ``variables`` as the Space's variables and, unless ``--no-proxy-token``, Modal's proxy token
+    as its secret (``DEMO_PROXY_TOKEN_FILE`` names the local file)."""
     started = datetime.datetime.now(datetime.UTC)
-    result = space_settings.remote(repo, json.loads(variables))
+    result = space_settings.remote(repo, json.loads(variables), proxy_token)
     _record("hub-space-settings", started, {"repo_id": repo, **result}, stage)
     print(json.dumps(result, indent=1))
 
 
 @app.local_entrypoint()
-def space_check(repo: str, runs: str, stage: str) -> None:
+def space_check(repo: str, runs: str, stage: str, restart: bool = False) -> None:
     """Test the running Space through its API: every recorded task against the committed ``recorded.json``, then the
-    live runs ``runs`` (a JSON list of [skin, kind, offset])."""
-    started = datetime.datetime.now(datetime.UTC)
+    live runs ``runs`` (a JSON list of [skin, kind, offset]); with ``--restart``, restart it first and time the wake.
+    The run records go to the run's ``check.json``; the run log gets the rest."""
     with open("competition/space/recorded.json", encoding="utf-8") as handle:
         saved = json.load(handle)
     success = {(e["id"], e["set"], e["model"]): bool(e["verdict"]["verified_success"]) for e in saved["episodes"]}
@@ -386,7 +432,31 @@ def space_check(repo: str, runs: str, stage: str) -> None:
     for t in saved["tasks"]:
         pair = [success[(t["id"], t["set"], "base")], success[(t["id"], t["set"], "released")]]
         expected.setdefault(f"{t['set']}: {t['kind']}", {})[f"{t['id']}|{t['set']}"] = pair
-    result = check_space.remote(repo, json.loads(runs), expected)
-    run_id = _record("hub-space-check", started, {"repo_id": repo, **result}, stage)
-    _write(run_id, "check.json", json.dumps(result, indent=1) + "\n")
-    print(json.dumps(result, indent=1))
+    started = datetime.datetime.now(datetime.UTC)
+    result = check_space.remote(repo, json.loads(runs), expected, restart)
+    summary = {**result, "live": [{k: v for k, v in run.items() if k != "record"} for run in result.get("live", [])]}
+    run_id = _record("hub-space-check", started, {"repo_id": repo, **summary}, stage)
+    _write(run_id, "check.json", json.dumps(result, indent=1, ensure_ascii=False) + "\n")
+    print(json.dumps(summary, indent=1, ensure_ascii=False))
+
+
+@app.local_entrypoint()
+def modal_runs(endpoint: str, runs: str, stage: str) -> None:
+    """Play the live tasks ``runs`` (a JSON list of [skin, kind, offset]) with both models straight against the Modal
+    endpoint, as the Space's Modal backend does (``play_live_modal``); the records go to the run's ``records.json``."""
+    started = datetime.datetime.now(datetime.UTC)
+    command = shlex.join(
+        ["python", "-m", "scripts.environments.hub.play_live_modal", "--endpoint", endpoint, "--runs", runs]
+    )
+    result = run_with_proxy_token.remote(command)
+    output = result["output"]
+    marker = output.rfind("RECORDS")
+    records = json.loads(output[marker + len("RECORDS") :]) if marker >= 0 else None
+    extra = {"returncode": result["returncode"], "seconds": result["seconds"]}
+    if records:
+        extra |= {"cold_start_s": records["cold_start_s"], "runs": len(records["runs"])}
+    run_id = _record("demo-modal-runs", started, extra, stage)
+    _write(run_id, "job.log", output[:marker] if marker >= 0 else output)
+    if records:
+        _write(run_id, "records.json", json.dumps(records, indent=1, ensure_ascii=False) + "\n")
+    print(json.dumps(extra), "\n".join(output[: marker if marker >= 0 else None].strip().splitlines()[-8:]))
