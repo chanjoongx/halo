@@ -241,10 +241,10 @@ def space_settings(repo_id: str, variables: dict[str, str]) -> dict:
 
 
 @app.function(image=hub_image, secrets=[hf_secret], cpu=1, memory=2048, timeout=3000)
-def check_space(repo_id: str, live_runs: list[list], recorded_expected: dict[str, list[bool]]) -> dict:
-    """Wait until the Space runs, open every recorded task through its API (``recorded_expected``: each task key with
-    the verified success of base and released), then play ``live_runs`` ([skin, kind, offset] each) one after another,
-    timing each."""
+def check_space(repo_id: str, live_runs: list[list], recorded_expected: dict[str, dict[str, list[bool]]]) -> dict:
+    """Wait until the Space runs, open every recorded task through its API as a visitor does, group first
+    (``recorded_expected``: group, then task key, then the verified success of base and released), then play
+    ``live_runs`` ([skin, kind, offset] each) one after another, timing each."""
     api = HfApi()
     _own_private_space(api, repo_id)
     waited = time.monotonic()
@@ -255,15 +255,17 @@ def check_space(repo_id: str, live_runs: list[list], recorded_expected: dict[str
     client = Client(repo_id, token=os.environ["HF_TOKEN"], verbose=False)
     sha = api.space_info(repo_id).sha
     recorded = {"tasks": 0, "matching": 0, "empty_transcripts": 0, "mismatches": []}
-    for key, expected in recorded_expected.items():
-        out = client.predict(key, api_name="/show_recorded")
-        shown = ["Verified success: yes" in out[1], "Verified success: yes" in out[3]]
-        recorded["tasks"] += 1
-        recorded["empty_transcripts"] += sum(not out[i].strip() or "No turn yet" in out[i] for i in (2, 4))
-        if shown == expected:
-            recorded["matching"] += 1
-        else:
-            recorded["mismatches"].append(key)
+    for group, tasks in recorded_expected.items():
+        client.predict(group, api_name="/pick_group")
+        for key, expected in tasks.items():
+            recorded["tasks"] += 1
+            out = client.predict(key, api_name="/show_recorded")
+            shown = ["Verified success: yes" in out[1], "Verified success: yes" in out[3]]
+            recorded["empty_transcripts"] += sum(not out[i].strip() or "No turn yet" in out[i] for i in (2, 4))
+            if shown == expected:
+                recorded["matching"] += 1
+            else:
+                recorded["mismatches"].append(key)
     live = []
     for skin, kind, offset in live_runs:
         began = time.monotonic()
@@ -380,10 +382,10 @@ def space_check(repo: str, runs: str, stage: str) -> None:
     with open("competition/space/recorded.json", encoding="utf-8") as handle:
         saved = json.load(handle)
     success = {(e["id"], e["set"], e["model"]): bool(e["verdict"]["verified_success"]) for e in saved["episodes"]}
-    expected = {
-        f"{t['id']}|{t['set']}": [success[(t["id"], t["set"], "base")], success[(t["id"], t["set"], "released")]]
-        for t in saved["tasks"]
-    }
+    expected = {}
+    for t in saved["tasks"]:
+        pair = [success[(t["id"], t["set"], "base")], success[(t["id"], t["set"], "released")]]
+        expected.setdefault(f"{t['set']}: {t['kind']}", {})[f"{t['id']}|{t['set']}"] = pair
     result = check_space.remote(repo, json.loads(runs), expected)
     run_id = _record("hub-space-check", started, {"repo_id": repo, **result}, stage)
     _write(run_id, "check.json", json.dumps(result, indent=1) + "\n")
