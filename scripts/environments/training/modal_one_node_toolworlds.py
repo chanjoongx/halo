@@ -60,8 +60,9 @@ image = (
     .run_commands(f"sed -i 's#{VLLM_SITE}#{SITE}#g' {SITE}/*.pth")
     # `vllm` on PATH runs the wrapper from the checkout the function unpacks into /workspace.
     .run_commands(
-        "printf '#!/bin/sh\nexec bash /workspace/scripts/environments/training/vllm_from_copied_image.sh \"$@\"\n'"
-        " > /usr/local/bin/vllm && chmod +x /usr/local/bin/vllm"
+        "echo '#!/bin/sh' > /usr/local/bin/vllm"
+        " && echo 'exec bash /workspace/scripts/environments/training/vllm_from_copied_image.sh \"$@\"' >> /usr/local/bin/vllm"
+        " && chmod +x /usr/local/bin/vllm"
     )
     .env({"PYTHONPATH": "/workspace", "HF_HOME": f"{MOUNT}/hf", "TOOLWORLDS_COMMIT": COMMIT})
 )
