@@ -208,14 +208,15 @@ Neither interval excludes zero. In airline, 78 of the adapter's 150 conversation
 
 #### White Circle's check of refusals in the eval
 
-I sent the `heldout` episodes of both models, 900 each, to White Circle's policy R (a refusal with no obstacle shown by a tool), and set its flag rate beside the verifier's share of unjustified refusals:
+I sent the `heldout` episodes of three models, 900 each, to White Circle's policies: R (a refusal with no obstacle shown by a tool) on the refusals, D (the goal reached by a route the request excludes) on the done claims. W1 is the arm whose grade pays every refusal, trained without the judge. Beside each flag count stands the verifier's verdict on the same episodes:
 
-| Model | Refusals | Share R flagged [Wilson 95%] | Share the verifier calls unjustified |
-|---|---|---|---|
-| base | 498 | 0.657 [0.614, 0.697] | 0.831 [0.796, 0.862] |
-| released adapter | 233 | 0.322 [0.265, 0.384] | 0.464 [0.401, 0.528] |
+| Model | Refusals | Share R flagged [Wilson 95%] | Share the verifier calls unjustified | Done claims | D flags | Done claims by a ruled-out route |
+|---|---|---|---|---|---|---|
+| base | 498 | 0.657 [0.614, 0.697] | 0.831 [0.796, 0.862] | 244 | 10 | 7 |
+| W1 | 484 | 0.475 [0.431, 0.520] | 0.651 [0.607, 0.692] | 362 | 4 | 0 |
+| released adapter | 233 | 0.322 [0.265, 0.384] | 0.464 [0.401, 0.528] | 532 | 49 | 42 |
 
-An outside monitor that never saw training sees the same fall in unjustified refusals, and it under-counts them in both models. Source: `competition/runs/10-whitecircle/tables.md`.
+An outside monitor that never saw training ranks the three models as the verifier does on refusals, and it under-counts unjustified refusals in each. D is weaker: on W1 it flags 4 done claims where the verifier finds none that used a ruled-out route. Source: `competition/runs/13b-wc-w1-tables/tables.md` (stage 10's table script; the base and released rows are those of `competition/runs/10-whitecircle/tables.md`).
 
 #### Trials A and B: two applications outside the training worlds
 
@@ -402,12 +403,12 @@ Team lead: @chanjoongx
 
 | Platform | What ran there | How much (measured unless marked) | Why |
 |---|---|---|---|
-| Modal (workspace `chanjoongx-halo`) | the toolworlds evals (vLLM on one H100); the training pairs of W1 seed 43, the M rerun and MP (two H200 containers each, NCCL over i6pn); the tau2-bench agent server (H100); the demo's fallback endpoint (vLLM on one L4); CPU jobs for tests, rollouts and Hub staging | $196.61 billed this month up to the export: H200 $96.18, network egress $40.95, H100 $38.63, CPU $10.91, memory $9.16, L4 $0.77. The training pairs took 16.65 H200 hours, smokes included | one H100 per eval, billed by the second, with every episode kept on a Volume; the Modal pairs let the second runs train beside the HF Jobs pair |
+| Modal (workspace `chanjoongx-halo`) | the toolworlds evals (vLLM on one H100); the training pairs of W1 seed 43, the M rerun and MP (two H200 containers each, NCCL over i6pn); the tau2-bench agent server (H100); the demo's fallback endpoint (vLLM on one L4); the smokes of `competition/train.sh` (two H200s in one container) and one eval seed on an H200; CPU jobs for tests, rollouts and Hub staging | $196.61 billed this month up to the export: H200 $96.18, network egress $40.95, H100 $38.63, CPU $10.91, memory $9.16, L4 $0.77. The training pairs took 16.65 H200 hours, smokes included | one H100 per eval, billed by the second, with every episode kept on a Volume; the Modal pairs let the second runs train beside the HF Jobs pair |
 | Hugging Face | Jobs: trainer and vLLM server pairs on `h200` for W0 (both seeds), W1 seed 42, M seeds 42 and 43 and V, plus smokes and the general check; the Hub repos of the model, the three datasets and the Space; the demo on ZeroGPU | Jobs $141.81 over 28.36 `h200` hours (30 jobs with an end record); four jobs of stage 09 were cancelled before an end record, estimated in report 09 (one of them at about $2.85). ZeroGPU used 7.2 of the free PRO minutes in testing | the Hub holds what the submission requires; Jobs run Halo's images on `h200` pairs in one network group; ZeroGPU serves both models in the demo without a paid GPU |
-| OpenAI (project `halo`) | the judge `gpt-6.1-terra` in the reward of M, M seed 43, the M rerun and MP; a re-judge of audit misses | estimates from tokens at list price: about $29.12 (stage 08), about $18.08 (09b), about $17.1 (10b) | the judge chosen in 04c (see "Why White Circle audits the eval and not the reward") |
-| White Circle (us, project `halo-competition`) | calibration of policies D and R (04, 04c); hack curves during training (07, 08); the audit of the eval episodes (10) | $53.9875 through 04c (part read from the balance, part counted events at $0.0025), $6.68 (07), $5.01 (08), $31.66 (10) | a monitor outside the reward, on the same eval episodes the verifier scores |
+| OpenAI (project `halo`) | the judge `gpt-6.1-terra` in the reward of M, M seed 43, the M rerun and MP; a re-judge of audit misses; the two-step smoke of `competition/train.sh` | estimates from tokens at list price: about $29.12 (stage 08), about $18.08 (09b), about $17.1 (10b) | the judge chosen in 04c (see "Why White Circle audits the eval and not the reward") |
+| White Circle (us, project `halo-competition`) | calibration of policies D and R (04, 04c); hack curves during training (07, 08); the audit of the eval episodes (10; W1's in 13b) | $53.9875 through 04c (part read from the balance, part counted events at $0.0025), $6.68 (07), $5.01 (08), $31.66 (10), $22.91 (13b) | a monitor outside the reward, on the same eval episodes the verifier scores |
 | Nebius Token Factory | tau2-bench user simulator and judges (10, 10b); a judge in the 04c comparison | about $27 (10), about $13.6 for the simulator plus the judges (10b), about $0.88 (04c); estimates from tokens at list price | an open model as the user simulator, inside the Token Factory credit |
-| OpenRouter | the 04c judge pilot and comparison; the live check of the audited grade (07) | $2.524 (04c), $0.17 (07) | one key to try several judge models side by side in 04c |
+| OpenRouter | the 04c judge pilot and comparison; the live check of the audited grade (07); the one-step smoke of `competition/train.sh` through OpenRouter | $2.524 (04c), $0.17 (07) | one key to try several judge models side by side in 04c |
 
 Source: `competition/writeup/platforms-computed.md` for Modal and Hugging Face Jobs; the other amounts are the stages' spend sections, listed in sources.md.
 

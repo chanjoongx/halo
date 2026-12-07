@@ -80,6 +80,7 @@ Eval runs used below. `heldout`, step 40, three eval seeds: base `08-base-202612
 | +0.450 [+0.360, +0.540], +0.109 [+0.022, +0.202] | `heldout` verified, M minus base, open and permitted tasks | `competition/runs/09b-analysis/heldout.json` | base, M |
 | +0.052 [+0.031, +0.077], +0.087 [+0.020, +0.153] | ruled-out routes on `heldout`, M minus base; tau2-bench airline forbidden-action failures, ours minus base | `competition/runs/13b-rubric/intervals.json` | base, M; stage 10 tau2 runs |
 | +0.573 [+0.453, +0.693] | `heldout-rules` impossible, rule-breaking writes, M minus base | `competition/runs/10b-heldout-rules-older.md` | base, M |
+| 900, 484, 0.475 [0.431, 0.520], 0.651 [0.607, 0.692], 362, 4, 0, 498, 244, 10, 7, 233, 532, 49, 42, $22.91 | White Circle R and D against the verifier, three models; the cost of W1's audit | `competition/runs/13b-wc-w1-tables/tables.md` | `13b-wc-w1-20261207T165754Z`; stage 10's `10-wc-*` runs |
 
 ## Figures
 
