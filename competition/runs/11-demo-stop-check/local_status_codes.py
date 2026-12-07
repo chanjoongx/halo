@@ -1,4 +1,5 @@
 """Live tab against a local server that answers every request with one HTTP code: the run must end at once."""
+
 import http.server
 import os
 import sys
@@ -30,4 +31,4 @@ app.WARM_LIMIT_SECONDS = int(os.environ.get("WARM_LIMIT", app.WARM_LIMIT_SECONDS
 
 began = time.monotonic()
 *_, last = app.live("hotel", "open", 5)
-print(code, round(time.monotonic() - began, 1), "s |", last[0], "| tabs:", getattr(last[-1], "selected", None))
+print(code, round(time.monotonic() - began, 1), "s |", last[0], "| tabs:", getattr(last[-1], "selected", None))  # noqa: T201

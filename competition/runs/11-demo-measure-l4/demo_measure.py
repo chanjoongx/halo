@@ -18,9 +18,8 @@ os.environ["DEMO_DAILY_CAP"] = "100"
 sys.path.insert(0, root)
 os.chdir(root)
 
-import httpx  # noqa: E402
-
 import app  # noqa: E402
+import httpx  # noqa: E402
 
 results = []
 for index in range(runs):
@@ -34,12 +33,14 @@ for index in range(runs):
     elapsed = time.monotonic() - began
     status = last[0]
     tokens = {}
-    print(f"run {index}: {skin}/{kind}/{offset}: {elapsed:.1f} s | {status}")
+    print(f"run {index}: {skin}/{kind}/{offset}: {elapsed:.1f} s | {status}")  # noqa: T201
     for label, verdict in (("base", last[2]), ("released", last[4])):
-        print(f"   {label}: {verdict.splitlines()[0] if verdict else ''} | {verdict.splitlines()[1] if verdict else ''}")
+        print(  # noqa: T201
+            f"   {label}: {verdict.splitlines()[0] if verdict else ''} | {verdict.splitlines()[1] if verdict else ''}"
+        )
     results.append({"spec": specs[index % len(specs)], "seconds": round(elapsed, 1), "status": status})
 reply = httpx.get(f"{url}/v1/models", timeout=30)
-print(f"no key, warm server: HTTP {reply.status_code}")
+print(f"no key, warm server: HTTP {reply.status_code}")  # noqa: T201
 reply = httpx.get(f"{url}/v1/models", headers={"Authorization": "Bearer wrong"}, timeout=30)
-print(f"wrong key, warm server: HTTP {reply.status_code}")
-print(json.dumps(results))
+print(f"wrong key, warm server: HTTP {reply.status_code}")  # noqa: T201
+print(json.dumps(results))  # noqa: T201
