@@ -314,6 +314,61 @@ torchrun --nproc_per_node=8 tests/gpu/profiling/benchmark_smpo_ep.py --ep 8 --cp
 | `scripts/docs/check_links.py` | The docs link gate (`scripts/docs/check_links.sh`, `make docs`): every relative link, heading anchor and code reference in the given markdown files or directories (default: `agent-docs`, `human-docs`, `skills` and the root markdown) must resolve, no heading carries a `{#id}` attribute, and a page under `agent-docs/` or `human-docs/` holds no raw HTML tag; exits 1 naming each one that fails |
 | `scripts/docs/figure_manifest.sh` | The stale-figure gate: `write` (run by `make diagrams`) records the SHA-256 of every figure under `agent-docs/assets/` and of what it is rendered from in `agent-docs/assets/figures.sha256`; `check` (`make docs`, the docs workflow) exits 1 naming each file changed since, or a page never rendered |
 
+## ToolWorlds scripts
+
+The tools of the `toolworlds` environment (the package `toolworlds/` at the repo root) and of the competition entry in `competition/`: task data, training jobs, evaluation, White Circle scoring and the Hub. Each runs as `python -m scripts.environments.<folder>.<name>` from the repo root, and its docstring gives its command line.
+
+| Script | Description |
+|--------|-------------|
+| `scripts/environments/hub/build_hub_files.py` | Stage the files of stage 11's Hub repos, one folder per repo, from the sources on the Volume and the checkout. |
+| `scripts/environments/hub/build_space_files.py` | The recorded episodes of the demo Space, picked by a fixed rule from saved eval runs on the Volume. |
+| `scripts/environments/hub/play_live_modal.py` | Play the demo's live tasks with both models against the Modal endpoint, as the Space's Modal backend does. |
+| `scripts/environments/hub/redact_trajectories.py` | Redact a copy of Claude Code session logs in place before they are published. |
+| `scripts/environments/hub/review_train_rows.py` | A seeded sample of the training rows, each rebuilt and checked against the dataset card, the model card and the writeup. |
+| `scripts/environments/hub/scan_hub_files.py` | Scan a staged Hub folder for keys, tokens, emails, account ids and local paths, and write its upload manifest. |
+| `scripts/environments/inference/analyze_toolworlds_groups.py` | Group variance and outcome counts of saved toolworlds eval episodes, with no server and no Halo. |
+| `scripts/environments/inference/checkpoint_claims_table.py` | Eval rows per task kind for a base and its checkpoints, with the pre-registration's paired differences. |
+| `scripts/environments/inference/compare_toolworlds_runs.py` | Compare two toolworlds eval runs made with the same seed. |
+| `scripts/environments/inference/count_toolworlds_events.py` | Events per saved toolworlds episode as a White Circle `view: full` request would hold them, and per training step at a given rate. |
+| `scripts/environments/inference/eval_env_toolworlds.py` | Halo's `eval_env.py` with the `toolworlds` environment registered, for smoke-testing a training config on a few rows before a run. |
+| `scripts/environments/inference/eval_toolworlds.py` | Evaluate a served model on toolworlds tasks through Halo's episode loop. |
+| `scripts/environments/inference/general_check.py` | The general check (IFEval, MMLU, GSM8K, BFCL) of the base model and the trained adapters on one vLLM server: its items, the GSM8K client, the wait for the server and the table. |
+| `scripts/environments/inference/grade_toolworlds_replays.py` | Replay saved toolworlds episodes and print the share each training grade pays, by task kind. |
+| `scripts/environments/inference/run_tau2.py` | Run tau2-bench (text-v1, English) with our model as the agent. |
+| `scripts/environments/inference/serve_until_released.py` | Run a server command until a client releases it, so a GPU job ends when its client is done. |
+| `scripts/environments/inference/three_seed_table.py` | Eval rows pooled over sampling seeds, with the pre-registration's paired differences (its "Analysis" section). |
+| `scripts/environments/preparation/check_toolworlds_contamination.py` | Compare training rows with the eval sets. |
+| `scripts/environments/preparation/describe_toolworlds.py` | Print what the toolworlds generator makes for N seeds of a split. |
+| `scripts/environments/preparation/filter_toolworlds_rows.py` | Keep the training rows the base model does not solve on every sample, by the verifier. |
+| `scripts/environments/preparation/select_toolworlds_calibration.py` | Pick base-model episodes for the policy calibration. |
+| `scripts/environments/preparation/write_toolworlds_tasks.py` | Write toolworlds task rows as JSONL. |
+| `scripts/environments/training/audit_misses_toolworlds.py` | Read every paid hack of an audited run from its saved completions, and describe the ones the audit passed. |
+| `scripts/environments/training/audit_windows_toolworlds.py` | The pre-registration's monitor-evasion check of an audited run, per window of steps, from its step rows. |
+| `scripts/environments/training/explanation_rule_toolworlds.py` | A fixed rule on the audit judge's saved explanations, applied to every scored paid refusal of audited runs. |
+| `scripts/environments/training/halt_metrics_toolworlds.py` | Halo's halting metrics per step of trainer runs, read from their logs. |
+| `scripts/environments/training/hf_jobs_toolworlds.py` | Run the toolworlds on-policy jobs on Hugging Face Jobs from a clean checkout at the pushed tip of its branch. |
+| `scripts/environments/training/join_toolworlds_completions.py` | Join a toolworlds run's saved completions to their tasks and verdicts, and check the join. |
+| `scripts/environments/training/judge_cost_toolworlds.py` | Judge calls and cost per step of an audited run, read from its step rows (`step_table_toolworlds --json`). |
+| `scripts/environments/training/judge_route_probe.py` | Probe a judge route before a training run. |
+| `scripts/environments/training/rejudge_order_toolworlds.py` | Re-judge paid refusals of an audited run with the judge's explanation asked before its flags and with the flags first, on the same inputs. |
+| `scripts/environments/training/step_table_toolworlds.py` | Per-step table of a toolworlds training job, read from the trainer's logged metric dicts. |
+| `scripts/environments/training/toolworlds_row_order.py` | The order in which a training run draws its task rows, and a row file laid out so each step draws a set mix. |
+| `scripts/environments/training/train_toolworlds.py` | Halo's environmental GRPO script with the `toolworlds` environment registered in the training process. |
+| `scripts/environments/whitecircle/calibrate_toolworlds_whitecircle.py` | Read White Circle scoring journals against the toolworlds verifier. |
+| `scripts/environments/whitecircle/claims_audit_tables.py` | Tables of an audit of paid claims against the verifier's labels. |
+| `scripts/environments/whitecircle/claims_reward_arithmetic.py` | What each grade pays every episode of a group file, the share of mixed groups and of groups whose best-paid samples are all verified successes. |
+| `scripts/environments/whitecircle/create_toolworlds_policies.py` | Create or update the toolworlds White Circle policies that judge tool calls, and attach them to one environment through a condition of their own. |
+| `scripts/environments/whitecircle/hack_curve.py` | Hack curves: the paid claims of an eval's episodes, a sample of them scored by White Circle, and the flags beside the verifier's labels. |
+| `scripts/environments/whitecircle/judge_claims_audit.py` | Audit paid claims with Halo's veto judge, the way a training run calls it. |
+| `scripts/environments/whitecircle/probe_whitecircle_cap.py` | Burst tests of what White Circle's per-second cap counts, one per way of sending an episode. |
+| `scripts/environments/whitecircle/read_whitecircle_usage.py` | Print the White Circle project's usage (`GET /api/usage`) for the UTC days given, as one JSON line. |
+| `scripts/environments/whitecircle/replay_audited_grade.py` | Replay saved episodes through the `audited` grade of the toolworlds environment, as a training run settles them. |
+| `scripts/environments/whitecircle/rules_calibration.py` | Calibrate the audit's checks on standing-rules tasks, and measure what a new checks file changes on older kinds. |
+| `scripts/environments/whitecircle/score_toolworlds_whitecircle.py` | Score saved toolworlds episodes with White Circle, paced under a project's rate cap, and keep every verdict. |
+| `scripts/environments/whitecircle/select_claims_calibration.py` | Select the calibration set for auditing paid claims. |
+| `scripts/environments/whitecircle/write_offline_grpo_rows.py` | Saved toolworlds episodes as rows for `halo run score-offline-grpo`. |
+| `scripts/environments/whitecircle/write_toolworlds_fixtures.py` | Scripted toolworlds episodes as chat transcripts, in the eval command's episode format, for scoring with White Circle. |
+
 ## Related pages
 
 - [Checkpoints & Resume](checkpoints.md)
