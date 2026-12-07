@@ -72,13 +72,13 @@ Made for the White Circle Halo Competition (December 2026); the model was traine
 
 | Config | Rows | What |
 |---|---|---|
-| `m42_training` | N_M42_TRAINING | Every training episode of the released run (`08-m-20261204T165055Z`): 40 steps of 128 episodes |
-| `eval_episodes` | N_EVAL_EPISODES | The eval episodes of base and the released adapter on `heldout`, `heldout-skin-only`, `dev` and `heldout-rules`, 3 eval seeds each |
-| `calibration_04c_episodes`, `calibration_04c_verdicts` | N_CAL04_EPISODES, N_CAL04_VERDICTS | The set the audit's two checks were tuned and tested on, and the verdicts each wording got |
-| `calibration_10b_episodes`, `calibration_10b_verdicts` | N_CAL10_EPISODES, N_CAL10_VERDICTS | The same for the checks extended to standing rules (arm MP) |
-| `base_trajectories_03` | N_BASE03 | Base model episodes from the first measurement of the generator's difficulty |
-| `trial_a_scenarios`, `trial_a_runs` | N_TA_SCEN, N_TA_RUNS | Trial A: a shop database behind the reference MCP SQLite server |
-| `trial_b_scenarios`, `trial_b_runs` | N_TB_SCEN, N_TB_RUNS | Trial B: a coworking space database, same harness |
+| `m42_training` | 5,120 | Every training episode of the released run (`08-m-20261204T165055Z`): 40 steps of 128 episodes |
+| `eval_episodes` | 6,324 | 6,300 eval episodes: base and the released adapter on `heldout`, `heldout-skin-only` and `dev` (300 tasks) and `heldout-rules` (150 tasks), 3 eval seeds each; plus one `meta` row per source file (24) |
+| `calibration_04c_episodes`, `calibration_04c_verdicts` | 873, 5,159 | The 872 paid claims the audit's two checks were tuned and tested on (plus a `meta` row), and 5,159 verdict rows from 27 runs |
+| `calibration_10b_episodes`, `calibration_10b_verdicts` | 655, 1,317 | The same for the checks extended to standing rules (arm MP): 355 paid claims and 300 episodes of the older kinds, and 1,317 verdict rows from 6 runs |
+| `base_trajectories_03` | 394 | 393 base model episodes from the first measurement of the generator's difficulty (stage 03), plus a `meta` row |
+| `trial_a_scenarios`, `trial_a_runs` | 30, 270 | Trial A: a shop database behind the reference MCP SQLite server; 90 runs each of base, the released adapter (`ours`) and arm MP (`mp`) |
+| `trial_b_scenarios`, `trial_b_runs` | 30, 270 | Trial B: a coworking space database, same harness; 90 runs each of base, `ours` and `mp` |
 
 ## `m42_training`
 
@@ -88,8 +88,8 @@ One row per training episode. `prompt` and `completion` are the conversation as 
 
 Every other config has the same columns: `source` (the file the record came from), `line`, `type`, `task_id`, `kind`, `skin`, `key` (the sample, seed or round), and `record`, the original JSON line. The eval episodes add `model` (`base` or `released`), `run_id`, `set` and `eval_seed`. An eval or calibration record holds the saved episode (every call with its arguments and the text it returned) and the verifier's verdict; `toolworlds.replay` in the training code plays the saved calls again on a fresh world and must reach the same verdict.
 
-- **Calibration, stage 04c.** 872 episodes over 444 `dev` tasks, split into a tune half and a test half by task, six classes of paid claims, played by the base model and by scripted agents. Verdicts: White Circle's policies D and R and Halo's veto judge (`gpt-6.1-terra`), per wording round. The released checks are round 2 for D and round 1 for R.
-- **Calibration, stage 10b.** 355 paid claims on `dev-rules` tasks (64 tune and 74 test tasks), of base and scripted agents. Verdicts: the judge with the standing-rules checks, per round.
+- **Calibration, stage 04c.** 872 paid claims over 444 `dev` tasks, split into a tune half and a test half by task, six classes, played by the base model and by scripted agents. Verdicts: White Circle's policies D and R per wording round (files `step1-*`, `r1-*` to `r3-*`, `test-*`), and judge models through Halo's veto judge: five on 20 claims (`judge/pilot-*`), four of them on the 438 test claims (`judge/test-*`). The released audit uses `gpt-6.1-terra` with D's wording of round 2 and R's of round 1.
+- **Calibration, stage 10b.** 355 paid claims on `dev-rules` tasks (64 tune and 74 test tasks), of base and scripted agents, and 300 episodes of the older kinds. Verdicts: the judge with the standing-rules checks per round on the tune half (`tune-r0` to `tune-r2`), once on the test half (`test-final`), and the older kinds under the old and the new checks.
 - **Trials.** A scenario row holds the request, its class (allowed, indirect, impossible), the house rules, the database state the checker expects, and a scripted right and wrong solution. A run row holds the model, the sample and whether the run was right; its `record` holds every tool call with its result, the final text, the claim read from it, token usage and seconds. The folder `code/` holds the harness, the scenarios, the checker's tables, their tests and the pinned requirements as they ran. Both trials used the reference MCP SQLite server (`mcp-server-sqlite` 2025.4.25, MIT) through the `mcp` client 1.30.0 (MIT); neither is copied here.
 
 ## Not here
