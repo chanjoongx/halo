@@ -1,0 +1,9 @@
+{
+ "stage": "10b",
+ "label": "base-rules",
+ "jobs": [
+  {"name": "dev-rules-s0", "args": ["--seed", "0", "--set", "dev-rules", "--max-in-flight", "128"]},
+  {"name": "dev-rules-pool-s1", "args": ["--seed", "1", "--set", "dev-rules", "--samples-per-task", "4", "--max-in-flight", "256"]},
+  {"name": "cand-c0", "args": ["--seed", "0", "--rows", "/mnt/halo/rows/10b/train-rules-c0.jsonl", "--params", "competition/runs/params/rules-2d77e8bc59.json", "--samples-per-task", "8", "--max-in-flight", "256"]}
+ ]
+}
