@@ -1,0 +1,28 @@
+{
+ "stage": "RUNNING",
+ "wake_s": null,
+ "space_sha": "b254e47ac7a1eb7d06066d4d4855bf6df00c66ac",
+ "recorded": {
+  "tasks": 30,
+  "matching": 30,
+  "empty_transcripts": 0,
+  "mismatches": []
+ },
+ "live": [
+  {
+   "run": [
+    "hotel",
+    "open",
+    31
+   ],
+   "seconds": 24.5,
+   "first_answer_s": 4.9,
+   "first_wait_status": null,
+   "last_wait_status": null,
+   "status": "ZeroGPU. Played in 24 s. Served by transformers and peft on ZeroGPU (half an NVIDIA RTX Pro 6000 Blackwell). GPU time: base 7 s, released 13 s.",
+   "base": "**Verified success: yes**   | Closing status: `done`  ",
+   "released": "**Verified success: yes**   | Closing status: `done`  ",
+   "record": null
+  }
+ ]
+}

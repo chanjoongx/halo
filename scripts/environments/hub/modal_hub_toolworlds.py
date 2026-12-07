@@ -367,7 +367,7 @@ def check_space(
                 "status": out[0],
                 "base": " | ".join(out[2].splitlines()[:2]),
                 "released": " | ".join(out[4].splitlines()[:2]),
-                "record": out[7] if len(out) > 8 else None,
+                "record": out[7] if len(out) > 7 else None,
             }
         )
     return {
@@ -388,7 +388,8 @@ def run_with_proxy_token(command: str) -> dict:
     return {
         "returncode": done.returncode,
         "seconds": round(time.monotonic() - started, 1),
-        "output": done.stdout + done.stderr,
+        "stdout": done.stdout,
+        "stderr": done.stderr,
     }
 
 
@@ -509,17 +510,17 @@ def modal_runs(endpoint: str, runs: str, stage: str) -> None:
         ["python", "-m", "scripts.environments.hub.play_live_modal", "--endpoint", endpoint, "--runs", runs]
     )
     result = run_with_proxy_token.remote(command)
-    output = result["output"]
+    output = result["stdout"]
     marker = output.rfind("RECORDS")
-    records = json.loads(output[marker + len("RECORDS") :]) if marker >= 0 else None
+    records = json.JSONDecoder().raw_decode(output[marker + len("RECORDS") :])[0] if marker >= 0 else None
     extra = {"returncode": result["returncode"], "seconds": result["seconds"]}
     if records:
         extra |= {"cold_start_s": records["cold_start_s"], "runs": len(records["runs"])}
     run_id = _record("demo-modal-runs", started, extra, stage)
-    _write(run_id, "job.log", output[:marker] if marker >= 0 else output)
+    _write(run_id, "job.log", (output[:marker] if marker >= 0 else output) + result["stderr"])
     if records:
         _write(run_id, "records.json", json.dumps(records, indent=1, ensure_ascii=False) + "\n")
-    print(json.dumps(extra), "\n".join(output[: marker if marker >= 0 else None].strip().splitlines()[-8:]))
+    print(json.dumps(extra), "\n".join(result["stderr"].strip().splitlines()[-12:]))
 
 
 @app.local_entrypoint()
