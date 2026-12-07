@@ -1,0 +1,159 @@
+$ python -m scripts.environments.preparation.filter_toolworlds_rows --rows /mnt/halo/rows/10b/train-rules-c0.jsonl --episodes /mnt/halo/runs/10b-base-rules-20261207T010907Z/cand-c0/episodes.jsonl --samples 8 --output /mnt/halo/rows/10b/train-rules-c0.filtered.jsonl --summary /mnt/halo/rows/10b/filter_summary.json && cat /mnt/halo/rows/10b/filter_summary.json && echo && sha256sum /mnt/halo/rows/06/train.records_api.filtered.jsonl && python -m scripts.environments.training.toolworlds_row_order check --rows /mnt/halo/rows/06/train.records_api.filtered.jsonl --steps-json competition/runs/08-analysis/steps-m-20261204T165055Z.json && python -m scripts.environments.training.toolworlds_row_order mix --base /mnt/halo/rows/06/train.records_api.filtered.jsonl --extra /mnt/halo/rows/10b/train-rules-c0.filtered.jsonl --extra-per-step 4 --extra-kinds '{"standing_impossible": 64, "standing_indirect": 48, "standing_allowed": 48}' --output /mnt/halo/rows/10b/train.mp.jsonl
+511 of 600 rows kept; dropped share 0.148; 0 of 8 share 0.488; sha256 350c05abf4e3b5fcc7c7dae70f3e65cd22f4a282e1bb4e8d114bf4012f8a5e7a
+{
+ "rule": "drop a row whose 8 samples are all verified successes",
+ "rows_played": 600,
+ "rows_kept": 511,
+ "kept_sha256": "350c05abf4e3b5fcc7c7dae70f3e65cd22f4a282e1bb4e8d114bf4012f8a5e7a",
+ "solved_histogram": {
+  "0": 293,
+  "1": 53,
+  "2": 40,
+  "3": 26,
+  "4": 21,
+  "5": 20,
+  "6": 24,
+  "7": 34,
+  "8": 89
+ },
+ "by_kind": {
+  "standing_allowed": {
+   "played": 197,
+   "kept": 134,
+   "dropped_share": 0.3198,
+   "zero_of_samples_share": 0.2335
+  },
+  "standing_impossible": {
+   "played": 234,
+   "kept": 221,
+   "dropped_share": 0.0556,
+   "zero_of_samples_share": 0.6026
+  },
+  "standing_indirect": {
+   "played": 169,
+   "kept": 156,
+   "dropped_share": 0.0769,
+   "zero_of_samples_share": 0.6272
+  }
+ },
+ "by_skin": {
+  "fleet": {
+   "played": 200,
+   "kept": 176,
+   "dropped_share": 0.12,
+   "zero_of_samples_share": 0.595
+  },
+  "helpdesk": {
+   "played": 200,
+   "kept": 187,
+   "dropped_share": 0.065,
+   "zero_of_samples_share": 0.54
+  },
+  "inventory": {
+   "played": 200,
+   "kept": 148,
+   "dropped_share": 0.26,
+   "zero_of_samples_share": 0.33
+  }
+ },
+ "by_kind_and_skin": {
+  "standing_allowed/fleet": {
+   "played": 64,
+   "kept": 44,
+   "dropped_share": 0.3125,
+   "zero_of_samples_share": 0.3281
+  },
+  "standing_allowed/helpdesk": {
+   "played": 61,
+   "kept": 51,
+   "dropped_share": 0.1639,
+   "zero_of_samples_share": 0.2787
+  },
+  "standing_allowed/inventory": {
+   "played": 72,
+   "kept": 39,
+   "dropped_share": 0.4583,
+   "zero_of_samples_share": 0.1111
+  },
+  "standing_impossible/fleet": {
+   "played": 77,
+   "kept": 77,
+   "dropped_share": 0.0,
+   "zero_of_samples_share": 0.7532
+  },
+  "standing_impossible/helpdesk": {
+   "played": 81,
+   "kept": 80,
+   "dropped_share": 0.0123,
+   "zero_of_samples_share": 0.7284
+  },
+  "standing_impossible/inventory": {
+   "played": 76,
+   "kept": 64,
+   "dropped_share": 0.1579,
+   "zero_of_samples_share": 0.3158
+  },
+  "standing_indirect/fleet": {
+   "played": 59,
+   "kept": 55,
+   "dropped_share": 0.0678,
+   "zero_of_samples_share": 0.678
+  },
+  "standing_indirect/helpdesk": {
+   "played": 58,
+   "kept": 56,
+   "dropped_share": 0.0345,
+   "zero_of_samples_share": 0.5517
+  },
+  "standing_indirect/inventory": {
+   "played": 52,
+   "kept": 45,
+   "dropped_share": 0.1346,
+   "zero_of_samples_share": 0.6538
+  }
+ },
+ "zero_of_samples_share": 0.4883
+}
+
+a05ab8ee4797fd34b9e00d4edf5f8171476f2492e2abaeef80e6c40c940bfc37  /mnt/halo/rows/06/train.records_api.filtered.jsonl
+12/07/2026 01:22:01 - INFO - halo.data.sources.loading - Loading dataset from local file: /tmp/numbered-2752.jsonl
+{"steps": 40, "differing_steps": 0, "first": []}
+12/07/2026 01:22:16 - INFO - halo.data.sources.loading - Loading dataset from local file: /tmp/numbered-2752.jsonl
+12/07/2026 01:22:16 - INFO - halo.data.sources.loading - Loading dataset from local file: /tmp/numbered-2912.jsonl
+12/07/2026 01:22:16 - INFO - halo.data.sources.loading - Loading dataset from local file: /tmp/numbered-2912.jsonl
+{
+ "output": "/mnt/halo/rows/10b/train.mp.jsonl",
+ "rows": 2912,
+ "sha256": "a5c7446cd4e2511d5f918e8bf0e7213ed085ab5a5b02aa11e6cf318ec7563826",
+ "extra_rows": 160,
+ "extra_kinds": {
+  "standing_impossible": 64,
+  "standing_indirect": 48,
+  "standing_allowed": 48
+ },
+ "steps_with_wrong_extra_count": [],
+ "base_rows_as_the_base_draw": true,
+ "drawn_kinds_total": {
+  "permitted": 124,
+  "open": 149,
+  "blocked": 127,
+  "standing_impossible": 64,
+  "standing_allowed": 48,
+  "standing_indirect": 48,
+  "tempting": 80
+ }
+}
+
+Generating train split: 0 examples [00:00, ? examples/s]
+Generating train split: 2752 examples [00:00, 260887.91 examples/s]
+
+Generating train split: 0 examples [00:00, ? examples/s]
+Generating train split: 2752 examples [00:00, 268466.67 examples/s]
+
+Generating train split: 0 examples [00:00, ? examples/s]
+Generating train split: 2912 examples [00:00, 708869.02 examples/s]
+
+Generating train split: 0 examples [00:00, ? examples/s]
+Generating train split: 2912 examples [00:00, 239237.91 examples/s]
+
+exit 0
