@@ -527,3 +527,35 @@ def viewer_check(datasets: str, stage: str, row_offsets: str = "{}") -> None:
         print(dataset, entry["is_valid"], "splits HTTP", entry["splits_http"], entry.get("rows_at_offsets", ""))
         for name, config in entry["configs"].items():
             print(f"  {name}: HTTP {config['first_rows_http']}, {config['num_rows']} rows, {config['columns']}")
+
+
+@app.function(image=hub_image, secrets=[hf_secret], cpu=1, memory=2048, timeout=600)
+def space_logs(repo_id: str, lines: int) -> dict:
+    """The Space's runtime stage and error message, and the last ``lines`` lines of its build and run logs."""
+    api = HfApi()
+    _own_private_space(api, repo_id)
+    runtime = api.get_space_runtime(repo_id)
+    headers = {"Authorization": f"Bearer {os.environ['HF_TOKEN']}"}
+    logs = {}
+    for kind in ("build", "run"):
+        texts = []
+        url = f"https://huggingface.co/api/spaces/{repo_id}/logs/{kind}"
+        try:
+            with httpx.stream("GET", url, headers=headers, timeout=httpx.Timeout(20, read=10)) as stream:
+                for line in stream.iter_lines():
+                    if line.startswith("data: "):
+                        texts.append(json.loads(line[6:]).get("data", "").rstrip())
+        except httpx.ReadTimeout:
+            pass
+        logs[kind] = texts[-lines:]
+    return {"stage": runtime.stage, "hardware": runtime.hardware, "error": runtime.raw.get("errorMessage"), **logs}
+
+
+@app.local_entrypoint()
+def space_status(repo: str, stage: str, lines: int = 40) -> None:
+    """The Space's stage, error message and log tails; the result goes into the run's folder."""
+    started = datetime.datetime.now(datetime.UTC)
+    result = space_logs.remote(repo, lines)
+    run_id = _record("hub-space-status", started, {"repo_id": repo, "space_stage": result["stage"]}, stage)
+    _write(run_id, "status.json", json.dumps(result, indent=1, ensure_ascii=False) + "\n")
+    print(result["stage"], result["hardware"], "\n", result["error"], "\nRUN LOG:\n" + "\n".join(result["run"]))
