@@ -33,7 +33,7 @@ ENDPOINT = os.environ.get("DEMO_ENDPOINT_URL", "").rstrip("/")
 TOKEN = os.environ.get("DEMO_ENDPOINT_TOKEN", "")
 # Live runs per UTC day (one run = one task played by both models); the arithmetic is in the Space's README.
 DAILY_CAP = int(os.environ.get("DEMO_DAILY_CAP", "16"))
-COLD_START_SECONDS = int(os.environ.get("DEMO_COLD_START_SECONDS", "300"))
+COLD_START = os.environ.get("DEMO_COLD_START", "166 to 303 s")
 WARM_LIMIT_SECONDS = 900
 # Eval-split world seeds that no frozen set uses (frozen: 2,000,000 to 2,000,099 and 2,050,000 to 2,050,049).
 LIVE_SEED_START = 2_080_000
@@ -238,7 +238,7 @@ def live(skin: str, kind: str, offset: float):
         waited = int(time.monotonic() - started)
         status = (
             f"{count} Starting the GPU server: {waited} s so far. "
-            f"A cold start took about {COLD_START_SECONDS} s when measured; it is skipped while the server is warm."
+            f"Cold starts took {COLD_START} when measured; a warm server skips this."
         )
         yield (status, head, "", "", "", "", system, stay)
     if failure:
