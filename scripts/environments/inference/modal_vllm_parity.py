@@ -59,7 +59,7 @@ for path in sorted(root.rglob("*.py")):
     for n, line in enumerate(lines):
         if "json.loads" in line and "arguments" in line:
             print("#####", path.relative_to(root), n + 1)
-            print("\n".join(lines[max(0, n - 12) : n + 6]))
+            print(chr(10).join(lines[max(0, n - 12) : n + 6]))
 """
     )
 
