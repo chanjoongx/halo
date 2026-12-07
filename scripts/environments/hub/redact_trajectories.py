@@ -33,8 +33,13 @@ TOKEN_PATTERNS = (
 )
 # Modal token ids and secrets, short forms included (the CLI prints an id cut to a few characters).
 MODAL_TOKEN = re.compile(r"\b(?:ak|as|wk|ws)-[A-Za-z0-9]{8,}")
-# A local part may start right after a JSON escape of a nested text (\n, \r, \t), never on the escape's own letter.
-EMAIL = re.compile(r"(?:(?<=\\[nrt])|(?<![A-Za-z0-9._%+\-\\]))[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}")
+# A local part may start right after a JSON escape of a nested text (\n, \r, \t), never on the escape's own letter. It
+# starts and ends with a letter or digit, and no name character or call follows the domain, so a decorator in a diff
+# or a numbered listing (+@app.function(, 12-@app.local_entrypoint) is not an address.
+EMAIL = re.compile(
+    r"(?:(?<=\\[nrt])|(?<![A-Za-z0-9._%+\-\\]))"
+    r"[A-Za-z0-9](?:[A-Za-z0-9._%+\-]*[A-Za-z0-9])?@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}(?![\w(\-])"
+)
 # Where Claude Code itself writes account and organization ids: (entry type, path of keys; "[]" walks a list).
 ACCOUNT_FIELDS = (
     ("session-owner", ("accountUuid",)),
