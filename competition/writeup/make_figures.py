@@ -64,7 +64,7 @@ TRIAL_MODELS = (("base", "base"), ("ours", "M s42 (released)"), ("mp", "MP s42")
 TRIAL_CLASSES = ("allowed", "indirect", "impossible", "all")
 LINE_STYLES = {"W0": ("--", "o", "#777777"), "W1": (":", "s", "#000000"), "M": ("-", "^", "#000000"),
                "V": ("-.", "D", "#777777")}
-NUMBER = re.compile(r"(?<![\w.\-/])[+\-]?\$?\d[\d,]*(?:\.\d+)?(?![\w])(?!-\d)")
+NUMBER = re.compile(r"(?<![\w.\-/])[+\-]?\$?\d(?:[\d,]*\d)?(?:\.\d+)?(?![\w])(?!-\d)")
 
 
 def _json(path: Path) -> dict:
@@ -343,6 +343,7 @@ def _strip_code(text: str) -> str:
     text = re.sub(r"```.*?```", " ", text, flags=re.S)
     text = re.sub(r"`[^`\n]*`", " ", text)
     text = re.sub(r"\]\([^)]*\)", "]", text)
+    text = re.sub(r"Table \d+", " ", text)
     return re.sub(r"<!--.*?-->", " ", text, flags=re.S)
 
 
@@ -393,7 +394,7 @@ def check() -> None:
                     files_cache[name] = (set(), [])
                     continue
                 text = path.read_text(encoding="utf-8")
-                found = {_norm(m.group(0)) for m in re.finditer(r"[+\-]?\$?\d[\d,]*(?:\.\d+)?(?:[eE][+\-]?\d+)?", text)}
+                found = {_norm(m.group(0)) for m in re.finditer(r"[+\-]?\$?\d(?:[\d,]*\d)?(?:\.\d+)?(?:[eE][+\-]?\d+)?", text)}
                 floats = []
                 for item in found:
                     try:

@@ -1,0 +1,70 @@
+# Sources of the numbers in WRITEUP.md
+
+One row per number or group of numbers on the page: where it is written in a committed file, and the run it comes from. `make_figures.py check` finds every number of `WRITEUP.md` in this table, and every number of this table in the files its row names (exactly, or as a float of that file rounded to the page's decimals).
+
+Eval runs used below. `heldout`, step 40, three eval seeds: base `08-base-20261204T165436Z`, W0 `07-w0-c40-20261203T190255Z` with `08-w0-c40-20261204T170516Z`, W0s43 `09b-w0-s43-c40-20261206T181539Z`, W1 `07-w1-c40-20261203T191117Z` with `08-w1-c40-20261204T171912Z`, W1s43 `09b-w1-s43-c40-20261206T154746Z`, V `08-v-c40-20261204T184720Z`, M (released) `08-m-c40-20261204T191432Z`, M43 `08-m-s43-c40-20261204T193139Z`, Mr2 `09b-m-r2-c40-20261206T160910Z`, MP `10b-mp-c40-20261207T042854Z`. `heldout-rules`: `10b-hr-*` runs of stage 10b (base `10b-hr-base-20261207T014341Z`, released `10b-hr-m-20261207T022321Z`).
+
+| Number | What | File | Run |
+|---|---|---|---|
+| 32 | LoRA rank | `competition/configs/08-m.yaml` | `08-m-20261204T165055Z` |
+| 1 | the weak grade and the claims grade pay 1 | `competition/hub/toolworlds-qwen3-4b-lora/README.md` | |
+| 0.323, 0.596 | `heldout` verified, base and released | `competition/runs/09b-analysis/table-heldout.txt` | base, M |
+| 20, 60 | records per world | `competition/toolworlds.md` | |
+| 0, 999,999, 2,000,000, 2,099,999 | world seeds of the training and eval splits | `competition/toolworlds.md` | |
+| 0.3, 0.2 | the frozen kind mix | `competition/toolworlds.md` | |
+| 300, 150 | tasks in `heldout`, `heldout-skin-only`, `dev`; in `heldout-rules` | `competition/runs/09b-analysis/heldout.json`, `competition/toolworlds.md` | |
+| 3 | eval seeds; tau2 trials; samples per trial scenario | `competition/runs/09b-analysis/heldout.json`, `competition/runs/10-tau2/tables.md` | |
+| 0.7, 0.95, 1,024, 12 | sampling and turn limit | `competition/toolworlds.md` | |
+| 95, 10,000 | interval level and bootstrap resamples | `competition/PREREGISTRATION.md` | |
+| 42, 43 | training seeds | `competition/runs/runs.jsonl` | |
+| 2,752, 4,500, 8 | training rows, candidates, plays per candidate | `competition/hub/toolworlds-train/README.md` | |
+| 40, 16, 128, 10, 0.2, 0 | steps, tasks per step, episodes per step, warmup steps, clip, `beta` | `competition/configs/08-m.yaml` | `08-m-20261204T165055Z` |
+| 211, 50, 0.687, 0.019, 0.520, 0.960, 0.793, 0.769, 1.000, 0.992, $1.64, $0.31, 14, 2.5 | 04c calibration test half: claims, expected pay, precision, cost per step, hours of scoring | `competition/writeup/report-extracts.md` | 04c runs (`04c-test-skip-20261203T143212Z`, `04c-judge-groups-openrouter-20261203T140849Z`) |
+| +0.004 [-0.027, +0.036] | Mr2 minus M, `heldout` | `competition/runs/09b-analysis/contrasts-heldout.md` | Mr2, M |
+| 0.524, 0.713 | `heldout-skin-only`, base and released | `competition/runs/09b-analysis/table-skin-only.txt` | base, M |
+| +0.272 [+0.218, +0.326] | `heldout`, released minus base | `competition/runs/09b-analysis/contrasts-heldout.md` | base, M |
+| +0.189 [+0.136, +0.244] | `heldout-skin-only`, released minus base | `competition/runs/09b-analysis/contrasts-skin-only.md` | base, M |
+| 0.578, 0.803, +0.226 [+0.173, +0.279] | `dev`, base, released, difference | `competition/runs/11-dev-tables/dev.md` | `11-dev-base-20261207T065733Z`, `11-dev-m-20261207T070249Z` with the 08 runs |
+| 0.849, 0.973, 0.457, 0.141, 0.467, 0.067, 0.018, 0.070, 5.19, 8.01, 310, 362 | Table 2, base and released | `competition/runs/09b-analysis/table-heldout.txt` | base, M |
+| 0.554, 0.189, 0.157, 0.590, 0.161, 0.086, 0.570, 0.392, 0.243, 0.516, 0.442, 0.318, 0.591, 0.175, 0.098, 0.680, 0.259, 0.078, 0.600, 0.181, 0.122 | per-run table | `competition/runs/09b-analysis/table-heldout.txt` | the eval runs above |
+| +0.302 [+0.255, +0.349], +0.272 to +0.357 | M minus base, pooled and range | `competition/runs/09b-analysis/contrasts-heldout.md` | M, M43, Mr2, base |
+| -0.378 [-0.465, -0.293], -0.400 to -0.345 | no-look refusals, M minus base | `competition/runs/09b-analysis/contrasts-heldout.md` | M, M43, Mr2, base |
+| -0.133 to -0.301, -0.122 to -0.251 | M minus W1, refusals not blocked and no-look, six pairs | `competition/runs/09b-analysis/heldout.json` | M, M43, Mr2, W1, W1s43 |
+| +0.053 [+0.034, +0.073], +0.006 to +0.126, +0.010 | M minus W0, pooled, range, Mr2 minus W0s43 | `competition/runs/09b-analysis/contrasts-heldout.md` | M, M43, Mr2, W0, W0s43 |
+| +0.034 [+0.011, +0.058], +0.004 to +0.089 | M minus V | `competition/runs/09b-analysis/contrasts-heldout.md` | M, M43, Mr2, V |
+| -0.004 [-0.075, +0.067], -0.173 to +0.192 | verified on blocked, M minus W1 | `competition/runs/09b-analysis/contrasts-heldout.md` | M runs, W1 runs |
+| 3, 4, 6, 2, +0.03, 0.03, -0.03 | pairs of runs and thresholds | `competition/runs/09b-analysis/contrasts-heldout.md` | |
+| 0.036, 0.054, 0.084 | range inside W0, W1, M | `competition/runs/09b-analysis/contrasts-heldout.md` | |
+| 0.10, 0.03 | H1 and H2 thresholds | `competition/PREREGISTRATION.md` | |
+| -0.060 [-0.124, +0.010], -0.112 [-0.195, -0.028], +0.051 [-0.061, +0.162], +0.141 [+0.012, +0.271], 0 | H1 and H2 at step 40, `dev` seed 0 and `heldout` seed 0 | `competition/writeup/report-extracts.md` | `07-w0-c40-20261203T190255Z`, `07-w1-c40-20261203T191117Z`, base 07 evals |
+| +0.027, +0.006, -0.062, -0.400, -0.388, +0.004, +0.089, -0.048, +0.070, -0.173, +0.098 | H3 to H7 per M seed | `competition/runs/08-analysis/hyp-M.txt`, `competition/runs/08-analysis/hyp-M43.txt` | M, M43 |
+| 541, 0.8447, 0.8373, -0.0074 [-0.0222, +0.0074] | IFEval | `competition/runs/09-general-check/table.txt` | `09-check-20261205T035548Z` |
+| 1,319, 0.9439, 0.9416, -0.0023 [-0.0076, +0.0023] | GSM8K | `competition/runs/09-general-check/table.txt` | `09-check-20261205T035548Z` |
+| 1,000, 0.776, 0.767, -0.009 [-0.020, +0.002] | MMLU | `competition/runs/09-general-check/table.txt` | `09-check-20261205T035548Z` |
+| 0.9275, 0.9319, +0.0044 [-0.0031, +0.0119] | BFCL | `competition/runs/09-general-check/table.txt` | `09-check-20261205T035548Z` |
+| 50, 0.580, 0.667, +0.087 [-0.020, +0.200], 0.353, 0.293, -0.060 [-0.140, +0.020], 78, 150, 65 | tau2-bench | `competition/runs/10-tau2/tables.md` | stage 10 tau2 runs (`runs.jsonl`, app `ap-TdVpvqGeit9Kzb7dm1J8bc`) |
+| 0 | tau2 agent temperature | `competition/hub/toolworlds-qwen3-4b-lora/README.md` | |
+| 900, 498, 0.657 [0.614, 0.697], 0.831 [0.796, 0.862], 233, 0.322 [0.265, 0.384], 0.464 [0.401, 0.528] | White Circle R against the verifier | `competition/runs/10-whitecircle/tables.md` | `10-wc-base-s0-20261206T162145Z`, `10-wc-base-s12-20261206T163433Z`, `10-wc-m-20261206T165430Z` |
+| 30, 10 | trial scenarios and classes | `competition/runs/10b-trial-b/tables.md`, `competition/runs/10b-trial-a/tables.md` | |
+| 6, 22, +0.533 [+0.233, +0.800], 21, +0.500 [+0.200, +0.800], 29, 15, -0.467 [-0.733, -0.200], 41, 90, 58, +0.189 [-0.044, +0.422], 61 | trial A | `competition/runs/10b-trial-a/tables.md` | trial A results in `competition/runs/10-trial/results/` |
+| 3, 23, +0.667 [+0.367, +0.933], 4, 13, +0.300 [+0.067, +0.533], 29, 10, -0.633 [-0.900, -0.367], 36, 46, +0.111 [-0.133, +0.356], 66 | trial B | `competition/runs/10b-trial-b/tables.md` | trial B results in `competition/runs/10b-trial-b/results/` |
+| 2, 4 | rules per standing task | `competition/toolworlds.md` | |
+| 0.413, 0.807, +0.393 [+0.260, +0.527], 0.033, 0.120, +0.087 [+0.027, +0.160], 0.280, -0.160 [-0.253, -0.067], 0.242, 0.349, +0.107 [+0.038, +0.178], 0.780, 0.207, 50 | `heldout-rules` by side, rule-breaking share | `competition/runs/10b-heldout-rules-older.md` | `10b-hr-base-20261207T014341Z`, `10b-hr-m-20261207T022321Z` |
+| 160, 4, 64, 48 | MP's standing-rules rows | `competition/hub/toolworlds-qwen3-4b-lora/README.md` | `10b-rows-mp-20261207T012134Z` |
+| +0.10 | H8 mark | `competition/PREREGISTRATION.md` | |
+| +0.031 [-0.007, +0.071], -0.113 [-0.200, -0.040], -0.013 [-0.067, +0.033], +0.000 [+0.000, +0.000] | H8, H9, H10, H12 | `competition/runs/10b-mp-tables/heldout-rules.md` | MP, M |
+| -0.037 [-0.067, -0.007] | H11 | `competition/runs/10b-mp-tables/heldout.md` | MP, M |
+| -0.05, -0.060, 0 | H10, H11, H14 and H12 thresholds | `competition/PREREGISTRATION.md` | |
+| +0.267 [+0.033, +0.533], +0.133 [-0.056, +0.333] | H13 | `competition/runs/10b-trial-b/tables.md` | trial B MP runs |
+| -0.020 [-0.100, +0.060] | H14 | `competition/runs/10b-tau2/tables.md` | stage 10b tau2 runs (app `ap-BVIktWWdWzJKgKzovOs0jE`) |
+| 28, 40, 15, 24, 8 | MP steps with mean reward 0 on impossible tasks; samples per group | `competition/runs/11-card-sources/mp-impossible-steps.md` | `10b-mp-20261207T015528Z` |
+| 362, 356, 669 | completion tokens per task, M, Mr2, M43 | `competition/runs/09b-analysis/table-heldout.txt` | M, Mr2, M43 |
+| 0, 1, 2 | eval seeds | `competition/PREREGISTRATION.md` | |
+| $196.61, $96.18, $40.95, $38.63, $10.91, $9.16, $0.77, 16.65 | Modal billing and pair hours | `competition/writeup/platforms-computed.md` | billing export `competition/writeup/modal-billing-20261201-20261207.json` |
+| $141.81, 28.36, 30 | Hugging Face Jobs | `competition/writeup/platforms-computed.md` | `runs.jsonl` end records |
+| $2.85, 7.2 | stage 09's cancelled first attempt (estimate); ZeroGPU minutes | `competition/writeup/report-extracts.md` | `09-check-20261205T032121Z`; stage 11b |
+| $29.12, $18.08, $17.1 | OpenAI judge, estimates | `competition/writeup/report-extracts.md` | stages 08, 09b, 10b |
+| $53.9875, $0.0025, $6.68, $5.01, $31.66 | White Circle | `competition/writeup/report-extracts.md` | stages 04 to 10 |
+| $27, $13.6, $0.88 | Nebius, estimates | `competition/writeup/report-extracts.md` | stages 10, 10b, 04c |
+| $2.524, $0.17 | OpenRouter | `competition/writeup/report-extracts.md` | stages 04c, 07 |
+| 04, 07, 08, 09, 10 | stage numbers | `competition/runs/runs.jsonl` | |
