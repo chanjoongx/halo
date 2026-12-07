@@ -1,0 +1,1 @@
+{"episodes": 300, "own_events": 3064, "events_skip": 2214, "requests": 3393, "events_checked": 3064, "send": "skip", "longest_own_event_chars": 1504, "first_episode_segments": [[true, ["e0", "e1"]], [false, ["e2"]], [true, ["e3"]], [false, ["e4", "e5"]], [true, ["e6"]]]}
