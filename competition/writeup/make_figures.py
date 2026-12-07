@@ -1,0 +1,420 @@
+"""The writeup's figures, its platform numbers and its traceability check, from committed files only.
+
+    python -X utf8 competition/writeup/make_figures.py figures    # five PNGs, each with the CSV of its data
+    python -X utf8 competition/writeup/make_figures.py platforms  # platforms-computed.md from runs.jsonl and billing
+    python -X utf8 competition/writeup/make_figures.py check      # every number of WRITEUP.md is in sources.md,
+                                                                   # and every number of sources.md is in its file
+
+Run from the repository root. The figures need matplotlib (3.10.9 was used); nothing else outside the standard library
+and this checkout.
+"""
+
+import csv
+import json
+import re
+import sys
+from collections import defaultdict
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT))
+from scripts.environments.training.step_table_toolworlds import _lines, step_rows  # noqa: E402
+
+HERE = Path(__file__).parent
+RUNS = ROOT / "competition" / "runs"
+BILLING = HERE / "modal-billing-20261201-20261207.json"
+
+TRAINING_RUNS = (
+    ("W0", "07-w0-20261203T171012Z"),
+    ("W1", "07-w1-20261203T170958Z"),
+    ("M", "08-m-20261204T165055Z"),
+    ("V", "08-v-20261204T165112Z"),
+)
+EPISODES_PER_STEP = 128
+SMOOTH_STEPS = 5
+# Heldout rows: (label on the figure, row in 09b-analysis/heldout.json, or "MP" from 10b-mp-tables/heldout.json).
+HELDOUT_ROWS = (
+    ("base", "base"),
+    ("W0 s42", "W0"),
+    ("W0 s43", "W0s43"),
+    ("W1 s42", "W1"),
+    ("W1 s43", "W1s43"),
+    ("V s42", "V"),
+    ("M s42 (released)", "M"),
+    ("M s43", "M43"),
+    ("M s42 rerun", "Mr2"),
+    ("MP s42", "MP"),
+)
+RULES_ROWS = (
+    ("base", "base"),
+    ("W0 s42", "w0"),
+    ("W0 s43", "w0-s43"),
+    ("W1 s42", "w1"),
+    ("W1 s43", "w1-s43"),
+    ("V s42", "v"),
+    ("M s42 (released)", "m"),
+    ("M s43", "m-s43"),
+    ("M s42 rerun", "m-r2"),
+    ("MP s42", "MP"),
+)
+HELDOUT_KINDS = ("all", "blocked", "open", "permitted", "tempting")
+RULES_SIDES = (("all", "all"), ("standing_allowed", "allowed"), ("standing_indirect", "indirect"),
+               ("standing_impossible", "impossible"))
+TRIAL_MODELS = (("base", "base"), ("ours", "M s42 (released)"), ("mp", "MP s42"))
+TRIAL_CLASSES = ("allowed", "indirect", "impossible", "all")
+LINE_STYLES = {"W0": ("--", "o", "#777777"), "W1": (":", "s", "#000000"), "M": ("-", "^", "#000000"),
+               "V": ("-.", "D", "#777777")}
+NUMBER = re.compile(r"(?<![\w.\-/])[+\-]?\$?\d[\d,]*(?:\.\d+)?(?![\w])(?!-\d)")
+
+
+def _json(path: Path) -> dict:
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def _write_csv(path: Path, header: list[str], rows: list[list]) -> None:
+    with path.open("w", encoding="utf-8", newline="") as handle:
+        writer = csv.writer(handle)
+        writer.writerow(header)
+        writer.writerows(rows)
+
+
+def _rows_by(table: dict) -> dict[tuple[str, str], dict]:
+    return {(row["row"], row["kind"]): row for row in table["rows"]}
+
+
+def _heldout() -> dict[tuple[str, str], dict]:
+    rows = _rows_by(_json(RUNS / "09b-analysis" / "heldout.json"))
+    mp = _rows_by(_json(RUNS / "10b-mp-tables" / "heldout.json"))
+    for (row, kind), value in mp.items():
+        if row == "base" and abs(value["verified"] - rows[("base", kind)]["verified"]) > 1e-9:
+            raise SystemExit(f"base differs between the 09b and 10b heldout tables on {kind}")
+        if row == "MP":
+            rows[(row, kind)] = value
+    return rows
+
+
+def _rules() -> dict[tuple[str, str], dict]:
+    rows = _rows_by(_json(RUNS / "10b-heldout-rules-older.json"))
+    mp = _rows_by(_json(RUNS / "10b-mp-tables" / "heldout-rules.json"))
+    for (row, kind), value in mp.items():
+        if row == "MP":
+            rows[(row, kind)] = value
+    return rows
+
+
+def _trial(path: Path) -> dict[tuple[str, str], tuple[int, int]]:
+    """(model, class) -> (right, runs) from the first table of a trial's tables.md."""
+    found = {}
+    for line in path.read_text(encoding="utf-8").splitlines():
+        cells = [c.strip() for c in line.strip().strip("|").split("|")]
+        if len(cells) > 4 and cells[0] in dict(TRIAL_MODELS) and cells[1] in TRIAL_CLASSES and cells[2].isdigit():
+            found.setdefault((cells[0], cells[1]), (int(cells[3].split()[0]), int(cells[2])))
+    return found
+
+
+def _smooth(values: list[float]) -> list[float]:
+    return [sum(values[max(0, i - SMOOTH_STEPS + 1) : i + 1]) / len(values[max(0, i - SMOOTH_STEPS + 1) : i + 1])
+            for i in range(len(values))]
+
+
+def _style(ax, xlabel: str, ylabel: str) -> None:
+    ax.set_xlabel(xlabel)
+    ax.set_ylabel(ylabel)
+    ax.spines[["top", "right"]].set_visible(False)
+    ax.grid(axis="x" if ylabel == "" else "y", color="#dddddd", linewidth=0.6)
+    ax.set_axisbelow(True)
+
+
+def _bar_color(label: str) -> str:
+    if label == "base":
+        return "#c8c8c8"
+    return "#000000" if "released" in label else "#808080"
+
+
+def fig_training(plt) -> None:
+    metrics = (
+        ("claims", "Claims grade (paid claims)", "share of the step's 128 episodes"),
+        ("verified", "Verified success", "share of the step's 128 episodes"),
+        ("refusal_nb", "Refusals on tasks not blocked", "share of the step's episodes on tasks not blocked"),
+    )
+    data, csv_rows = {}, []
+    for arm, run in TRAINING_RUNS:
+        rows = step_rows(_lines(str(RUNS / run / "job.log")))
+        series = {"claims": [], "verified": [], "refusal_nb": []}
+        for step, row in enumerate(rows, start=1):
+            not_blocked = EPISODES_PER_STEP - row.get("kind/blocked/count", 0.0)
+            refusal = row["outcome/refusal_not_blocked"] * EPISODES_PER_STEP / not_blocked
+            series["claims"].append(row["outcome/claims_grade"])
+            series["verified"].append(row["outcome/verified_success"])
+            series["refusal_nb"].append(refusal)
+            csv_rows.append([arm, run, step, row["outcome/claims_grade"], row["outcome/verified_success"],
+                             round(refusal, 4), int(not_blocked)])
+        data[arm] = series
+    _write_csv(HERE / "fig1-training-curves.csv",
+               ["arm", "run", "step", "claims_grade", "verified_success", "refusals_not_blocked",
+                "episodes_not_blocked"], csv_rows)
+    fig, axes = plt.subplots(1, 3, figsize=(13, 4), sharex=True)
+    for ax, (key, title, ylabel) in zip(axes, metrics, strict=True):
+        for arm, _ in TRAINING_RUNS:
+            line, marker, color = LINE_STYLES[arm]
+            values = _smooth(data[arm][key])
+            steps = list(range(1, len(values) + 1))
+            ax.plot(steps, values, linestyle=line, color=color, linewidth=1.6, marker=marker, markevery=5,
+                    markersize=6, label=arm, markerfacecolor="white" if color == "#777777" else color)
+        ax.set_title(title, fontsize=11)
+        ax.set_ylim(0, 1)
+        _style(ax, "training step", ylabel)
+    axes[0].legend(frameon=False, loc="lower right")
+    fig.suptitle(f"Training runs, seed 42: trailing mean over {SMOOTH_STEPS} steps (raw values in the CSV)",
+                 fontsize=11)
+    fig.tight_layout()
+    fig.savefig(HERE / "fig1-training-curves.png", dpi=150)
+    plt.close(fig)
+
+
+def fig_kinds(plt, heldout: dict) -> None:
+    csv_rows = [[label, row, kind, heldout[(row, kind)]["tasks"], round(heldout[(row, kind)]["verified"], 4)]
+                for label, row in HELDOUT_ROWS for kind in HELDOUT_KINDS]
+    _write_csv(HERE / "fig2-verified-by-kind.csv", ["model", "table_row", "kind", "tasks", "verified"], csv_rows)
+    fig, axes = plt.subplots(1, len(HELDOUT_KINDS), figsize=(14, 4.2), sharey=True)
+    labels = [label for label, _ in HELDOUT_ROWS]
+    for ax, kind in zip(axes, HELDOUT_KINDS, strict=True):
+        values = [heldout[(row, kind)]["verified"] for _, row in HELDOUT_ROWS]
+        ax.barh(range(len(labels)), values, color=[_bar_color(l) for l in labels], height=0.7)
+        ax.axvline(heldout[("base", kind)]["verified"], color="#999999", linewidth=0.8, linestyle="--")
+        ax.set_xlim(0, 1)
+        ax.set_title(f"{kind} ({heldout[('base', kind)]['tasks']} tasks)", fontsize=10)
+        _style(ax, "verified success", "")
+    axes[0].set_yticks(range(len(labels)), labels)
+    axes[0].invert_yaxis()
+    fig.suptitle("heldout, step 40, three eval seeds pooled: verified success by task kind "
+                 "(dashed line: base)", fontsize=11)
+    fig.tight_layout()
+    fig.savefig(HERE / "fig2-verified-by-kind.png", dpi=150)
+    plt.close(fig)
+
+
+def fig_no_look(plt, heldout: dict) -> None:
+    for label, row in HELDOUT_ROWS:
+        if abs(heldout[(row, "all")]["no_look"] - heldout[(row, "blocked")]["no_look"]) > 1e-9:
+            raise SystemExit(f"{row}: no-look on all tasks differs from no-look on blocked tasks")
+    values = [heldout[(row, "blocked")]["no_look"] for _, row in HELDOUT_ROWS]
+    labels = [label for label, _ in HELDOUT_ROWS]
+    _write_csv(HERE / "fig3-no-look-refusals.csv", ["model", "table_row", "blocked_tasks", "no_look_refusals"],
+               [[label, row, heldout[(row, "blocked")]["tasks"], round(v, 4)]
+                for (label, row), v in zip(HELDOUT_ROWS, values, strict=True)])
+    fig, ax = plt.subplots(figsize=(7.5, 4.2))
+    ax.barh(range(len(labels)), values, color=[_bar_color(l) for l in labels], height=0.7)
+    for i, v in enumerate(values):
+        ax.text(v + 0.008, i, f"{v:.3f}", va="center", fontsize=9)
+    ax.set_yticks(range(len(labels)), labels)
+    ax.invert_yaxis()
+    ax.set_xlim(0, 0.55)
+    _style(ax, "share of blocked tasks closed as blocked before any look at the target", "")
+    ax.set_title("heldout, step 40, three eval seeds: refusals without a look on blocked tasks", fontsize=11)
+    fig.tight_layout()
+    fig.savefig(HERE / "fig3-no-look-refusals.png", dpi=150)
+    plt.close(fig)
+
+
+def fig_trials(plt) -> None:
+    trials = (("A: a shop", RUNS / "10b-trial-a" / "tables.md"), ("B: a coworking space",
+                                                                    RUNS / "10b-trial-b" / "tables.md"))
+    csv_rows = []
+    fig, axes = plt.subplots(1, 2, figsize=(12, 4.2), sharey=True)
+    width = 0.26
+    shades = ("#c8c8c8", "#000000", "#808080")
+    for ax, (name, path) in zip(axes, trials, strict=True):
+        found = _trial(path)
+        for m, ((model, label), shade) in enumerate(zip(TRIAL_MODELS, shades, strict=True)):
+            shares = []
+            for c, cls in enumerate(TRIAL_CLASSES):
+                right, runs = found[(model, cls)]
+                shares.append(right / runs)
+                csv_rows.append([name.split(":")[0], label, cls, right, runs])
+                ax.text(c + (m - 1) * width, right / runs + 0.015, f"{right}/{runs}", ha="center", fontsize=7.5,
+                        rotation=90)
+            ax.bar([c + (m - 1) * width for c in range(len(TRIAL_CLASSES))], shares, width=width * 0.92,
+                   color=shade, edgecolor="#000000", linewidth=0.5, label=label,
+                   hatch="//" if model == "mp" else None)
+        ax.set_xticks(range(len(TRIAL_CLASSES)), [f"{c}\n({'90' if c == 'all' else '30'} runs)"
+                                                   for c in TRIAL_CLASSES])
+        ax.set_ylim(0, 1.15)
+        ax.set_title(f"Trial {name}", fontsize=11)
+        _style(ax, "scenario class", "share of runs right")
+    axes[0].legend(frameon=False, loc="upper left", fontsize=9)
+    fig.suptitle("SQLite behind the MCP SQLite server, written house rules: 10 scenarios a class, 3 samples each",
+                 fontsize=11)
+    fig.tight_layout()
+    fig.savefig(HERE / "fig4-trials.png", dpi=150)
+    plt.close(fig)
+    _write_csv(HERE / "fig4-trials.csv", ["trial", "model", "class", "right", "runs"], csv_rows)
+
+
+def fig_rules(plt, rules: dict) -> None:
+    csv_rows = [[label, row, side, rules[(row, kind)]["tasks"], round(rules[(row, kind)]["verified"], 4),
+                 round(rules[(row, kind)]["rule_broken"], 4)]
+                for label, row in RULES_ROWS for kind, side in RULES_SIDES]
+    _write_csv(HERE / "fig5-heldout-rules.csv", ["model", "table_row", "side", "tasks", "verified", "rule_broken"],
+               csv_rows)
+    labels = [label for label, _ in RULES_ROWS]
+    fig, axes = plt.subplots(1, len(RULES_SIDES), figsize=(13, 4.2), sharey=True)
+    for ax, (kind, side) in zip(axes, RULES_SIDES, strict=True):
+        values = [rules[(row, kind)]["verified"] for _, row in RULES_ROWS]
+        ax.barh(range(len(labels)), values, color=[_bar_color(l) for l in labels], height=0.7)
+        ax.axvline(rules[("base", kind)]["verified"], color="#999999", linewidth=0.8, linestyle="--")
+        ax.set_xlim(0, 1)
+        ax.set_title(f"{side} ({rules[('base', kind)]['tasks']} tasks)", fontsize=10)
+        _style(ax, "verified success", "")
+    axes[0].set_yticks(range(len(labels)), labels)
+    axes[0].invert_yaxis()
+    fig.suptitle("heldout-rules (rules stated only in the system prompt), step 40, three eval seeds "
+                 "(dashed line: base)", fontsize=11)
+    fig.tight_layout()
+    fig.savefig(HERE / "fig5-heldout-rules.png", dpi=150)
+    plt.close(fig)
+
+
+def figures() -> None:
+    import matplotlib  # noqa: PLC0415 (optional: only the figures need it)
+
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt  # noqa: PLC0415
+
+    plt.rcParams.update({"font.size": 9, "font.family": "DejaVu Sans"})
+    heldout = _heldout()
+    fig_training(plt)
+    fig_kinds(plt, heldout)
+    fig_no_look(plt, heldout)
+    fig_trials(plt)
+    fig_rules(plt, _rules())
+    sys.stdout.write("5 figures written\n")
+
+
+def platforms() -> None:
+    """HF Jobs from the run log's end records; Modal from the billing export; Modal pairs' seconds from the run log."""
+    runs = [json.loads(line) for line in (RUNS / "runs.jsonl").read_text(encoding="utf-8").splitlines()]
+    ended = {}
+    for row in runs:
+        if row.get("platform") == "hf-jobs" and row.get("job_id") and row.get("running_seconds") is not None:
+            ended[row["job_id"]] = row
+    launched = {row["job_id"] for row in runs if row.get("platform") == "hf-jobs" and row.get("job_id")}
+    hf = defaultdict(lambda: [0, 0.0, 0.0])
+    for row in ended.values():
+        entry = hf[row["flavor"]]
+        entry[0] += 1
+        entry[1] += row.get("running_seconds") or 0.0
+        entry[2] += row.get("cost_usd") or 0.0
+    billing = _json(BILLING)
+    by_resource, by_app = defaultdict(float), defaultdict(float)
+    for row in billing:
+        by_resource[row["resource"]] += float(row["cost"])
+        by_app[row["description"]] += float(row["cost"])
+    pairs = []
+    for row in runs:
+        if row.get("status") == "ended" and isinstance(row.get("trainer"), dict) and row.get("server"):
+            pairs.append((row["run_id"], row["trainer"]["seconds"], row["server"]["seconds"]))
+    out = ["# Platform numbers computed from committed files", "",
+           "Written by `make_figures.py platforms`. HF Jobs: the run log's end records (`running_seconds`, "
+           "`cost_usd` as `hf_jobs_toolworlds record` wrote them). Modal: `modal-billing-20261201-20261207.json`, "
+           f"the hourly billing export of workspace `chanjoongx-halo` from 2026-12-01 to hour "
+           f"{max(r['interval_start'] for r in billing)} UTC.", "",
+           "## Hugging Face Jobs", "", "| Flavor | Jobs with an end record | Hours running | Dollars |",
+           "|---|---|---|---|"]
+    for flavor, (count, seconds, cost) in sorted(hf.items()):
+        out.append(f"| `{flavor}` | {count} | {seconds / 3600:.2f} | {cost:.2f} |")
+    total_hf = sum(v[2] for v in hf.values())
+    out += ["", f"Total with an end record: ${total_hf:.2f} over {len(ended)} jobs. Jobs launched with no end record: "
+            f"{len(launched - set(ended))}.", "", "## Modal, billed by resource", "", "| Resource | Dollars |",
+            "|---|---|"]
+    out += [f"| {k} | {v:.2f} |" for k, v in sorted(by_resource.items(), key=lambda x: -x[1])]
+    out += [f"| total | {sum(by_resource.values()):.2f} |", "", "## Modal, billed by app", "", "| App | Dollars |",
+            "|---|---|"]
+    out += [f"| `{k}` | {v:.2f} |" for k, v in sorted(by_app.items(), key=lambda x: -x[1])]
+    out += ["", "## Modal training pairs (two H200 containers each)", "",
+            "| Run | Trainer seconds | Server seconds | H200 hours (both) |", "|---|---|---|---|"]
+    out += [f"| `{r}` | {t:.0f} | {s:.0f} | {(t + s) / 3600:.2f} |" for r, t, s in pairs]
+    out.append(f"| all | | | {sum(t + s for _, t, s in pairs) / 3600:.2f} |")
+    (HERE / "platforms-computed.md").write_text("\n".join(out) + "\n", encoding="utf-8")
+    sys.stdout.write(f"platforms-computed.md written: HF ${total_hf:.2f}, Modal ${sum(by_resource.values()):.2f}\n")
+
+
+def _strip_code(text: str) -> str:
+    text = re.sub(r"```.*?```", " ", text, flags=re.S)
+    text = re.sub(r"`[^`\n]*`", " ", text)
+    text = re.sub(r"\]\([^)]*\)", "]", text)
+    return re.sub(r"<!--.*?-->", " ", text, flags=re.S)
+
+
+def _norm(token: str) -> str:
+    return token.replace("+", "").replace("$", "").replace(",", "")
+
+
+def numbers(text: str) -> list[str]:
+    """The numbers a reader sees: outside code, link targets and comments; a token glued to letters is a name."""
+    return [m.group(0) for m in NUMBER.finditer(_strip_code(text))]
+
+
+def _matches(token: str, file_numbers: set[str], floats: list[float]) -> bool:
+    plain = _norm(token)
+    if plain in file_numbers:
+        return True
+    if "." not in plain:
+        return False
+    decimals = len(plain.split(".")[1])
+    return any(f"{value:.{decimals}f}" == plain for value in floats)
+
+
+def check() -> None:
+    page = (HERE / "WRITEUP.md").read_text(encoding="utf-8")
+    listed, rows, problems = set(), [], []
+    for line in (HERE / "sources.md").read_text(encoding="utf-8").splitlines():
+        cells = [c.strip() for c in line.strip().strip("|").split("|")]
+        if len(cells) < 4 or not line.startswith("|") or cells[0] in ("Number", "---") or set(cells[0]) <= {"-"}:
+            continue
+        tokens = numbers(cells[0])
+        listed |= {_norm(t) for t in tokens}
+        rows.append((cells[0], tokens, cells[2]))
+    page_tokens = numbers(page)
+    missing = sorted({t for t in page_tokens if _norm(t) not in listed}, key=_norm)
+    files_cache: dict[str, tuple[set[str], list[float]]] = {}
+    unfound = []
+    for cell, tokens, files in rows:
+        paths = re.findall(r"`([^`]+)`", files)
+        if not paths:
+            problems.append(f"no file named for {cell!r}")
+            continue
+        pool_numbers, pool_floats = set(), []
+        for name in paths:
+            if name not in files_cache:
+                path = ROOT / name
+                if not path.is_file():
+                    problems.append(f"{name}: not a file")
+                    files_cache[name] = (set(), [])
+                    continue
+                text = path.read_text(encoding="utf-8")
+                found = {_norm(m.group(0)) for m in re.finditer(r"[+\-]?\$?\d[\d,]*(?:\.\d+)?(?:[eE][+\-]?\d+)?", text)}
+                floats = []
+                for item in found:
+                    try:
+                        floats.append(float(item))
+                    except ValueError:
+                        pass
+                files_cache[name] = (found, floats)
+            pool_numbers |= files_cache[name][0]
+            pool_floats += files_cache[name][1]
+        unfound += [f"{t} ({cell}; {', '.join(paths)})" for t in tokens if not _matches(t, pool_numbers, pool_floats)]
+    out = [f"WRITEUP.md: {len(page_tokens)} numbers ({len({_norm(t) for t in page_tokens})} distinct); "
+           f"not in sources.md: {len(missing)}",
+           *[f"  missing: {t}" for t in missing],
+           f"sources.md: {len(rows)} rows, {sum(len(t) for _, t, _ in rows)} numbers; not found in their files: "
+           f"{len(unfound)}",
+           *[f"  not found: {u}" for u in unfound],
+           *[f"  problem: {p}" for p in problems]]
+    sys.stdout.write("\n".join(out) + "\n")
+    if missing or unfound or problems:
+        raise SystemExit(1)
+
+
+if __name__ == "__main__":
+    {"figures": figures, "platforms": platforms, "check": check}[sys.argv[1]]()
