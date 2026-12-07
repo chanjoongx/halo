@@ -27,7 +27,8 @@ DESCRIPTION = "transformers and peft on ZeroGPU (half an NVIDIA RTX Pro 6000 Bla
 
 tokenizer = AutoTokenizer.from_pretrained(ADAPTER_DIR)
 model = AutoModelForCausalLM.from_pretrained(BASE, revision=BASE_REVISION, dtype=torch.bfloat16)
-model = PeftModel.from_pretrained(model, ADAPTER_DIR, adapter_name=ADAPTER_NAME)
+# PEFT would load the adapter straight to cuda, which ZeroGPU's emulation reports but cannot load into at import.
+model = PeftModel.from_pretrained(model, ADAPTER_DIR, adapter_name=ADAPTER_NAME, torch_device="cpu")
 model.to("cuda").eval()
 EOS_IDS = [tokenizer.convert_tokens_to_ids(token) for token in ("<|im_end|>", "<|endoftext|>")]
 
