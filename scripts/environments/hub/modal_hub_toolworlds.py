@@ -303,7 +303,7 @@ def space_settings(repo_id: str, variables: dict[str, str], proxy_token: bool) -
     for name, value in variables.items():
         api.add_space_variable(repo_id, name, value)
     runtime = api.get_space_runtime(repo_id)
-    return {"secrets": secrets, "variables": variables, "stage": runtime.stage, "hardware": runtime.hardware}
+    return {"secrets": secrets, "variables": variables, "space_stage": runtime.stage, "hardware": runtime.hardware}
 
 
 def _wait_running(api: HfApi, repo_id: str, began: float) -> str:
@@ -332,7 +332,7 @@ def check_space(
     stage = _wait_running(api, repo_id, began)
     wake_s = round(time.monotonic() - began, 1)
     if stage != "RUNNING":
-        return {"stage": stage, "waited_s": wake_s}
+        return {"space_stage": stage, "waited_s": wake_s}
     client = Client(repo_id, token=os.environ["HF_TOKEN"], verbose=False)
     sha = api.space_info(repo_id).sha
     recorded = {"tasks": 0, "matching": 0, "empty_transcripts": 0, "mismatches": []}
@@ -371,7 +371,7 @@ def check_space(
             }
         )
     return {
-        "stage": "RUNNING",
+        "space_stage": "RUNNING",
         "wake_s": wake_s if restart else None,
         "space_sha": sha,
         "recorded": recorded,
@@ -557,7 +557,12 @@ def space_logs(repo_id: str, lines: int) -> dict:
         except httpx.ReadTimeout:
             pass
         logs[kind] = texts[-lines:]
-    return {"stage": runtime.stage, "hardware": runtime.hardware, "error": runtime.raw.get("errorMessage"), **logs}
+    return {
+        "space_stage": runtime.stage,
+        "hardware": runtime.hardware,
+        "error": runtime.raw.get("errorMessage"),
+        **logs,
+    }
 
 
 @app.local_entrypoint()
@@ -565,6 +570,6 @@ def space_status(repo: str, stage: str, lines: int = 40) -> None:
     """The Space's stage, error message and log tails; the result goes into the run's folder."""
     started = datetime.datetime.now(datetime.UTC)
     result = space_logs.remote(repo, lines)
-    run_id = _record("hub-space-status", started, {"repo_id": repo, "space_stage": result["stage"]}, stage)
+    run_id = _record("hub-space-status", started, {"repo_id": repo, "space_stage": result["space_stage"]}, stage)
     _write(run_id, "status.json", json.dumps(result, indent=1, ensure_ascii=False) + "\n")
-    print(result["stage"], result["hardware"], "\n", result["error"], "\nRUN LOG:\n" + "\n".join(result["run"]))
+    print(result["space_stage"], result["hardware"], "\n", result["error"], "\nRUN LOG:\n" + "\n".join(result["run"]))
