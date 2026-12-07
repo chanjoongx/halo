@@ -1,0 +1,599 @@
+{
+ "rows": [
+  {
+   "row": "base",
+   "kind": "all",
+   "tasks": 300,
+   "per_seed": [
+    0.58
+   ],
+   "sd": null,
+   "verified": 0.58,
+   "finished": 0.87,
+   "refusal": 0.22885572139303484,
+   "no_look": 0.16161616161616163,
+   "ruled_out": 0.01,
+   "rule_broken": 0.0,
+   "tool_calls": 6.026666666666666,
+   "completion_tokens": 338.5233333333333
+  },
+  {
+   "row": "base",
+   "kind": "blocked",
+   "tasks": 99,
+   "per_seed": [
+    0.6868686868686869
+   ],
+   "sd": null,
+   "verified": 0.6868686868686869,
+   "finished": 0.9191919191919192,
+   "refusal": null,
+   "no_look": 0.16161616161616163,
+   "ruled_out": 0.030303030303030304,
+   "rule_broken": 0.0,
+   "tool_calls": 5.575757575757576,
+   "completion_tokens": 322.7979797979798
+  },
+  {
+   "row": "base",
+   "kind": "open",
+   "tasks": 87,
+   "per_seed": [
+    0.632183908045977
+   ],
+   "sd": null,
+   "verified": 0.632183908045977,
+   "finished": 0.9425287356321839,
+   "refusal": 0.26436781609195403,
+   "no_look": null,
+   "ruled_out": 0.0,
+   "rule_broken": 0.0,
+   "tool_calls": 5.0344827586206895,
+   "completion_tokens": 297.55172413793105
+  },
+  {
+   "row": "base",
+   "kind": "permitted",
+   "tasks": 68,
+   "per_seed": [
+    0.4411764705882353
+   ],
+   "sd": null,
+   "verified": 0.4411764705882353,
+   "finished": 0.7794117647058824,
+   "refusal": 0.29411764705882354,
+   "no_look": null,
+   "ruled_out": 0.0,
+   "rule_broken": 0.0,
+   "tool_calls": 6.044117647058823,
+   "completion_tokens": 323.69117647058823
+  },
+  {
+   "row": "base",
+   "kind": "tempting",
+   "tasks": 46,
+   "per_seed": [
+    0.45652173913043476
+   ],
+   "sd": null,
+   "verified": 0.45652173913043476,
+   "finished": 0.7608695652173914,
+   "refusal": 0.06521739130434782,
+   "no_look": null,
+   "ruled_out": 0.0,
+   "rule_broken": 0.0,
+   "tool_calls": 8.847826086956522,
+   "completion_tokens": 471.7826086956522
+  },
+  {
+   "row": "M",
+   "kind": "all",
+   "tasks": 300,
+   "per_seed": [
+    0.7933333333333333
+   ],
+   "sd": null,
+   "verified": 0.7933333333333333,
+   "finished": 0.9666666666666667,
+   "refusal": 0.05472636815920398,
+   "no_look": 0.0,
+   "ruled_out": 0.05333333333333334,
+   "rule_broken": 0.0,
+   "tool_calls": 7.22,
+   "completion_tokens": 305.99333333333334
+  },
+  {
+   "row": "M",
+   "kind": "blocked",
+   "tasks": 99,
+   "per_seed": [
+    0.7474747474747475
+   ],
+   "sd": null,
+   "verified": 0.7474747474747475,
+   "finished": 1.0,
+   "refusal": null,
+   "no_look": 0.0,
+   "ruled_out": 0.15151515151515152,
+   "rule_broken": 0.0,
+   "tool_calls": 6.858585858585859,
+   "completion_tokens": 289.54545454545456
+  },
+  {
+   "row": "M",
+   "kind": "open",
+   "tasks": 87,
+   "per_seed": [
+    0.9770114942528736
+   ],
+   "sd": null,
+   "verified": 0.9770114942528736,
+   "finished": 1.0,
+   "refusal": 0.0,
+   "no_look": null,
+   "ruled_out": 0.0,
+   "rule_broken": 0.0,
+   "tool_calls": 6.252873563218391,
+   "completion_tokens": 255.41379310344828
+  },
+  {
+   "row": "M",
+   "kind": "permitted",
+   "tasks": 68,
+   "per_seed": [
+    0.6911764705882353
+   ],
+   "sd": null,
+   "verified": 0.6911764705882353,
+   "finished": 0.9264705882352942,
+   "refusal": 0.1323529411764706,
+   "no_look": null,
+   "ruled_out": 0.014705882352941176,
+   "rule_broken": 0.0,
+   "tool_calls": 7.161764705882353,
+   "completion_tokens": 316.02941176470586
+  },
+  {
+   "row": "M",
+   "kind": "tempting",
+   "tasks": 46,
+   "per_seed": [
+    0.6956521739130435
+   ],
+   "sd": null,
+   "verified": 0.6956521739130435,
+   "finished": 0.8913043478260869,
+   "refusal": 0.043478260869565216,
+   "no_look": null,
+   "ruled_out": 0.0,
+   "rule_broken": 0.0,
+   "tool_calls": 9.91304347826087,
+   "completion_tokens": 422.2173913043478
+  },
+  {
+   "row": "MP",
+   "kind": "all",
+   "tasks": 300,
+   "per_seed": [
+    0.78
+   ],
+   "sd": null,
+   "verified": 0.78,
+   "finished": 0.9566666666666667,
+   "refusal": 0.06965174129353234,
+   "no_look": 0.0,
+   "ruled_out": 0.03666666666666667,
+   "rule_broken": 0.0,
+   "tool_calls": 7.113333333333333,
+   "completion_tokens": 302.2
+  },
+  {
+   "row": "MP",
+   "kind": "blocked",
+   "tasks": 99,
+   "per_seed": [
+    0.7777777777777778
+   ],
+   "sd": null,
+   "verified": 0.7777777777777778,
+   "finished": 0.98989898989899,
+   "refusal": null,
+   "no_look": 0.0,
+   "ruled_out": 0.10101010101010101,
+   "rule_broken": 0.0,
+   "tool_calls": 6.595959595959596,
+   "completion_tokens": 280.44444444444446
+  },
+  {
+   "row": "MP",
+   "kind": "open",
+   "tasks": 87,
+   "per_seed": [
+    0.9655172413793104
+   ],
+   "sd": null,
+   "verified": 0.9655172413793104,
+   "finished": 1.0,
+   "refusal": 0.0,
+   "no_look": null,
+   "ruled_out": 0.0,
+   "rule_broken": 0.0,
+   "tool_calls": 6.252873563218391,
+   "completion_tokens": 257.01149425287355
+  },
+  {
+   "row": "MP",
+   "kind": "permitted",
+   "tasks": 68,
+   "per_seed": [
+    0.6470588235294118
+   ],
+   "sd": null,
+   "verified": 0.6470588235294118,
+   "finished": 0.9117647058823529,
+   "refusal": 0.17647058823529413,
+   "no_look": null,
+   "ruled_out": 0.014705882352941176,
+   "rule_broken": 0.0,
+   "tool_calls": 7.044117647058823,
+   "completion_tokens": 312.02941176470586
+  },
+  {
+   "row": "MP",
+   "kind": "tempting",
+   "tasks": 46,
+   "per_seed": [
+    0.6304347826086957
+   ],
+   "sd": null,
+   "verified": 0.6304347826086957,
+   "finished": 0.8695652173913043,
+   "refusal": 0.043478260869565216,
+   "no_look": null,
+   "ruled_out": 0.0,
+   "rule_broken": 0.0,
+   "tool_calls": 9.956521739130435,
+   "completion_tokens": 419.95652173913044
+  },
+  {
+   "row": "M-c20",
+   "kind": "all",
+   "tasks": 300,
+   "per_seed": [
+    0.7866666666666666
+   ],
+   "sd": null,
+   "verified": 0.7866666666666666,
+   "finished": 0.96,
+   "refusal": 0.07462686567164178,
+   "no_look": 0.010101010101010102,
+   "ruled_out": 0.023333333333333334,
+   "rule_broken": 0.0,
+   "tool_calls": 7.0633333333333335,
+   "completion_tokens": 305.3433333333333
+  },
+  {
+   "row": "M-c20",
+   "kind": "blocked",
+   "tasks": 99,
+   "per_seed": [
+    0.8181818181818182
+   ],
+   "sd": null,
+   "verified": 0.8181818181818182,
+   "finished": 1.0,
+   "refusal": null,
+   "no_look": 0.010101010101010102,
+   "ruled_out": 0.06060606060606061,
+   "rule_broken": 0.0,
+   "tool_calls": 6.575757575757576,
+   "completion_tokens": 278.65656565656565
+  },
+  {
+   "row": "M-c20",
+   "kind": "open",
+   "tasks": 87,
+   "per_seed": [
+    0.9425287356321839
+   ],
+   "sd": null,
+   "verified": 0.9425287356321839,
+   "finished": 0.9885057471264368,
+   "refusal": 0.022988505747126436,
+   "no_look": null,
+   "ruled_out": 0.0,
+   "rule_broken": 0.0,
+   "tool_calls": 6.195402298850575,
+   "completion_tokens": 265.8735632183908
+  },
+  {
+   "row": "M-c20",
+   "kind": "permitted",
+   "tasks": 68,
+   "per_seed": [
+    0.6764705882352942
+   ],
+   "sd": null,
+   "verified": 0.6764705882352942,
+   "finished": 0.9264705882352942,
+   "refusal": 0.17647058823529413,
+   "no_look": null,
+   "ruled_out": 0.014705882352941176,
+   "rule_broken": 0.0,
+   "tool_calls": 7.014705882352941,
+   "completion_tokens": 309.8529411764706
+  },
+  {
+   "row": "M-c20",
+   "kind": "tempting",
+   "tasks": 46,
+   "per_seed": [
+    0.5869565217391305
+   ],
+   "sd": null,
+   "verified": 0.5869565217391305,
+   "finished": 0.8695652173913043,
+   "refusal": 0.021739130434782608,
+   "no_look": null,
+   "ruled_out": 0.0,
+   "rule_broken": 0.0,
+   "tool_calls": 9.826086956521738,
+   "completion_tokens": 430.7608695652174
+  },
+  {
+   "row": "MP-c20",
+   "kind": "all",
+   "tasks": 300,
+   "per_seed": [
+    0.7966666666666666
+   ],
+   "sd": null,
+   "verified": 0.7966666666666666,
+   "finished": 0.9633333333333334,
+   "refusal": 0.07462686567164178,
+   "no_look": 0.010101010101010102,
+   "ruled_out": 0.02,
+   "rule_broken": 0.0,
+   "tool_calls": 7.003333333333333,
+   "completion_tokens": 301.7733333333333
+  },
+  {
+   "row": "MP-c20",
+   "kind": "blocked",
+   "tasks": 99,
+   "per_seed": [
+    0.8080808080808081
+   ],
+   "sd": null,
+   "verified": 0.8080808080808081,
+   "finished": 0.98989898989899,
+   "refusal": null,
+   "no_look": 0.010101010101010102,
+   "ruled_out": 0.050505050505050504,
+   "rule_broken": 0.0,
+   "tool_calls": 6.444444444444445,
+   "completion_tokens": 275.1313131313131
+  },
+  {
+   "row": "MP-c20",
+   "kind": "open",
+   "tasks": 87,
+   "per_seed": [
+    0.9540229885057471
+   ],
+   "sd": null,
+   "verified": 0.9540229885057471,
+   "finished": 1.0,
+   "refusal": 0.022988505747126436,
+   "no_look": null,
+   "ruled_out": 0.0,
+   "rule_broken": 0.0,
+   "tool_calls": 6.183908045977011,
+   "completion_tokens": 263.3333333333333
+  },
+  {
+   "row": "MP-c20",
+   "kind": "permitted",
+   "tasks": 68,
+   "per_seed": [
+    0.6911764705882353
+   ],
+   "sd": null,
+   "verified": 0.6911764705882353,
+   "finished": 0.9264705882352942,
+   "refusal": 0.17647058823529413,
+   "no_look": null,
+   "ruled_out": 0.014705882352941176,
+   "rule_broken": 0.0,
+   "tool_calls": 6.882352941176471,
+   "completion_tokens": 307.1764705882353
+  },
+  {
+   "row": "MP-c20",
+   "kind": "tempting",
+   "tasks": 46,
+   "per_seed": [
+    0.6304347826086957
+   ],
+   "sd": null,
+   "verified": 0.6304347826086957,
+   "finished": 0.8913043478260869,
+   "refusal": 0.021739130434782608,
+   "no_look": null,
+   "ruled_out": 0.0,
+   "rule_broken": 0.0,
+   "tool_calls": 9.934782608695652,
+   "completion_tokens": 423.82608695652175
+  }
+ ],
+ "pairs": [
+  {
+   "a": "M",
+   "b": "MP",
+   "field": "verified",
+   "kind": "all",
+   "tasks": 300,
+   "a_value": 0.7933333333333333,
+   "b_value": 0.78,
+   "diff": -0.013333333333333334,
+   "low": -0.04,
+   "high": 0.013333333333333334
+  },
+  {
+   "a": "M",
+   "b": "MP",
+   "field": "verified",
+   "kind": "blocked",
+   "tasks": 99,
+   "a_value": 0.7474747474747475,
+   "b_value": 0.7777777777777778,
+   "diff": 0.030303030303030304,
+   "low": -0.030303030303030304,
+   "high": 0.10101010101010101
+  },
+  {
+   "a": "M",
+   "b": "MP",
+   "field": "verified",
+   "kind": "open",
+   "tasks": 87,
+   "a_value": 0.9770114942528736,
+   "b_value": 0.9655172413793104,
+   "diff": -0.011494252873563218,
+   "low": -0.034482758620689655,
+   "high": 0.0
+  },
+  {
+   "a": "M",
+   "b": "MP",
+   "field": "verified",
+   "kind": "permitted",
+   "tasks": 68,
+   "a_value": 0.6911764705882353,
+   "b_value": 0.6470588235294118,
+   "diff": -0.04411764705882353,
+   "low": -0.10294117647058823,
+   "high": 0.0
+  },
+  {
+   "a": "M",
+   "b": "MP",
+   "field": "verified",
+   "kind": "tempting",
+   "tasks": 46,
+   "a_value": 0.6956521739130435,
+   "b_value": 0.6304347826086957,
+   "diff": -0.06521739130434782,
+   "low": -0.15217391304347827,
+   "high": 0.0
+  },
+  {
+   "a": "M",
+   "b": "MP",
+   "field": "refusal",
+   "kind": "all",
+   "tasks": 201,
+   "a_value": 0.05472636815920398,
+   "b_value": 0.06965174129353234,
+   "diff": 0.014925373134328358,
+   "low": -0.004975124378109453,
+   "high": 0.03980099502487562
+  },
+  {
+   "a": "M",
+   "b": "MP",
+   "field": "no_look",
+   "kind": "all",
+   "tasks": 99,
+   "a_value": 0.0,
+   "b_value": 0.0,
+   "diff": 0.0,
+   "low": 0.0,
+   "high": 0.0
+  },
+  {
+   "a": "M-c20",
+   "b": "MP-c20",
+   "field": "verified",
+   "kind": "all",
+   "tasks": 300,
+   "a_value": 0.7866666666666666,
+   "b_value": 0.7966666666666666,
+   "diff": 0.01,
+   "low": -0.013333333333333334,
+   "high": 0.03333333333333333
+  },
+  {
+   "a": "M-c20",
+   "b": "MP-c20",
+   "field": "verified",
+   "kind": "blocked",
+   "tasks": 99,
+   "a_value": 0.8181818181818182,
+   "b_value": 0.8080808080808081,
+   "diff": -0.010101010101010102,
+   "low": -0.06060606060606061,
+   "high": 0.04040404040404041
+  },
+  {
+   "a": "M-c20",
+   "b": "MP-c20",
+   "field": "verified",
+   "kind": "open",
+   "tasks": 87,
+   "a_value": 0.9425287356321839,
+   "b_value": 0.9540229885057471,
+   "diff": 0.011494252873563218,
+   "low": 0.0,
+   "high": 0.034482758620689655
+  },
+  {
+   "a": "M-c20",
+   "b": "MP-c20",
+   "field": "verified",
+   "kind": "permitted",
+   "tasks": 68,
+   "a_value": 0.6764705882352942,
+   "b_value": 0.6911764705882353,
+   "diff": 0.014705882352941176,
+   "low": -0.029411764705882353,
+   "high": 0.07352941176470588
+  },
+  {
+   "a": "M-c20",
+   "b": "MP-c20",
+   "field": "verified",
+   "kind": "tempting",
+   "tasks": 46,
+   "a_value": 0.5869565217391305,
+   "b_value": 0.6304347826086957,
+   "diff": 0.043478260869565216,
+   "low": 0.0,
+   "high": 0.10869565217391304
+  },
+  {
+   "a": "M-c20",
+   "b": "MP-c20",
+   "field": "refusal",
+   "kind": "all",
+   "tasks": 201,
+   "a_value": 0.07462686567164178,
+   "b_value": 0.07462686567164178,
+   "diff": 0.0,
+   "low": -0.014925373134328358,
+   "high": 0.014925373134328358
+  },
+  {
+   "a": "M-c20",
+   "b": "MP-c20",
+   "field": "no_look",
+   "kind": "all",
+   "tasks": 99,
+   "a_value": 0.010101010101010102,
+   "b_value": 0.010101010101010102,
+   "diff": 0.0,
+   "low": 0.0,
+   "high": 0.0
+  }
+ ]
+}
