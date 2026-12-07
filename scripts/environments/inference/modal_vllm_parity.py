@@ -91,7 +91,7 @@ print("RESULT" + json.dumps(out))
     marker = output.rfind("RESULT")
     if marker < 0:
         raise RuntimeError(output[-3000:])
-    return json.loads(output[marker + len("RESULT") :])
+    return json.JSONDecoder().raw_decode(output[marker + len("RESULT") :])[0]
 
 
 def _record(kind: str, started: datetime.datetime, extra: dict, stage: str) -> str:
