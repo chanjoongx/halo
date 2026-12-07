@@ -18,6 +18,7 @@ Every entrypoint takes ``--stage``, without a default, so a run id never carries
 """
 
 import datetime
+import glob
 import hashlib
 import json
 import os
@@ -213,11 +214,14 @@ _XDIST = "$(python -c 'import xdist' 2>/dev/null && echo '-n 8')"
 
 
 CPU_TIER_GROUPS = (
-    "tests/cpu/parallelism",
+    "tests/cpu/parallelism/test_[a-e]*.py",
+    "tests/cpu/parallelism/test_f*.py",
+    "tests/cpu/parallelism/test_[g-z]*.py",
     "tests/cpu/grpo",
     "tests/cpu/trainers tests/cpu/rewards tests/cpu/diagnostics tests/cpu/test_*.py",
     "tests/cpu/checkpoint",
-    "tests/cpu/data tests/cpu/config",
+    "tests/cpu/data",
+    "tests/cpu/config",
     "tests/cpu/models tests/cpu/model_loading",
     "tests/cpu/conventions tests/cpu/environments tests/cpu/toolworlds",
     "tests/cpu/peft tests/cpu/kernels tests/cpu/weight_sync tests/cpu/callbacks tests/cpu/runtime tests/cpu/optimizers "
@@ -226,10 +230,14 @@ CPU_TIER_GROUPS = (
 
 
 def _uncovered_cpu_tests() -> list[str]:
-    """The folders of tests/cpu in no group of ``CPU_TIER_GROUPS`` (its top-level files go with ``test_*.py``)."""
-    covered = {part for group in CPU_TIER_GROUPS for part in group.split()}
-    folders = {f"tests/cpu/{name}" for name in os.listdir("tests/cpu") if os.path.isdir(f"tests/cpu/{name}")}
-    return sorted(folder for folder in folders - covered if not folder.endswith("__pycache__"))
+    """The CPU test files that no group of ``CPU_TIER_GROUPS`` reaches, as folders or as globs of files."""
+    reached = set()
+    for part in (part for group in CPU_TIER_GROUPS for part in group.split()):
+        for match in glob.glob(part):
+            found = glob.glob(f"{match}/**/test_*.py", recursive=True) if os.path.isdir(match) else [match]
+            reached |= {os.path.normpath(path) for path in found}
+    every = {os.path.normpath(path) for path in glob.glob("tests/cpu/**/test_*.py", recursive=True)}
+    return sorted(every - reached)
 
 
 TEST_COMMANDS = (
@@ -240,8 +248,8 @@ TEST_COMMANDS = (
     "tests/cpu/environments/test_toolworlds_environment.py",
     f"python -m pytest -p no:cacheprovider -q -m cpu -rfE {_XDIST} tests/cpu/conventions",
     f"python -m pytest -p no:cacheprovider -q -m cpu -rfE {_XDIST} tests/cpu/environments",
-    # The whole CPU tier, as the Makefile's test-cpu runs it, in groups of whole folders (one container each): in one
-    # 8-CPU container it outlasts the container's hour. _uncovered_cpu_tests keeps every folder in a group.
+    # The whole CPU tier, as the Makefile's test-cpu runs it, in groups (one container each): in one 8-CPU container it
+    # outlasts the container's hour. _uncovered_cpu_tests keeps every test file in a group.
     *(f"python -m pytest -p no:cacheprovider -q -m cpu -rfE {_XDIST} {group}" for group in CPU_TIER_GROUPS),
 )
 
@@ -486,7 +494,7 @@ def tests(stage: str, steps: str = "") -> None:
     """Run ``TEST_COMMANDS``, or only the comma-separated indices in ``steps``, one container each. ``stage`` has no
     default, so a run id never carries an earlier stage's label."""
     if _uncovered_cpu_tests():
-        raise SystemExit(f"CPU_TIER_GROUPS leaves out {_uncovered_cpu_tests()}: add them to a group")
+        raise SystemExit(f"CPU_TIER_GROUPS leaves out {_uncovered_cpu_tests()[:5]}: add them to a group")
     _refuse_a_second_live_app()
     started = datetime.datetime.now(datetime.UTC)
     run_id = _run_id("tests", started, stage)
