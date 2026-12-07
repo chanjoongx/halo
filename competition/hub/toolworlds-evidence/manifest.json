@@ -1,9 +1,9 @@
 {
- "folder": "/mnt/halo/hub/staged/b2/toolworlds-evidence",
+ "folder": "/mnt/halo/hub/staged/b5/toolworlds-evidence",
  "files": {
   "README.md": {
-   "bytes": 6977,
-   "sha256": "0b8e74a78d650a1fab768d2d899b9180d21e04f59df12f9f6efda805fe583d30"
+   "bytes": 7353,
+   "sha256": "573ee79714e0744f2e50b1546058d0a9fa903475b7aa4a0cd5e93cc8236ff143"
   },
   "base_trajectories_03/episodes.parquet": {
    "bytes": 171530,
@@ -86,13 +86,13 @@
    "sha256": "1260a7a5d37a964814fddb4cde6fd227d557a907166ef9c0172cdcd2217d5a66"
   }
  },
- "bytes": 6992309,
+ "bytes": 6992685,
  "scan": {
   "patterns": {
    "hf_token": "\\bhf_[A-Za-z0-9]{30,}",
    "openai_key": "\\bsk-[A-Za-z0-9_\\-]{20,}",
    "openai_org_or_project": "\\b(?:org-[A-Za-z0-9]{20,}|proj_[A-Za-z0-9]{20,})",
-   "modal_token": "\\b(?:ak|as)-[A-Za-z0-9]{20,}",
+   "modal_token": "\\b(?:ak|as|wk|ws)-[A-Za-z0-9]{20,}",
    "github_token": "\\bgh[pousr]_[A-Za-z0-9]{30,}",
    "aws_key": "\\bAKIA[0-9A-Z]{16}\\b",
    "jwt": "\\beyJ[A-Za-z0-9_\\-]{10,}\\.[A-Za-z0-9_\\-]{10,}\\.",
