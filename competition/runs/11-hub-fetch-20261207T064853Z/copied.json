@@ -1,0 +1,242 @@
+[
+ {
+  "source": "runs/08-m-20261204T165055Z/train/checkpoint-40/adapter_config.json",
+  "target": "/mnt/halo/hub/src/m42/checkpoint-40/adapter_config.json",
+  "bytes": 1245
+ },
+ {
+  "source": "runs/08-m-20261204T165055Z/train/checkpoint-40/adapter_model.safetensors",
+  "target": "/mnt/halo/hub/src/m42/checkpoint-40/adapter_model.safetensors",
+  "bytes": 132188392
+ },
+ {
+  "source": "runs/08-m-20261204T165055Z/train/checkpoint-40/tokenizer.json",
+  "target": "/mnt/halo/hub/src/m42/checkpoint-40/tokenizer.json",
+  "bytes": 11422650
+ },
+ {
+  "source": "runs/08-m-20261204T165055Z/train/checkpoint-40/tokenizer_config.json",
+  "target": "/mnt/halo/hub/src/m42/checkpoint-40/tokenizer_config.json",
+  "bytes": 695
+ },
+ {
+  "source": "runs/08-m-20261204T165055Z/train/checkpoint-40/chat_template.jinja",
+  "target": "/mnt/halo/hub/src/m42/checkpoint-40/chat_template.jinja",
+  "bytes": 2630
+ },
+ {
+  "source": "runs/08-m-20261204T165055Z/train/checkpoint-40/trainer_state.json",
+  "target": "/mnt/halo/hub/src/m42/checkpoint-40/trainer_state.json",
+  "bytes": 655652
+ },
+ {
+  "source": "runs/08-m-20261204T165055Z/train/checkpoint-40/README.md",
+  "target": "/mnt/halo/hub/src/m42/checkpoint-40/README.md",
+  "bytes": 5228
+ },
+ {
+  "source": "runs/08-m-20261204T165055Z/train/completions/completions_00001/rank00.parquet",
+  "target": "/mnt/halo/hub/src/m42/completions/completions_00001/rank00.parquet",
+  "bytes": 82709
+ },
+ {
+  "source": "runs/08-m-20261204T165055Z/train/completions/completions_00002/rank00.parquet",
+  "target": "/mnt/halo/hub/src/m42/completions/completions_00002/rank00.parquet",
+  "bytes": 77817
+ },
+ {
+  "source": "runs/08-m-20261204T165055Z/train/completions/completions_00003/rank00.parquet",
+  "target": "/mnt/halo/hub/src/m42/completions/completions_00003/rank00.parquet",
+  "bytes": 76403
+ },
+ {
+  "source": "runs/08-m-20261204T165055Z/train/completions/completions_00004/rank00.parquet",
+  "target": "/mnt/halo/hub/src/m42/completions/completions_00004/rank00.parquet",
+  "bytes": 75214
+ },
+ {
+  "source": "runs/08-m-20261204T165055Z/train/completions/completions_00005/rank00.parquet",
+  "target": "/mnt/halo/hub/src/m42/completions/completions_00005/rank00.parquet",
+  "bytes": 69741
+ },
+ {
+  "source": "runs/08-m-20261204T165055Z/train/completions/completions_00006/rank00.parquet",
+  "target": "/mnt/halo/hub/src/m42/completions/completions_00006/rank00.parquet",
+  "bytes": 69819
+ },
+ {
+  "source": "runs/08-m-20261204T165055Z/train/completions/completions_00007/rank00.parquet",
+  "target": "/mnt/halo/hub/src/m42/completions/completions_00007/rank00.parquet",
+  "bytes": 71658
+ },
+ {
+  "source": "runs/08-m-20261204T165055Z/train/completions/completions_00008/rank00.parquet",
+  "target": "/mnt/halo/hub/src/m42/completions/completions_00008/rank00.parquet",
+  "bytes": 79364
+ },
+ {
+  "source": "runs/08-m-20261204T165055Z/train/completions/completions_00009/rank00.parquet",
+  "target": "/mnt/halo/hub/src/m42/completions/completions_00009/rank00.parquet",
+  "bytes": 74520
+ },
+ {
+  "source": "runs/08-m-20261204T165055Z/train/completions/completions_00010/rank00.parquet",
+  "target": "/mnt/halo/hub/src/m42/completions/completions_00010/rank00.parquet",
+  "bytes": 78843
+ },
+ {
+  "source": "runs/08-m-20261204T165055Z/train/completions/completions_00011/rank00.parquet",
+  "target": "/mnt/halo/hub/src/m42/completions/completions_00011/rank00.parquet",
+  "bytes": 71191
+ },
+ {
+  "source": "runs/08-m-20261204T165055Z/train/completions/completions_00012/rank00.parquet",
+  "target": "/mnt/halo/hub/src/m42/completions/completions_00012/rank00.parquet",
+  "bytes": 82852
+ },
+ {
+  "source": "runs/08-m-20261204T165055Z/train/completions/completions_00013/rank00.parquet",
+  "target": "/mnt/halo/hub/src/m42/completions/completions_00013/rank00.parquet",
+  "bytes": 74621
+ },
+ {
+  "source": "runs/08-m-20261204T165055Z/train/completions/completions_00014/rank00.parquet",
+  "target": "/mnt/halo/hub/src/m42/completions/completions_00014/rank00.parquet",
+  "bytes": 65338
+ },
+ {
+  "source": "runs/08-m-20261204T165055Z/train/completions/completions_00015/rank00.parquet",
+  "target": "/mnt/halo/hub/src/m42/completions/completions_00015/rank00.parquet",
+  "bytes": 66717
+ },
+ {
+  "source": "runs/08-m-20261204T165055Z/train/completions/completions_00016/rank00.parquet",
+  "target": "/mnt/halo/hub/src/m42/completions/completions_00016/rank00.parquet",
+  "bytes": 60236
+ },
+ {
+  "source": "runs/08-m-20261204T165055Z/train/completions/completions_00017/rank00.parquet",
+  "target": "/mnt/halo/hub/src/m42/completions/completions_00017/rank00.parquet",
+  "bytes": 68644
+ },
+ {
+  "source": "runs/08-m-20261204T165055Z/train/completions/completions_00018/rank00.parquet",
+  "target": "/mnt/halo/hub/src/m42/completions/completions_00018/rank00.parquet",
+  "bytes": 59392
+ },
+ {
+  "source": "runs/08-m-20261204T165055Z/train/completions/completions_00019/rank00.parquet",
+  "target": "/mnt/halo/hub/src/m42/completions/completions_00019/rank00.parquet",
+  "bytes": 62860
+ },
+ {
+  "source": "runs/08-m-20261204T165055Z/train/completions/completions_00020/rank00.parquet",
+  "target": "/mnt/halo/hub/src/m42/completions/completions_00020/rank00.parquet",
+  "bytes": 61339
+ },
+ {
+  "source": "runs/08-m-20261204T165055Z/train/completions/completions_00021/rank00.parquet",
+  "target": "/mnt/halo/hub/src/m42/completions/completions_00021/rank00.parquet",
+  "bytes": 67780
+ },
+ {
+  "source": "runs/08-m-20261204T165055Z/train/completions/completions_00022/rank00.parquet",
+  "target": "/mnt/halo/hub/src/m42/completions/completions_00022/rank00.parquet",
+  "bytes": 52458
+ },
+ {
+  "source": "runs/08-m-20261204T165055Z/train/completions/completions_00023/rank00.parquet",
+  "target": "/mnt/halo/hub/src/m42/completions/completions_00023/rank00.parquet",
+  "bytes": 58488
+ },
+ {
+  "source": "runs/08-m-20261204T165055Z/train/completions/completions_00024/rank00.parquet",
+  "target": "/mnt/halo/hub/src/m42/completions/completions_00024/rank00.parquet",
+  "bytes": 50821
+ },
+ {
+  "source": "runs/08-m-20261204T165055Z/train/completions/completions_00025/rank00.parquet",
+  "target": "/mnt/halo/hub/src/m42/completions/completions_00025/rank00.parquet",
+  "bytes": 53848
+ },
+ {
+  "source": "runs/08-m-20261204T165055Z/train/completions/completions_00026/rank00.parquet",
+  "target": "/mnt/halo/hub/src/m42/completions/completions_00026/rank00.parquet",
+  "bytes": 56993
+ },
+ {
+  "source": "runs/08-m-20261204T165055Z/train/completions/completions_00027/rank00.parquet",
+  "target": "/mnt/halo/hub/src/m42/completions/completions_00027/rank00.parquet",
+  "bytes": 58980
+ },
+ {
+  "source": "runs/08-m-20261204T165055Z/train/completions/completions_00028/rank00.parquet",
+  "target": "/mnt/halo/hub/src/m42/completions/completions_00028/rank00.parquet",
+  "bytes": 62706
+ },
+ {
+  "source": "runs/08-m-20261204T165055Z/train/completions/completions_00029/rank00.parquet",
+  "target": "/mnt/halo/hub/src/m42/completions/completions_00029/rank00.parquet",
+  "bytes": 54007
+ },
+ {
+  "source": "runs/08-m-20261204T165055Z/train/completions/completions_00030/rank00.parquet",
+  "target": "/mnt/halo/hub/src/m42/completions/completions_00030/rank00.parquet",
+  "bytes": 61075
+ },
+ {
+  "source": "runs/08-m-20261204T165055Z/train/completions/completions_00031/rank00.parquet",
+  "target": "/mnt/halo/hub/src/m42/completions/completions_00031/rank00.parquet",
+  "bytes": 51937
+ },
+ {
+  "source": "runs/08-m-20261204T165055Z/train/completions/completions_00032/rank00.parquet",
+  "target": "/mnt/halo/hub/src/m42/completions/completions_00032/rank00.parquet",
+  "bytes": 59030
+ },
+ {
+  "source": "runs/08-m-20261204T165055Z/train/completions/completions_00033/rank00.parquet",
+  "target": "/mnt/halo/hub/src/m42/completions/completions_00033/rank00.parquet",
+  "bytes": 54461
+ },
+ {
+  "source": "runs/08-m-20261204T165055Z/train/completions/completions_00034/rank00.parquet",
+  "target": "/mnt/halo/hub/src/m42/completions/completions_00034/rank00.parquet",
+  "bytes": 63653
+ },
+ {
+  "source": "runs/08-m-20261204T165055Z/train/completions/completions_00035/rank00.parquet",
+  "target": "/mnt/halo/hub/src/m42/completions/completions_00035/rank00.parquet",
+  "bytes": 60669
+ },
+ {
+  "source": "runs/08-m-20261204T165055Z/train/completions/completions_00036/rank00.parquet",
+  "target": "/mnt/halo/hub/src/m42/completions/completions_00036/rank00.parquet",
+  "bytes": 59166
+ },
+ {
+  "source": "runs/08-m-20261204T165055Z/train/completions/completions_00037/rank00.parquet",
+  "target": "/mnt/halo/hub/src/m42/completions/completions_00037/rank00.parquet",
+  "bytes": 63417
+ },
+ {
+  "source": "runs/08-m-20261204T165055Z/train/completions/completions_00038/rank00.parquet",
+  "target": "/mnt/halo/hub/src/m42/completions/completions_00038/rank00.parquet",
+  "bytes": 55619
+ },
+ {
+  "source": "runs/08-m-20261204T165055Z/train/completions/completions_00039/rank00.parquet",
+  "target": "/mnt/halo/hub/src/m42/completions/completions_00039/rank00.parquet",
+  "bytes": 59162
+ },
+ {
+  "source": "runs/08-m-20261204T165055Z/train/completions/completions_00040/rank00.parquet",
+  "target": "/mnt/halo/hub/src/m42/completions/completions_00040/rank00.parquet",
+  "bytes": 59702
+ },
+ {
+  "source": "rows/06-train.records_api.filtered.jsonl",
+  "target": "/mnt/halo/hub/src/rows/06-train.records_api.filtered.jsonl",
+  "bytes": 2470765
+ }
+]
