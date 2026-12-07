@@ -1,0 +1,35 @@
+{
+ "copied_utc": "2026-12-07T15:20:28Z",
+ "archive": {
+  "name": "trajectories.tar.gz",
+  "bytes": 29324367,
+  "sha256": "5624f868a7cd11fe2a0d2905eb95875aac5a87d13bee79124053b59aa75d92d8",
+  "command": "tar --sort=name --owner=0 --group=0 --numeric-owner -czf trajectories.tar.gz trajectories/"
+ },
+ "files": 24,
+ "jsonl_lines": 50720,
+ "jsonl_lines_not_parsing": 0,
+ "trufflehog": {
+  "version": "3.100.1",
+  "command": "trufflehog filesystem trajectories --no-verification --no-update --json",
+  "chunks": 12054,
+  "bytes": 160227250,
+  "verified_secrets": 0,
+  "unverified_secrets": 55,
+  "by_detector_and_shape": {
+   "Box | base64 run, 32 chars | verified False": 14,
+   "Circle | hex40 | verified False": 3,
+   "Dockerhub | uuid | verified False": 1,
+   "Miro | base64 run, 27 chars | verified False": 2,
+   "NexmoApiKey | hex8 | verified False": 2,
+   "NpmToken | uuid | verified False": 22,
+   "Shortcut | uuid | verified False": 6,
+   "TLy | base64 run, 60 chars | verified False": 5
+  }
+ },
+ "hangul_characters_by_file": {
+  "ab9eda7d-7ca0-4921-a107-cecd9d07874c.jsonl": 62,
+  "d644b512-6b2e-4ffe-a665-f5146b1ae1b9.jsonl": 408,
+  "fc0fdcea-8218-437b-b0b3-0bd0193eebe4.jsonl": 50
+ }
+}
