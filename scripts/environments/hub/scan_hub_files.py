@@ -39,7 +39,7 @@ ACCOUNT_FIELD = re.compile(r"(?i)account|environment|org|tenant|workspace|api_?k
 RESERVED_EMAIL = re.compile(
     r"(?i)@(?:[a-z0-9\-]+\.)*(?:example\.(?:com|org|net)|[a-z0-9\-]+\.(?:test|example|invalid))$"
 )
-TEXT_SUFFIXES = (".md", ".py", ".txt", ".yaml", ".yml", ".jinja", ".json", ".jsonl", ".cfg", ".toml", "")
+TEXT_SUFFIXES = (".md", ".py", ".txt", ".csv", ".yaml", ".yml", ".jinja", ".json", ".jsonl", ".cfg", ".toml", "")
 
 
 def _sha256(path: str) -> str:
