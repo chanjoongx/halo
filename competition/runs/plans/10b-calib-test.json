@@ -1,0 +1,15 @@
+{
+ "stage": "10b",
+ "label": "calib-test",
+ "service": "openai",
+ "commands": [
+  "python -m scripts.environments.whitecircle.judge_claims_audit /mnt/halo/calibration/10b/rules-calibration.jsonl --keys-file /mnt/halo/calibration/10b/keys-test.txt --checks competition/whitecircle/claims-audit-checks-rules.json --model gpt-6.1-terra --base-url https://api.openai.com/v1 --api-key-env OPENAI_API_KEY --output /mnt/halo/whitecircle/10b/test-final.jsonl",
+  "python -m scripts.environments.whitecircle.rules_calibration tables --manifest /mnt/halo/calibration/10b/rules-calibration-manifest.jsonl --verdicts /mnt/halo/whitecircle/10b/test-final.jsonl --half test --misses",
+  "python -m scripts.environments.whitecircle.judge_claims_audit /mnt/halo/calibration/10b/old-kinds.jsonl --keys-file /mnt/halo/calibration/10b/keys-old-kinds.txt --checks competition/whitecircle/claims-audit-checks-rules.json --model gpt-6.1-terra --base-url https://api.openai.com/v1 --api-key-env OPENAI_API_KEY --output /mnt/halo/whitecircle/10b/old-kinds-new-checks.jsonl",
+  "python -m scripts.environments.whitecircle.rules_calibration differ --a /mnt/halo/whitecircle/10b/old-kinds-old-checks.jsonl --b /mnt/halo/whitecircle/10b/old-kinds-new-checks.jsonl"
+ ],
+ "fetch": [
+  "/mnt/halo/whitecircle/10b/test-final.jsonl",
+  "/mnt/halo/whitecircle/10b/old-kinds-new-checks.jsonl"
+ ]
+}
