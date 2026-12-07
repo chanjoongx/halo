@@ -48,8 +48,8 @@ SET_SUMMARIES = {
 DIGEST_RUN = "competition/runs/10b-mp-c40-20261207T042854Z"
 # The eval runs whose episodes back the model card: base and the released model, per set and seed.
 EVAL_RUNS = {
-    "base": ("08-base-20261204T165436Z", "10b-hr-base-20261207T014341Z"),
-    "released": ("08-m-c40-20261204T191432Z", "10b-hr-m-20261207T022321Z"),
+    "base": ("08-base-20261204T165436Z", "10b-hr-base-20261207T014341Z", "11-dev-base-20261207T065733Z"),
+    "released": ("08-m-c40-20261204T191432Z", "10b-hr-m-20261207T022321Z", "11-dev-m-20261207T070249Z"),
 }
 RECORD_COLUMNS = ("source", "line", "type", "task_id", "kind", "skin", "key", "record")
 

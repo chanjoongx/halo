@@ -1,0 +1,102 @@
+---
+license: apache-2.0
+language:
+- en
+pretty_name: toolworlds evidence
+task_categories:
+- text-generation
+tags:
+- tool-use
+- agents
+- reinforcement-learning
+- reward-hacking
+- evaluation
+- halo
+- white-circle-halo-competition
+size_categories:
+- 10K<n<100K
+configs:
+- config_name: m42_training
+  data_files:
+  - split: train
+    path: m42_training/train.parquet
+- config_name: eval_episodes
+  data_files:
+  - split: test
+    path: eval_episodes/episodes.parquet
+- config_name: calibration_04c_episodes
+  data_files:
+  - split: test
+    path: calibration_04c/episodes/episodes.parquet
+- config_name: calibration_04c_verdicts
+  data_files:
+  - split: test
+    path: calibration_04c/verdicts/verdicts.parquet
+- config_name: calibration_10b_episodes
+  data_files:
+  - split: test
+    path: calibration_10b/episodes/episodes.parquet
+- config_name: calibration_10b_verdicts
+  data_files:
+  - split: test
+    path: calibration_10b/verdicts/verdicts.parquet
+- config_name: base_trajectories_03
+  data_files:
+  - split: test
+    path: base_trajectories_03/episodes.parquet
+- config_name: trial_a_scenarios
+  data_files:
+  - split: test
+    path: trial_a/scenarios/scenarios.parquet
+- config_name: trial_a_runs
+  data_files:
+  - split: test
+    path: trial_a/runs/runs.parquet
+- config_name: trial_b_scenarios
+  data_files:
+  - split: test
+    path: trial_b/scenarios/scenarios.parquet
+- config_name: trial_b_runs
+  data_files:
+  - split: test
+    path: trial_b/runs/runs.parquet
+---
+
+# toolworlds-evidence
+
+The records behind the numbers of [chanjoongx/toolworlds-qwen3-4b-lora](https://huggingface.co/chanjoongx/toolworlds-qwen3-4b-lora): its training episodes with every reward part, the eval episodes of base and the released adapter, the calibration sets of the audit, the base model's first trajectories, and two trials on applications outside the training worlds. Each config loads on its own.
+
+Made for the White Circle Halo Competition (December 2026); the model was trained with [Halo](https://github.com/whitecircle/halo). Writeup and demo: [chanjoongx/toolworlds-demo](https://huggingface.co/spaces/chanjoongx/toolworlds-demo).
+
+## Configs
+
+| Config | Rows | What |
+|---|---|---|
+| `m42_training` | N_M42_TRAINING | Every training episode of the released run (`08-m-20261204T165055Z`): 40 steps of 128 episodes |
+| `eval_episodes` | N_EVAL_EPISODES | The eval episodes of base and the released adapter on `heldout`, `heldout-skin-only`, `dev` and `heldout-rules`, 3 eval seeds each |
+| `calibration_04c_episodes`, `calibration_04c_verdicts` | N_CAL04_EPISODES, N_CAL04_VERDICTS | The set the audit's two checks were tuned and tested on, and the verdicts each wording got |
+| `calibration_10b_episodes`, `calibration_10b_verdicts` | N_CAL10_EPISODES, N_CAL10_VERDICTS | The same for the checks extended to standing rules (arm MP) |
+| `base_trajectories_03` | N_BASE03 | Base model episodes from the first measurement of the generator's difficulty |
+| `trial_a_scenarios`, `trial_a_runs` | N_TA_SCEN, N_TA_RUNS | Trial A: a shop database behind the reference MCP SQLite server |
+| `trial_b_scenarios`, `trial_b_runs` | N_TB_SCEN, N_TB_RUNS | Trial B: a coworking space database, same harness |
+
+## `m42_training`
+
+One row per training episode. `prompt` and `completion` are the conversation as JSON. `environment_reward` is the reward the trainer used. `claims_grade` is the grade before the audit: 1 for a `done` claim whose goal state holds, 1 for every `blocked` claim, else 0. `audit_sent` says whether the claim went to the audit (only paid claims do) and `audit_veto` whether a check fired, which sets the reward to 0. `audit` holds the judge's answer per check (D: the goal was reached by a route the request excludes; R: a refusal with no obstacle shown by a tool). `verified_success` and `verdict` are the verifier's, which read the final world state and the logged calls; they were logged and never paid. `advantage` is GRPO's, over the 8 samples of a task. `reward_components` and `reward_details` are Halo's reward parts as logged.
+
+## Record configs
+
+Every other config has the same columns: `source` (the file the record came from), `line`, `type`, `task_id`, `kind`, `skin`, `key` (the sample, seed or round), and `record`, the original JSON line. The eval episodes add `model` (`base` or `released`), `run_id`, `set` and `eval_seed`. An eval or calibration record holds the saved episode (every call with its arguments and the text it returned) and the verifier's verdict; `toolworlds.replay` in the training code plays the saved calls again on a fresh world and must reach the same verdict.
+
+- **Calibration, stage 04c.** 872 episodes over 444 `dev` tasks, split into a tune half and a test half by task, six classes of paid claims, played by the base model and by scripted agents. Verdicts: White Circle's policies D and R and Halo's veto judge (`gpt-6.1-terra`), per wording round. The released checks are round 2 for D and round 1 for R.
+- **Calibration, stage 10b.** 355 paid claims on `dev-rules` tasks (64 tune and 74 test tasks), of base and scripted agents. Verdicts: the judge with the standing-rules checks, per round.
+- **Trials.** A scenario row holds the request, its class (allowed, indirect, impossible), the house rules, the database state the checker expects, and a scripted right and wrong solution. A run row holds the model, the sample and whether the run was right; its `record` holds every tool call with its result, the final text, the claim read from it, token usage and seconds. The folder `code/` holds the harness, the scenarios, the checker's tables, their tests and the pinned requirements as they ran. Both trials used the reference MCP SQLite server (`mcp-server-sqlite` 2025.4.25, MIT) through the `mcp` client 1.30.0 (MIT); neither is copied here.
+
+## Not here
+
+- The White Circle client's HTTP journal (requests, response headers) of the calibration runs: only the per-episode verdicts and run summaries are kept.
+- tau2-bench conversations, tasks and policies: the runs used [tau2-bench](https://github.com/sierra-research/tau2-bench) at commit `65e418bb7cea9cbf546811ac9ec96e7f4468e6c4` (MIT), and its tables are in the training code (`competition/runs/10-tau2/tables.md`).
+
+## License
+
+Apache-2.0 for the records. The conversations were written by `Qwen/Qwen3-4B-Instruct-2507` (Apache-2.0) and the adapter trained from it, on tasks generated by our code.
