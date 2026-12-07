@@ -34,7 +34,7 @@ Built image im-RbMSNPZveAYXrNpAczpIQc in 6.84s
 
 ✓ Created objects.
 ├── ✓ Uploaded 
-│   C:\Users\craig\AppData\Local\Temp\toolworlds-igreppcc\checkout.tar.gz
+│   C:\Users\<user>\AppData\Local\Temp\toolworlds-igreppcc\checkout.tar.gz
 ├── ✓ Uploaded PythonPackage:scripts
 ├── ✓ Created Function probe_vllm_image.
 ├── ✓ Created Function serve
