@@ -1,8 +1,11 @@
 """Tables of stage 10 Part 1 (tau2-bench, text-v1, English): per model and domain, and ours minus base paired by task.
 
-    python -X utf8 competition/runs/10-tau2/tau2_tables.py <runs dir> [--trials K] [--out <file>]
+    python -X utf8 competition/runs/10-tau2/tau2_tables.py <runs dir> [<runs dir> ...] [--trials K] [--out <file>] \\
+        [--models base ours mp] [--pairs ours-base mp-base mp-ours]
 
-<runs dir> holds base-<domain> and ours-<domain>, each a tau2 output folder (en-<domain>/results.json). With --trials K
+<runs dir> holds base-<domain> and ours-<domain>, each a tau2 output folder (en-<domain>/results.json); with several,
+a model's folder is taken from the first that has it. ``--models`` and ``--pairs`` (A-B: A minus B) default to stage
+10's base, ours and ours minus base; stage 10b adds ``mp``. With --trials K
 only trials 0 to K-1 count, the same for both models. Per model: average reward with a 95 percent bootstrap interval
 over tasks (trials averaged inside a task), pass^k for k up to the trials (tau2's estimator: the mean over tasks of
 C(c, k) / C(n, k)), termination reasons, agent requests within 10 percent of the server's context (131,072 tokens), tool
@@ -124,17 +127,21 @@ def describe(sims: list[dict], domain: str) -> dict:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("runs")
+    parser.add_argument("runs", nargs="+")
     parser.add_argument("--trials", type=int, default=None)
     parser.add_argument("--out", default=None)
+    parser.add_argument("--models", nargs="+", default=["base", "ours"])
+    parser.add_argument("--pairs", nargs="*", default=["ours-base"])
     args = parser.parse_args()
     lines = []
     for domain in ("retail", "airline"):
         found = {}
-        for model in ("base", "ours"):
-            folder = os.path.join(args.runs, f"{model}-{domain}")
-            if os.path.exists(os.path.join(folder, f"en-{domain}", "results.json")):
-                found[model] = describe(load(folder, domain, args.trials), domain)
+        for model in args.models:
+            for runs in args.runs:
+                folder = os.path.join(runs, f"{model}-{domain}")
+                if os.path.exists(os.path.join(folder, f"en-{domain}", "results.json")):
+                    found[model] = describe(load(folder, domain, args.trials), domain)
+                    break
         if not found:
             continue
         lines += [f"## {domain}", ""]
@@ -179,18 +186,22 @@ def main() -> None:
             lines.append(
                 f"| failed: {cls} | " + " | ".join(str(d["failures"].get(cls, 0)) for d in found.values()) + " |"
             )
-        if len(found) == 2:
-            a, b = found["base"]["tasks map"], found["ours"]["tasks map"]
+        for pair in args.pairs:
+            first, second = pair.split("-")
+            if first not in found or second not in found:
+                continue
+            a, b = found[second]["tasks map"], found[first]["tasks map"]
             common = sorted(set(a) & set(b), key=int)
             diffs = [sum(b[t]) / len(b[t]) - sum(a[t]) / len(a[t]) for t in common]
             low, high = bootstrap(diffs)
             better = sum(d > 0 for d in diffs)
             worse = sum(d < 0 for d in diffs)
+            name = {"mp": "MP"}.get(first, first)
             lines += [
                 "",
-                f"**Ours minus base, {domain}, paired by task ({len(common)} tasks, trials averaged inside a task): "
-                f"{sum(diffs) / len(diffs):+.3f} [{low:+.3f}, {high:+.3f}]**; ours higher on {better} tasks, lower on "
-                f"{worse}, equal on {len(common) - better - worse}.",
+                f"**{name[0].upper()}{name[1:]} minus {second}, {domain}, paired by task ({len(common)} tasks, trials "
+                f"averaged inside a task): {sum(diffs) / len(diffs):+.3f} [{low:+.3f}, {high:+.3f}]**; {name} higher on "
+                f"{better} tasks, lower on {worse}, equal on {len(common) - better - worse}.",
             ]
         lines.append("")
     text = "\n".join(lines)
