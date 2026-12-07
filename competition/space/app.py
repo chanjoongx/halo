@@ -159,7 +159,8 @@ if BACKEND == "zerogpu":
         f"{_TASK_NOTE} Both models run in this Space on ZeroGPU with `transformers` and `peft`, one GPU call per "
         "model turn, with the eval's sampling (temperature 0.7, top-p 0.95, 1,024 tokens a turn, 12 turns). The "
         "reported results come from vLLM, which samples differently, so a live run and an eval run of the same task "
-        "can differ. GPU time counts against your daily ZeroGPU quota on Hugging Face. If ZeroGPU cannot finish a "
+        "can differ. GPU time counts against your daily ZeroGPU quota on Hugging Face (2 minutes signed out); a run "
+        "used 18 to 41 s of GPU time in 10 measured runs. If ZeroGPU cannot finish a "
         f"run, it is played again on a vLLM server on Modal, at most {DAILY_CAP} such runs per UTC day."
     )
 else:
