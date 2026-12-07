@@ -11,6 +11,10 @@ a repo that exists and is public.
     MODAL_PROFILE=halo TZ=KST-9 modal run -m ...::build --command "<command>" --label <label> --stage 11
     MODAL_PROFILE=halo TZ=KST-9 modal run -m ...::publish --repo <owner/name> --repo-type model \\
         --folder /mnt/halo/hub/staged/<name> --manifest competition/hub/<name>/manifest.json --stage 11
+    DEMO_SERVER_KEY_FILE=<key file> MODAL_PROFILE=halo TZ=KST-9 modal run -m ...::space_secret --repo <owner/space> \\
+        --variables '{"DEMO_ENDPOINT_URL": "<url>"}' --stage 11
+    MODAL_PROFILE=halo TZ=KST-9 modal run -m ...::space_check --repo <owner/space> --runs '[["hotel", "open", 1]]' \\
+        --stage 11
 """
 
 import datetime
@@ -47,6 +51,16 @@ hub_image = (
 )
 if _ARCHIVE is not None:
     hub_image = hub_image.add_local_file(_ARCHIVE, CHECKOUT_ARCHIVE)
+space_check_image = hub_image.pip_install("gradio_client==2.7.2")
+with space_check_image.imports():
+    from gradio_client import Client
+
+# The demo server's key, read at launch from the local file DEMO_SERVER_KEY_FILE names; only space_settings holds it.
+if modal.is_local() and os.environ.get("DEMO_SERVER_KEY_FILE"):
+    with open(os.environ["DEMO_SERVER_KEY_FILE"], encoding="utf-8") as handle:
+        demo_key = modal.Secret.from_dict({"DEMO_ENDPOINT_TOKEN": handle.read().strip()})
+else:
+    demo_key = modal.Secret.from_dict({})
 
 
 def _install_checkout() -> None:
@@ -188,6 +202,68 @@ def upload_folder(repo_id: str, repo_type: str, folder: str, manifest: dict, mes
     }
 
 
+def _own_private_space(api: HfApi, repo_id: str) -> None:
+    if repo_id.split("/")[0] != api.whoami()["name"]:
+        raise RuntimeError(f"{repo_id} is not under the token's own account")
+    if not api.repo_info(repo_id, repo_type="space").private:
+        raise RuntimeError(f"{repo_id} is public: refusing to change it in a private stage")
+
+
+@app.function(image=hub_image, secrets=[hf_secret, demo_key], cpu=1, memory=2048, timeout=600)
+def space_settings(repo_id: str, variables: dict[str, str]) -> dict:
+    """Put the demo server's key into the Space's secrets and ``variables`` into its variables; the Space restarts."""
+    key = os.environ.get("DEMO_ENDPOINT_TOKEN")
+    if not key:
+        raise RuntimeError("no server key in this container: launch with DEMO_SERVER_KEY_FILE set")
+    api = HfApi()
+    _own_private_space(api, repo_id)
+    api.add_space_secret(repo_id, "DEMO_ENDPOINT_TOKEN", key, description="key of the demo's model server")
+    for name, value in variables.items():
+        api.add_space_variable(repo_id, name, value)
+    runtime = api.get_space_runtime(repo_id)
+    return {
+        "secret": "DEMO_ENDPOINT_TOKEN",
+        "variables": variables,
+        "stage": runtime.stage,
+        "hardware": runtime.hardware,
+    }
+
+
+@app.function(image=space_check_image, secrets=[hf_secret], cpu=1, memory=2048, timeout=3000)
+def check_space(repo_id: str, live_runs: list[list]) -> dict:
+    """Wait until the Space runs, open every recorded task through its API, then play ``live_runs`` ([skin, kind,
+    offset] each) one after another, timing each."""
+    api = HfApi()
+    _own_private_space(api, repo_id)
+    waited = time.monotonic()
+    while (stage := api.get_space_runtime(repo_id).stage) != "RUNNING":
+        if stage in ("BUILD_ERROR", "RUNTIME_ERROR", "CONFIG_ERROR") or time.monotonic() - waited > 1200:
+            return {"stage": stage, "waited_s": round(time.monotonic() - waited)}
+        time.sleep(10)
+    client = Client(repo_id, token=os.environ["HF_TOKEN"], verbose=False)
+    sha = api.space_info(repo_id).sha
+    recorded = []
+    for group in ("heldout: open", "heldout-rules: standing_impossible"):
+        choices = client.predict(group, api_name="/pick_group")
+        key = choices["value"] if isinstance(choices, dict) else choices
+        out = client.predict(key, api_name="/show_recorded")
+        recorded.append({"group": group, "task": key, "verdicts": [out[1].splitlines()[0], out[3].splitlines()[0]]})
+    live = []
+    for skin, kind, offset in live_runs:
+        began = time.monotonic()
+        out = client.predict(skin, kind, offset, api_name="/live")
+        live.append(
+            {
+                "run": [skin, kind, offset],
+                "seconds": round(time.monotonic() - began, 1),
+                "status": out[0],
+                "base": " | ".join(out[2].splitlines()[:2]),
+                "released": " | ".join(out[4].splitlines()[:2]),
+            }
+        )
+    return {"stage": "RUNNING", "space_sha": sha, "recorded": recorded, "live": live}
+
+
 def _record(kind: str, started: datetime.datetime, extra: dict, stage: str) -> str:
     """Append the launch's line to the run log; returns the run id."""
     ended = datetime.datetime.now(datetime.UTC)
@@ -263,4 +339,25 @@ def publish(repo: str, repo_type: str, folder: str, manifest: str, stage: str) -
     message = f"Stage {stage}: {repo} from toolworlds commit {COMMIT[:8]}"
     result = upload_folder.remote(repo, repo_type, folder, spec, message)
     _record("hub-publish", started, {"manifest": manifest, **result}, stage)
+    print(json.dumps(result, indent=1))
+
+
+@app.local_entrypoint()
+def space_secret(repo: str, variables: str, stage: str) -> None:
+    """Set the demo server's key as the Space's secret (``DEMO_SERVER_KEY_FILE`` names the local file) and the JSON
+    object ``variables`` as its variables."""
+    started = datetime.datetime.now(datetime.UTC)
+    result = space_settings.remote(repo, json.loads(variables))
+    _record("hub-space-settings", started, {"repo_id": repo, **result}, stage)
+    print(json.dumps(result, indent=1))
+
+
+@app.local_entrypoint()
+def space_check(repo: str, runs: str, stage: str) -> None:
+    """Test the running Space through its API: the recorded tab, then the live runs ``runs`` (a JSON list of
+    [skin, kind, offset])."""
+    started = datetime.datetime.now(datetime.UTC)
+    result = check_space.remote(repo, json.loads(runs))
+    run_id = _record("hub-space-check", started, {"repo_id": repo, **result}, stage)
+    _write(run_id, "check.json", json.dumps(result, indent=1) + "\n")
     print(json.dumps(result, indent=1))
