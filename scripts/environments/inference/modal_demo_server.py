@@ -37,7 +37,10 @@ if modal.is_local():
 else:
     server_key = modal.Secret.from_dict({})
 
-demo_image = vllm_image.env({"DEMO_ADAPTER": ADAPTER, "DEMO_GPU": GPU})
+# vLLM's compile cache on the Volume, per card, so a cold start after the first can load the compiled graphs.
+demo_image = vllm_image.env(
+    {"DEMO_ADAPTER": ADAPTER, "DEMO_GPU": GPU, "VLLM_CACHE_ROOT": f"{MOUNT}/vllm-cache/demo-{GPU.lower()}"}
+)
 
 
 @app.function(

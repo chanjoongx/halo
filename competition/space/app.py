@@ -33,7 +33,8 @@ ENDPOINT = os.environ.get("DEMO_ENDPOINT_URL", "").rstrip("/")
 TOKEN = os.environ.get("DEMO_ENDPOINT_TOKEN", "")
 # Live runs per UTC day (one run = one task played by both models); the arithmetic is in the Space's README.
 DAILY_CAP = int(os.environ.get("DEMO_DAILY_CAP", "20"))
-COLD_START_SECONDS = int(os.environ.get("DEMO_COLD_START_SECONDS", "150"))
+COLD_START_SECONDS = int(os.environ.get("DEMO_COLD_START_SECONDS", "300"))
+WARM_LIMIT_SECONDS = 900
 # Eval-split world seeds that no frozen set uses (frozen: 2,000,000 to 2,000,099 and 2,050,000 to 2,050,049).
 LIVE_SEED_START = 2_080_000
 LIVE_SEEDS = 10_000
@@ -188,7 +189,11 @@ def live(skin: str, kind: str, offset: float):
     stay = gr.Tabs()
     blank = ("", "", "", "", "", "")
     if not ENDPOINT or not TOKEN:
-        yield ("Live play is off in this copy of the Space. The recorded tab works.", *blank, gr.Tabs(selected="recorded"))
+        yield (
+            "Live play is off in this copy of the Space. The recorded tab works.",
+            *blank,
+            gr.Tabs(selected="recorded"),
+        )
         return
     if not 0 <= int(offset) < LIVE_SEEDS:
         yield (f"Pick a seed offset from 0 to {LIVE_SEEDS - 1}.", *blank, stay)
@@ -211,12 +216,21 @@ def live(skin: str, kind: str, offset: float):
     started, ready, failure = time.monotonic(), threading.Event(), []
 
     def warm() -> None:
-        try:
-            httpx.get(f"{ENDPOINT}/v1/models", headers=_headers(), timeout=1200).raise_for_status()
-        except Exception as exc:  # shown to the visitor; the run stops
-            failure.append(exc)
-        finally:
-            ready.set()
+        """Ask until the server answers: Modal's proxy gives up on one request after about 150 s of a cold start."""
+        while True:
+            try:
+                reply = httpx.get(f"{ENDPOINT}/v1/models", headers=_headers(), timeout=200)
+                if reply.status_code == 401:
+                    failure.append(RuntimeError("the server refused this Space's key"))
+                    break
+                reply.raise_for_status()
+                break
+            except httpx.HTTPError as exc:
+                if time.monotonic() - started > WARM_LIMIT_SECONDS:
+                    failure.append(exc)
+                    break
+                time.sleep(3)
+        ready.set()
 
     threading.Thread(target=warm, daemon=True).start()
     while not ready.wait(2):
@@ -227,7 +241,16 @@ def live(skin: str, kind: str, offset: float):
         )
         yield (status, head, "", "", "", "", system, stay)
     if failure:
-        yield (f"{count} The model server did not answer: {type(failure[0]).__name__}.", head, "", "", "", "", system, stay)
+        yield (
+            f"{count} The model server did not answer: {type(failure[0]).__name__}.",
+            head,
+            "",
+            "",
+            "",
+            "",
+            system,
+            stay,
+        )
         return
     waited = int(time.monotonic() - started)
 
@@ -322,7 +345,16 @@ with gr.Blocks(title="toolworlds demo") as demo:
             go.click(
                 live,
                 [skin, kind, offset],
-                [live_status, live_head, live_base_verdict, live_base, live_ours_verdict, live_ours, live_system, tabs],
+                [
+                    live_status,
+                    live_head,
+                    live_base_verdict,
+                    live_base,
+                    live_ours_verdict,
+                    live_ours,
+                    live_system,
+                    tabs,
+                ],
                 concurrency_limit=1,
             )
 
