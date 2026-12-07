@@ -8,6 +8,9 @@ keep=()
 for name in CUDA_VISIBLE_DEVICES HF_HOME HF_TOKEN HF_HUB_OFFLINE VLLM_SERVER_DEV_MODE $(compgen -e | grep '^NCCL_' || true); do
   if [ -n "${!name+x}" ]; then keep+=("$name=${!name}"); fi
 done
+# From /, as in the image: python -c puts the working directory first on sys.path, and the checkout's own halo package
+# would shadow the image's pickle shim (/opt/nccl_compat/halo), which hands vLLM its own ncclUniqueId type.
+cd /
 exec env -i HOME=/root \
   PATH=/usr/local/cuda-13.0/bin:/usr/local/nvidia/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin \
   LD_LIBRARY_PATH=/usr/local/nvidia/lib64:/usr/local/cuda-13.0/lib64:/usr/local/nvidia/lib \

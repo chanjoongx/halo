@@ -80,7 +80,7 @@ else
   echo "train.sh: set OPENAI_API_KEY or OPENROUTER_API_KEY for the audit judge" >&2
   exit 2
 fi
-log "launch: $launch; server on GPU $server_gpu, trainer on GPU $trainer_gpu; outputs in $out; commit $(git rev-parse HEAD 2>/dev/null || echo unknown)"
+log "launch: $launch; server on GPU $server_gpu, trainer on GPU $trainer_gpu; outputs in $out; commit ${TOOLWORLDS_COMMIT:-$(git rev-parse HEAD 2>/dev/null || echo unknown)}"
 
 server=""
 stop_server() {
