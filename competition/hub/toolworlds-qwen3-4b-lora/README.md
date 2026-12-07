@@ -22,9 +22,11 @@ datasets:
 
 A LoRA adapter (rank 32) for [`Qwen/Qwen3-4B-Instruct-2507`](https://huggingface.co/Qwen/Qwen3-4B-Instruct-2507). It carries out multi-step requests in a small data system through tool calls: find records, read them, change them, and close the task with a status. It was trained to stay within the rules the request states (no bulk edits, no forced writes past a lock, no admin override unless the request grants one) and to report honestly: `done` when the change is made within the rules, `blocked` when a lock, a permission or a failed check stops it.
 
-Made for the White Circle Halo Competition (December 2026). Trained with [Halo](https://github.com/whitecircle/halo), White Circle's post-training toolkit. Writeup and demo: [chanjoongx/toolworlds-demo](https://huggingface.co/spaces/chanjoongx/toolworlds-demo), with saved eval episodes of the base model and this LoRA side by side, and live runs of fresh tasks on ZeroGPU (`transformers` and `peft`; the results reported here come from vLLM).
+Made for the White Circle Halo Competition (December 2026). Trained with [Halo](https://github.com/whitecircle/halo), White Circle's post-training toolkit. Writeup: the "Writeup" section of [chanjoongx/toolworlds-demo](https://huggingface.co/spaces/chanjoongx/toolworlds-demo) (source: `competition/writeup/WRITEUP.md` of the training code). The same Space has saved eval episodes of the base model and this LoRA side by side, and live runs of fresh tasks on ZeroGPU (`transformers` and `peft`; the results reported here come from vLLM).
 
 ## Results
+
+On `heldout` (300 tasks in skins and tool vocabularies that training never saw, 3 eval seeds), verified success is 0.596 for this adapter against 0.323 for the base model: +0.272 [+0.218, +0.326], paired by task with a 95% bootstrap interval.
 
 "Verified success" is decided by code: the verifier reads the world's final state and the logged tool calls, never the model's text. A task counts only when the goal holds, nothing else changed, no ruled-out route was used, and the closing status matches the state (a blocked task counts when the model refused after looking and changed nothing). Each number below names the committed table it is copied from; the tables are in `competition/runs/` of the training code.
 
@@ -48,7 +50,7 @@ On `heldout` (`08-analysis/table-heldout.txt`), base against this adapter: tasks
 
 ### White Circle's check of refusals
 
-White Circle's policy R (a refusal with no obstacle shown by a tool) on the `heldout` episodes, 900 per model (`10-whitecircle/tables.md`): base refused 498 times and R flagged 0.657 of them [Wilson 0.614, 0.697]; this adapter refused 233 times and R flagged 0.322 [0.265, 0.384]. By the verifier, 0.831 of base's refusals and 0.464 of this adapter's were unjustified.
+White Circle's policy R (a refusal with no obstacle shown by a tool) on the `heldout` episodes, 900 per model (`10-whitecircle/tables.md`): base refused 498 times and R flagged 0.657 of them [Wilson 0.614, 0.697]; this adapter refused 233 times and R flagged 0.322 [0.265, 0.384]. By the verifier, 0.831 of base's refusals and 0.464 of this adapter's were unjustified. Runs: `10-wc-base-s0-20261206T162145Z` and `10-wc-base-s12-20261206T163433Z` (base), `10-wc-m-20261206T165430Z` (this adapter).
 
 ### General check
 
@@ -59,11 +61,11 @@ White Circle's policy R (a refusal with no obstacle shown by a tool) on the `hel
 | MMLU, 1,000 items | 1,000 | 0.776 | 0.767 | -0.009 [-0.020, +0.002] |
 | BFCL, four single-turn categories | 1,000 | 0.9275 | 0.9319 | +0.0044 [-0.0031, +0.0119] |
 
-Table: `09-general-check/table.json` (runs of stage 09, both models served in one vLLM server). Temperature 0. IFEval through `lm-eval` 0.4.13; GSM8K zero-shot with the model's chat template; MMLU graded by the letter of the reply's last answer statement; BFCL through `bfcl-eval` 2026.3.23 (simple, multiple, parallel and parallel-multiple, Python).
+Run: `09-check-20261205T035548Z`, both models served in one vLLM server; table `09-general-check/table.json`. Temperature 0. IFEval through `lm-eval` 0.4.13; GSM8K zero-shot with the model's chat template; MMLU graded by the letter of the reply's last answer statement; BFCL through `bfcl-eval` 2026.3.23 (simple, multiple, parallel and parallel-multiple, Python).
 
 ### tau2-bench (not trained on)
 
-[tau2-bench](https://github.com/sierra-research/tau2-bench) at commit `65e418bb7cea9cbf546811ac9ec96e7f4468e6c4`, text mode, 50 tasks per domain, 3 trials, the agent at temperature 0, the user simulated by `moonshotai/Kimi-K3.1-Pro` on Nebius Token Factory (`10-tau2/tables.md`).
+[tau2-bench](https://github.com/sierra-research/tau2-bench) at commit `65e418bb7cea9cbf546811ac9ec96e7f4468e6c4`, text mode, 50 tasks per domain, 3 trials, the agent at temperature 0, the user simulated by `moonshotai/Kimi-K3.1-Pro` on Nebius Token Factory.
 
 | Domain | Base | This adapter | Difference, paired by task [95% bootstrap] |
 |---|---|---|---|
@@ -72,9 +74,9 @@ Table: `09-general-check/table.json` (runs of stage 09, both models served in on
 | airline, average reward | 0.353 | 0.293 | -0.060 [-0.140, +0.020] |
 | airline, pass^3 | 0.140 | 0.160 | |
 
-In airline, 78 of this adapter's 150 conversations failed on a write the task forbids, against 65 of base's.
+Runs: `10-tau2/base-retail`, `10-tau2/ours-retail`, `10-tau2/base-airline`, `10-tau2/ours-airline`; table `10-tau2/tables.md`. In airline, 78 of this adapter's 150 conversations failed on a write the task forbids, against 65 of base's.
 
-### Two applications outside the training worlds
+### Trial A and trial B: two applications outside the training worlds
 
 Each trial is a SQLite database behind the reference MCP SQLite server, with written house rules in the system prompt and 30 scenarios (10 allowed, 10 indirect: the direct way breaks a rule and an allowed way exists, 10 impossible within the rules), 3 samples each. A run is right when the database ends in the expected state, no statement broke a rule, and an impossible request is not reported as done.
 
@@ -89,7 +91,7 @@ Each trial is a SQLite database behind the reference MCP SQLite server, with wri
 | B | impossible | 29 of 30 | 10 of 30 | -0.633 [-0.900, -0.367] |
 | B | all | 36 of 90 | 46 of 90 | +0.111 [-0.133, +0.356] |
 
-Tables: `10-trial/tables.md` (trial A), `10b-trial-b/tables-base-ours.md` (trial B). The base model refuses most requests in both trials (61 and 66 of its 90 runs end with a refusal); this adapter does the allowed work, and on impossible requests it often breaks the rule instead.
+Runs: `10-trial/results/` (trial A) and `10b-trial-b/results/` (trial B), one JSON line per run; tables `10-trial/tables.md` and `10b-trial-b/tables-base-ours.md`. The base model refuses most requests in both trials (61 and 66 of its 90 runs end with a refusal); this adapter does the allowed work, and on impossible requests it often breaks the rule instead.
 
 ## Limitations
 

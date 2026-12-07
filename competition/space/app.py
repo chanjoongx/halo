@@ -7,6 +7,7 @@ once on a Modal vLLM server; the worlds, the tools and the verifier run here, on
 import contextvars
 import json
 import os
+import re
 import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
@@ -27,7 +28,9 @@ if BACKEND == "zerogpu":
 
 HERE = Path(__file__).parent
 RECORDED = json.loads((HERE / "recorded.json").read_text(encoding="utf-8"))
-PAGE = (HERE / "page.md").read_text(encoding="utf-8")
+# The page's intro goes above the demo, its "## Writeup" section below it; a figure line becomes an image.
+PAGE, _, WRITEUP = (HERE / "page.md").read_text(encoding="utf-8").partition("\n## Writeup\n")
+FIGURE = re.compile(r"^!\[([^\]]*)\]\(([^)]+)\)$", re.M)
 TOOLWORLDS_COMMIT = (HERE / "TOOLWORLDS_COMMIT").read_text(encoding="utf-8").strip()
 
 ENDPOINT = os.environ.get("DEMO_ENDPOINT_URL", "").rstrip("/")
@@ -423,6 +426,21 @@ with gr.Blocks(title="toolworlds demo") as demo:
                 ],
                 concurrency_limit=1,
             )
+
+    if WRITEUP:
+        gr.Markdown("## Writeup")
+        parts = FIGURE.split(WRITEUP)
+        for i in range(0, len(parts), 3):
+            gr.Markdown(parts[i])
+            if i + 2 < len(parts):
+                gr.Image(
+                    str(HERE / parts[i + 2]),
+                    alt_text=parts[i + 1],
+                    show_label=False,
+                    interactive=False,
+                    container=False,
+                    buttons=["fullscreen"],
+                )
 
 if __name__ == "__main__":
     demo.queue(default_concurrency_limit=4).launch()

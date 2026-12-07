@@ -2,6 +2,7 @@
 
     python -X utf8 competition/writeup/make_figures.py figures    # five PNGs, each with the CSV of its data
     python -X utf8 competition/writeup/make_figures.py platforms  # platforms-computed.md from runs.jsonl and billing
+    python -X utf8 competition/writeup/make_figures.py page       # the Space page's writeup section and figures
     python -X utf8 competition/writeup/make_figures.py check      # every number of WRITEUP.md is in sources.md,
                                                                    # and every number of sources.md is in its file
 
@@ -339,6 +340,25 @@ def platforms() -> None:
     sys.stdout.write(f"platforms-computed.md written: HF ${total_hf:.2f}, Modal ${sum(by_resource.values()):.2f}\n")
 
 
+def page() -> None:
+    """Put WRITEUP.md, without its title and one heading level down, in the Space page's "## Writeup" section, with
+    the figures copied to the Space's ``figures/`` folder."""
+    space = ROOT / "competition" / "space"
+    body = (HERE / "WRITEUP.md").read_text(encoding="utf-8").split("\n", 1)[1].lstrip("\n")
+    body = re.sub(r"^(#{2,5}) ", lambda m: "#" + m.group(1) + " ", body, flags=re.M)
+    body = re.sub(r"^!\[([^\]]*)\]\((fig[^)]+\.png)\)$", r"![\1](figures/\2)", body, flags=re.M)
+    current = (space / "page.md").read_text(encoding="utf-8")
+    intro, marker, _ = current.partition("\n## Writeup\n")
+    if not marker:
+        raise SystemExit("page.md has no '## Writeup' section")
+    (space / "page.md").write_text(f"{intro}\n## Writeup\n\n{body}", encoding="utf-8")
+    (space / "figures").mkdir(exist_ok=True)
+    figures = sorted(HERE.glob("fig*.png"))
+    for figure in figures:
+        (space / "figures" / figure.name).write_bytes(figure.read_bytes())
+    sys.stdout.write(f"page.md written; {len(figures)} figures copied\n")
+
+
 def _strip_code(text: str) -> str:
     text = re.sub(r"```.*?```", " ", text, flags=re.S)
     text = re.sub(r"`[^`\n]*`", " ", text)
@@ -418,4 +438,4 @@ def check() -> None:
 
 
 if __name__ == "__main__":
-    {"figures": figures, "platforms": platforms, "check": check}[sys.argv[1]]()
+    {"figures": figures, "platforms": platforms, "page": page, "check": check}[sys.argv[1]]()
