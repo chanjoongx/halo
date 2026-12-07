@@ -1,0 +1,30 @@
+{
+ "stage": "10b",
+ "label": "mp-c20",
+ "jobs": [
+  {
+   "name": "dev-s0",
+   "args": [
+    "--seed",
+    "0",
+    "--set",
+    "dev",
+    "--tasks-per-skin",
+    "100",
+    "--max-in-flight",
+    "128"
+   ]
+  },
+  {
+   "name": "dev-rules-s0",
+   "args": [
+    "--seed",
+    "0",
+    "--set",
+    "dev-rules",
+    "--max-in-flight",
+    "128"
+   ]
+  }
+ ]
+}

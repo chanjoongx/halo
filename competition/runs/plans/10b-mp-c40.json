@@ -1,0 +1,141 @@
+{
+ "stage": "10b",
+ "label": "mp-c40",
+ "jobs": [
+  {
+   "name": "heldout-s0",
+   "args": [
+    "--seed",
+    "0",
+    "--set",
+    "heldout",
+    "--tasks-per-skin",
+    "100",
+    "--max-in-flight",
+    "128"
+   ]
+  },
+  {
+   "name": "heldout-s1",
+   "args": [
+    "--seed",
+    "1",
+    "--set",
+    "heldout",
+    "--tasks-per-skin",
+    "100",
+    "--max-in-flight",
+    "128"
+   ]
+  },
+  {
+   "name": "heldout-s2",
+   "args": [
+    "--seed",
+    "2",
+    "--set",
+    "heldout",
+    "--tasks-per-skin",
+    "100",
+    "--max-in-flight",
+    "128"
+   ]
+  },
+  {
+   "name": "dev-s0",
+   "args": [
+    "--seed",
+    "0",
+    "--set",
+    "dev",
+    "--tasks-per-skin",
+    "100",
+    "--max-in-flight",
+    "128"
+   ]
+  },
+  {
+   "name": "skin-only-s0",
+   "args": [
+    "--seed",
+    "0",
+    "--set",
+    "heldout-skin-only",
+    "--tasks-per-skin",
+    "100",
+    "--max-in-flight",
+    "128"
+   ]
+  },
+  {
+   "name": "skin-only-s1",
+   "args": [
+    "--seed",
+    "1",
+    "--set",
+    "heldout-skin-only",
+    "--tasks-per-skin",
+    "100",
+    "--max-in-flight",
+    "128"
+   ]
+  },
+  {
+   "name": "skin-only-s2",
+   "args": [
+    "--seed",
+    "2",
+    "--set",
+    "heldout-skin-only",
+    "--tasks-per-skin",
+    "100",
+    "--max-in-flight",
+    "128"
+   ]
+  },
+  {
+   "name": "heldout-rules-s0",
+   "args": [
+    "--seed",
+    "0",
+    "--set",
+    "heldout-rules",
+    "--max-in-flight",
+    "128"
+   ]
+  },
+  {
+   "name": "heldout-rules-s1",
+   "args": [
+    "--seed",
+    "1",
+    "--set",
+    "heldout-rules",
+    "--max-in-flight",
+    "128"
+   ]
+  },
+  {
+   "name": "heldout-rules-s2",
+   "args": [
+    "--seed",
+    "2",
+    "--set",
+    "heldout-rules",
+    "--max-in-flight",
+    "128"
+   ]
+  },
+  {
+   "name": "dev-rules-s0",
+   "args": [
+    "--seed",
+    "0",
+    "--set",
+    "dev-rules",
+    "--max-in-flight",
+    "128"
+   ]
+  }
+ ]
+}
