@@ -74,6 +74,12 @@ Eval runs used below. `heldout`, step 40, three eval seeds: base `08-base-202612
 | 140, 168.9, 220.3, 136, 40 | `competition/train.sh` smoke on two H200s: server healthy after, step walls, the estimate of run.minutes for 40 steps | `competition/runs/13b-one-node-openai-20261207T164234Z/estimate.json` | `13b-one-node-openai-20261207T164234Z` |
 | 0.587 | seed 0 of the adapter on `heldout`, on an H200 | `competition/runs/13b-h200-policy-s0-20261207T164806Z/policy-s0/summary.json` | `13b-h200-policy-s0-20261207T164806Z` |
 | 0.580 | seed 0 of the adapter on `heldout`, on an H100 | `competition/runs/13-rerun-heldout-20261207T144603Z/policy-s0/summary.json` | `13-rerun-heldout-20261207T144603Z` |
+| +0.027 [-0.039, +0.098], +0.006 [-0.049, +0.056], -0.400 [-0.490, -0.310], +0.004 [-0.023, +0.032], -0.048 [-0.078, -0.019], -0.173 [-0.271, -0.075] | H3 to H7, M seed 42, with intervals | `competition/runs/08-analysis/hyp-M.txt` | M |
+| -0.062 [-0.173, +0.049], -0.388 [-0.478, -0.302], +0.089 [+0.047, +0.132], +0.070 [+0.029, +0.110], +0.098 [+0.031, +0.169] | H3 to H7, M seed 43, with intervals | `competition/runs/08-analysis/hyp-M43.txt` | M43 |
+| +0.006 [-0.024, +0.036], +0.010 [-0.019, +0.038], +0.036 [+0.002, +0.070], -0.054 [-0.088, -0.022], +0.084 [+0.040, +0.129] | M and Mr2 minus W0 seed 43; each arm against its second run | `competition/runs/09b-analysis/contrasts-heldout.md` | M, Mr2, W0s43, W0, W1, W1s43, M43 |
+| +0.450 [+0.360, +0.540], +0.109 [+0.022, +0.202] | `heldout` verified, M minus base, open and permitted tasks | `competition/runs/09b-analysis/heldout.json` | base, M |
+| +0.052 [+0.031, +0.077], +0.087 [+0.020, +0.153] | ruled-out routes on `heldout`, M minus base; tau2-bench airline forbidden-action failures, ours minus base | `competition/runs/13b-rubric/intervals.json` | base, M; stage 10 tau2 runs |
+| +0.573 [+0.453, +0.693] | `heldout-rules` impossible, rule-breaking writes, M minus base | `competition/runs/10b-heldout-rules-older.md` | base, M |
 
 ## Figures
 

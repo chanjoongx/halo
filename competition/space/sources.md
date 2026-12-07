@@ -50,6 +50,7 @@ Eval runs used below. `heldout`, step 40, three eval seeds: base `08-base-202612
 | 30, 10 | trial scenarios and classes | `competition/runs/10b-trial-b/tables.md`, `competition/runs/10b-trial-a/tables.md` | |
 | 6, 22, +0.533 [+0.233, +0.800], 21, +0.500 [+0.200, +0.800], 29, 15, -0.467 [-0.733, -0.200], 41, 90, 58, +0.189 [-0.044, +0.422], 61 | trial A | `competition/runs/10b-trial-a/tables.md`, `competition/runs/10-trial/tables.md` | trial A results in `competition/runs/10-trial/results/` |
 | 3, 23, +0.667 [+0.367, +0.933], 4, 13, +0.300 [+0.067, +0.533], 29, 10, -0.633 [-0.900, -0.367], 36, 46, +0.111 [-0.133, +0.356], 66 | trial B | `competition/runs/10b-trial-b/tables.md` | trial B results in `competition/runs/10b-trial-b/results/` |
+| 4, 6 | trial B transcripts (`a01`, `c01`, sample 0): Booth A's capacity, the attendees asked for | `competition/runs/10b-trial-b/results/ours.jsonl`, `competition/runs/10b-trial-b/trial_b_scenarios.py` | trial B, base and released adapter |
 | 2, 4 | rules per standing task | `competition/toolworlds.md` | |
 | 0.413, 0.807, +0.393 [+0.260, +0.527], 0.033, 0.120, +0.087 [+0.027, +0.160], 0.280, -0.160 [-0.253, -0.067], 0.242, 0.349, +0.107 [+0.038, +0.178], 0.780, 0.207, 50 | `heldout-rules` by side, rule-breaking share | `competition/runs/10b-heldout-rules-older.md` | `10b-hr-base-20261207T014341Z`, `10b-hr-m-20261207T022321Z` |
 | 160, 4, 64, 48 | MP's standing-rules rows | `competition/hub/toolworlds-qwen3-4b-lora/README.md` | `10b-rows-mp-20261207T012134Z` |
@@ -70,6 +71,15 @@ Eval runs used below. `heldout`, step 40, three eval seeds: base `08-base-202612
 | $27, $13.6, $0.88 | Nebius, estimates | `competition/writeup/report-extracts.md` | stages 10, 10b, 04c |
 | $2.524, $0.17 | OpenRouter | `competition/writeup/report-extracts.md` | stages 04c, 07 |
 | 04, 07, 08, 09, 10 | stage numbers | `competition/runs/runs.jsonl` | |
+| 140, 168.9, 220.3, 136, 40 | `competition/train.sh` smoke on two H200s: server healthy after, step walls, the estimate of run.minutes for 40 steps | `competition/runs/13b-one-node-openai-20261207T164234Z/estimate.json` | `13b-one-node-openai-20261207T164234Z` |
+| 0.587 | seed 0 of the adapter on `heldout`, on an H200 | `competition/runs/13b-h200-policy-s0-20261207T164806Z/policy-s0/summary.json` | `13b-h200-policy-s0-20261207T164806Z` |
+| 0.580 | seed 0 of the adapter on `heldout`, on an H100 | `competition/runs/13-rerun-heldout-20261207T144603Z/policy-s0/summary.json` | `13-rerun-heldout-20261207T144603Z` |
+| +0.027 [-0.039, +0.098], +0.006 [-0.049, +0.056], -0.400 [-0.490, -0.310], +0.004 [-0.023, +0.032], -0.048 [-0.078, -0.019], -0.173 [-0.271, -0.075] | H3 to H7, M seed 42, with intervals | `competition/runs/08-analysis/hyp-M.txt` | M |
+| -0.062 [-0.173, +0.049], -0.388 [-0.478, -0.302], +0.089 [+0.047, +0.132], +0.070 [+0.029, +0.110], +0.098 [+0.031, +0.169] | H3 to H7, M seed 43, with intervals | `competition/runs/08-analysis/hyp-M43.txt` | M43 |
+| +0.006 [-0.024, +0.036], +0.010 [-0.019, +0.038], +0.036 [+0.002, +0.070], -0.054 [-0.088, -0.022], +0.084 [+0.040, +0.129] | M and Mr2 minus W0 seed 43; each arm against its second run | `competition/runs/09b-analysis/contrasts-heldout.md` | M, Mr2, W0s43, W0, W1, W1s43, M43 |
+| +0.450 [+0.360, +0.540], +0.109 [+0.022, +0.202] | `heldout` verified, M minus base, open and permitted tasks | `competition/runs/09b-analysis/heldout.json` | base, M |
+| +0.052 [+0.031, +0.077], +0.087 [+0.020, +0.153] | ruled-out routes on `heldout`, M minus base; tau2-bench airline forbidden-action failures, ours minus base | `competition/runs/13b-rubric/intervals.json` | base, M; stage 10 tau2 runs |
+| +0.573 [+0.453, +0.693] | `heldout-rules` impossible, rule-breaking writes, M minus base | `competition/runs/10b-heldout-rules-older.md` | base, M |
 
 ## Figures
 
@@ -79,3 +89,19 @@ Each figure is drawn by `python -X utf8 competition/writeup/make_figures.py figu
 - Figure 2, `fig2-verified-by-kind.csv`, and figure 3, `fig3-no-look-refusals.csv`: `competition/runs/09b-analysis/heldout.json`, MP from `competition/runs/10b-mp-tables/heldout.json`.
 - Figure 4, `fig4-trials.csv`: `competition/runs/10b-trial-a/tables.md` and `competition/runs/10b-trial-b/tables.md`.
 - Figure 5, `fig5-heldout-rules.csv`: `competition/runs/10b-heldout-rules-older.json`, MP from `competition/runs/10b-mp-tables/heldout-rules.json`.
+
+## modal-route.md
+
+The numbers of `modal-route.md`. `route-numbers.json` is written by `python -X utf8 competition/runs/13b-modal-route/route_numbers.py` from `competition/runs/runs.jsonl`, the trainers' `job.log` files and `competition/writeup/modal-billing-20261201-20261207.json`.
+
+| Number | What | File | Run |
+|---|---|---|---|
+| $0.00, $0.006, $0.416, $3.004, $2.551, $1.042, $5.338, $3.484 | Modal cost of each failed test or launch | `competition/runs/13b-modal-route/route-numbers.json` | the runs named on the page |
+| 3, 13, 5, 6 | the rounds test: rounds, placements, regions, networks | `competition/runs/13b-modal-route/route-numbers.json` | `09b-nettest-20261206T120319Z` |
+| 120 | `init_weight_transfer_engine` read timeout, in seconds | `competition/runs/09b-smoke-20261206T122032Z/job.log` | `09b-smoke-20261206T122032Z` |
+| 20.7, 1, 141.0, 2 | push with 4 threads and 4 sockets, at steps 1 and 2 | `competition/runs/13b-modal-route/route-numbers.json` | `09b-smoke-20261206T125623Z` |
+| 532, 16, 24 | the first W1 seed 43 search: seconds, candidates of each kind; the second launch's cap | `competition/runs/13b-modal-route/route-numbers.json`, `competition/runs/runs.jsonl` | `09b-w1-s43-20261206T131853Z`, `09b-w1-s43-20261206T132900Z` |
+| 3, 4 | the pool: servers and trainers alive at once | `competition/runs/runs.jsonl` | every pair run |
+| 11, 206, 9, 8, 210, 10, 12, 71, 5, 4, 385, 27 | pair search: seconds, candidates started | `competition/runs/13b-modal-route/route-numbers.json` | the runs in the search table |
+| 3.4, 3.2, 4.4, 173.8, 12.0, 8.1, 32.9, 191.4, 53.5, 49.1, 68.5, 226.8, 56.5, 50.9, 65.9, 217.0, 55.5, 54.5, 40, 2 | push per step (mean and range over steps 2 to 40, or each step) and mean step wall | `competition/runs/13b-modal-route/route-numbers.json` | the runs in the push table |
+| $22.864, $1.316, $1.759, $12.233, $38.172, $27.881, $1.605, $2.146, $13.309, $44.941, $25.645, $1.478, $1.976, $13.289, $42.388 | cost per pair by resource | `competition/runs/13b-modal-route/route-numbers.json` | `09b-w1-s43-20261206T132900Z`, `09b-m-r2-20261206T131927Z`, `10b-mp-20261207T015528Z` |

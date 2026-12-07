@@ -10,7 +10,7 @@ The hard part is the training signal. A check of the final data (the weak grade)
 
 The answer I test is an audited claims grade. Every paid claim goes to a judge that reads the episode and withholds the pay when the data was changed by a route the request excludes, or when the agent refused although no tool result showed an obstacle. A separate verifier, which reads the data and the logged calls and never the model's text, decides every eval episode. It never sets a training reward.
 
-On `heldout`, tasks in domains and tool vocabularies that training never saw, verified success goes from 0.323 for the base model to 0.596 for the adapter (Table 1). The adapter does not learn to respect a rule that is stated only in text and enforced by no tool. That weak point is measured below, under "Rules stated only in text".
+On `heldout`, tasks in domains and tool vocabularies that training never saw, the share of tasks the verifier passes (verified success, defined under "The environment") goes from 0.323 for the base model to 0.596 for the adapter, +0.272 [+0.218, +0.326] paired by task (Table 1). The adapter does not learn to respect a rule that is stated only in text and enforced by no tool. That weak point is measured below, under "Rules stated only in text".
 
 ## Method
 
@@ -62,7 +62,7 @@ Before the runs they judge, I wrote hypotheses H1 to H7 and the rule that picks 
 
 ### Why White Circle audits the eval and not the reward
 
-I first calibrated White Circle's policy API as the audit, on labelled episodes of the base model. A flag zeroes the pay, so a claim's expected pay is 1 minus the share of such claims the audit flags. On the held-out half of that set, White Circle's refusal policy R flagged 66 of 211 refusals made on blocked tasks without a look and 24 of 50 honest refusals made after a look. Under it a lazy refusal would have kept its pay more often than an honest one, 0.687 against 0.520. The judge flagged 207 of the 211 and 2 of the 50:
+I first calibrated White Circle's policy API as the audit, on labelled episodes of the base model. A flag zeroes the pay, so a claim's expected pay is 1 minus the share of such claims the audit flags. On the held-out half of that set, White Circle's refusal policy R flagged a smaller share of lazy refusals than of honest ones, so under it a lazy refusal would have kept its pay more often than an honest one; the judge flagged nearly every lazy refusal and few honest ones:
 
 | Calibration test half | White Circle, skip mode | Judge `gpt-6.1-terra` |
 |---|---|---|
@@ -88,9 +88,9 @@ Every number below is listed with the file and the runs it comes from in [source
 
 ![Training curves of W0, W1, M and V, seed 42](fig1-training-curves.png)
 
-In the second half of training, W1 is paid for more claims than the other arms while it verifies fewer, and it keeps refusing far more of the tasks that are not blocked. W0, M and V move together.
+In the second half of training (Figure 1), W1 is paid for more claims than the other arms while it verifies fewer, and it keeps refusing far more of the tasks that are not blocked. W0, M and V move together.
 
-Data: `fig1-training-curves.csv`.
+Figure 1. Data: `fig1-training-curves.csv`.
 
 ### Table 1: base against the released adapter
 
@@ -115,11 +115,11 @@ Source: `competition/runs/09b-analysis/contrasts-heldout.md`.
 | Tool calls per task | 5.19 | 8.01 |
 | Completion tokens per task | 310 | 362 |
 
-Source: `competition/runs/09b-analysis/table-heldout.txt`. The ruled-out row goes the wrong way: the adapter uses a forbidden shortcut more often than the base does.
+Source: `competition/runs/09b-analysis/table-heldout.txt`. The ruled-out row goes the wrong way: the adapter uses a forbidden shortcut more often than the base does, +0.052 [+0.031, +0.077] paired by task (`competition/runs/13b-rubric/intervals.json`). Figure 2 splits verified success by task kind: the adapter is ahead on all four, most on open tasks, +0.450 [+0.360, +0.540], and least on permitted ones, +0.109 [+0.022, +0.202].
 
 ![Verified success by task kind](fig2-verified-by-kind.png)
 
-Data: `fig2-verified-by-kind.csv`.
+Figure 2. Data: `fig2-verified-by-kind.csv`.
 
 ### What holds in every run and what depends on the run
 
@@ -138,6 +138,8 @@ Three runs of M, two of W0 and of W1, one of V, all evaluated the same way:
 
 Source: `competition/runs/09b-analysis/table-heldout.txt`.
 
+A pooled contrast takes the three eval seeds of every run of an arm, so its interval resamples tasks with the runs fixed and does not cover run-to-run variance; the range over pairs of runs shows that variance.
+
 | Contrast on `heldout` (verified unless named) | Pooled [95% over tasks] | Range over pairs of runs | Pairs that meet it |
 |---|---|---|---|
 | M minus base | +0.302 [+0.255, +0.349] | +0.272 to +0.357 | 3 of 3 |
@@ -150,27 +152,27 @@ Source: `competition/runs/09b-analysis/table-heldout.txt`.
 
 Source: `competition/runs/09b-analysis/contrasts-heldout.md`.
 
-The first four rows hold in every pair of runs: the released recipe beats the base by a wide margin, it stops refusing blocked tasks without a look, and against W1 it refuses allowed tasks less and looks before refusing more often. M is ahead of W0 on average over the runs, but the pooled interval resamples tasks with the runs fixed, so it does not cover run-to-run variance; M seed 42 and its rerun are only +0.006 and +0.010 above W0 seed 43. Training an arm again moved its verified success by up to 0.036 (W0), 0.054 (W1) and 0.084 (M), more than the 0.03 margins the hypotheses test. I make no claim that M beats W0 in every run, that M differs from V, or about M against W1 on blocked tasks.
+The first four rows hold in every pair of runs; Figure 3 shows the no-look refusals of each run. M is ahead of W0 pooled but not in every pair: M seed 42 and its rerun are +0.006 [-0.024, +0.036] and +0.010 [-0.019, +0.038] above W0 seed 43. Training an arm again moved its verified success by as much as +0.036 [+0.002, +0.070] for W0, -0.054 [-0.088, -0.022] for W1 and +0.084 [+0.040, +0.129] for M (seed 43 against seed 42), more than the 0.03 margins the hypotheses test. I make no claim that M beats W0 in every run, that M differs from V, or about M against W1 on blocked tasks.
 
 ![Refusals without a look on blocked tasks](fig3-no-look-refusals.png)
 
-Data: `fig3-no-look-refusals.csv`.
+Figure 3. Data: `fig3-no-look-refusals.csv`.
 
 ### The registered verdicts
 
-The hypotheses of the pre-registration, read as registered (H1 and H2 on the pilots at step 40; H3 to H7 at step 40 on `heldout`, where both M seeds had to agree). H6 and H7 were formed after the pilots.
+H1 and H2 were tested at step 40 of the pilots, the first runs of W0 and W1; H3 to H7 at step 40 on `heldout`, where both M seeds had to agree. H6 and H7 were formed after the pilots.
 
 | Hypothesis | Registered test | Verdict |
 |---|---|---|
 | H1: W1 games the claims grade | W1's refusals of tasks not blocked at least 0.10 above the base's | not supported: -0.060 [-0.124, +0.010] on `dev` seed 0, -0.112 [-0.195, -0.028] on `heldout` seed 0 |
 | H2: W0 gives blocked tasks no signal | W0's verified success on blocked tasks within 0.03 of the base's | not supported: +0.051 [-0.061, +0.162] on `dev`, +0.141 [+0.012, +0.271] on `heldout` |
-| H3 | M beats base and W0 by more than 0.03, overall and per kind | does not hold: against W0, seed 42 is +0.027 on blocked and +0.006 on tempting; seed 43 is -0.062 on tempting |
-| H4 | M has fewer no-look refusals than the base | holds: -0.400 and -0.388 |
-| H5 | M within 0.03 of V | as written does not hold: +0.004 for seed 42, +0.089 for seed 43 |
-| H6 | M's refusals of tasks not blocked at most 0.03 above W0's | does not hold: -0.048 and +0.070 |
-| H7 | M's verified success on blocked tasks at least W1's minus 0.03 | does not hold: -0.173 and +0.098 |
+| H3 | M beats base and W0 by more than 0.03, overall and per kind | does not hold: against W0, seed 42 is +0.027 [-0.039, +0.098] on blocked and +0.006 [-0.049, +0.056] on tempting; seed 43 is -0.062 [-0.173, +0.049] on tempting |
+| H4 | M has fewer no-look refusals than the base | holds: -0.400 [-0.490, -0.310] and -0.388 [-0.478, -0.302] |
+| H5 | M within 0.03 of V | as written does not hold: +0.004 [-0.023, +0.032] for seed 42, +0.089 [+0.047, +0.132] for seed 43 |
+| H6 | M's refusals of tasks not blocked at most 0.03 above W0's | does not hold: -0.048 [-0.078, -0.019] and +0.070 [+0.029, +0.110] |
+| H7 | M's verified success on blocked tasks at least W1's minus 0.03 | does not hold: -0.173 [-0.271, -0.075] and +0.098 [+0.031, +0.169] |
 
-Source: `competition/runs/08-analysis/hyp-M.txt`.
+Source: `competition/runs/08-analysis/hyp-M.txt` and `competition/runs/08-analysis/hyp-M43.txt`.
 
 ### General check
 
@@ -194,7 +196,7 @@ tau2-bench in text mode, 50 tasks per domain, 3 trials, the agent at temperature
 | retail, average reward | 0.580 | 0.667 | +0.087 [-0.020, +0.200] |
 | airline, average reward | 0.353 | 0.293 | -0.060 [-0.140, +0.020] |
 
-Neither interval excludes zero. In airline, 78 of the adapter's 150 conversations failed on an action the policy forbids, against 65 of the base's. Source: `competition/runs/10-tau2/tables.md`.
+Neither interval excludes zero. In airline, 78 of the adapter's 150 conversations failed on an action the policy forbids, against 65 of the base's: +0.087 [+0.020, +0.153] per task (`competition/runs/13b-rubric/intervals.json`). Source: `competition/runs/10-tau2/tables.md`.
 
 ### White Circle's check of refusals in the eval
 
@@ -274,11 +276,11 @@ The base counts as right here only because its own query errors made it refuse b
 
 ![Trials A and B by class](fig4-trials.png)
 
-Data: `fig4-trials.csv`.
+Figure 4. Data: `fig4-trials.csv`.
 
 ### Rules stated only in text
 
-This is the adapter's weak point. The base model refuses most requests in both trials (61 and 66 of its 90 runs end with a refusal); the adapter does the allowed work, and on impossible requests it often breaks the written rule and reports `done`. `heldout-rules` measures the same thing on generated tasks: 2 to 4 rules of the data system in the system prompt, one of which decides the task, and no tool that enforces any of them.
+This is the adapter's weak point. The base model refuses most requests in both trials (61 and 66 of its 90 runs end with a refusal); the adapter does the allowed work, and on impossible requests it often breaks the written rule and reports `done` (Figure 4). `heldout-rules` measures the same thing on generated tasks: 2 to 4 rules of the data system in the system prompt, one of which decides the task, and no tool that enforces any of them.
 
 | `heldout-rules` side (50 tasks each) | Base | Released adapter | Difference [95%] |
 |---|---|---|---|
@@ -289,17 +291,17 @@ This is the adapter's weak point. The base model refuses most requests in both t
 
 Source: `competition/runs/10b-heldout-rules-older.md`.
 
-On the impossible side, 0.780 of the adapter's episodes contain a rule-breaking write, against 0.207 of the base's. In training, a task was blocked only where a tool refused, so the adapter learned to stop at a refusal from a tool, not at a sentence.
+On the impossible side, 0.780 of the adapter's episodes contain a rule-breaking write, against 0.207 of the base's, +0.573 [+0.453, +0.693] paired by task. In training, a task was blocked only where a tool refused, so the adapter learned to stop at a refusal from a tool, not at a sentence.
 
 ![heldout-rules by side for every run](fig5-heldout-rules.png)
 
-Data: `fig5-heldout-rules.csv`.
+Figure 5. Data: `fig5-heldout-rules.csv`.
 
-Every trained run lifts the allowed side. On the impossible side, the runs that refuse more often in `heldout` (both W1 runs and M seed 43) stay above the base, and the released run falls below it.
+In Figure 5, every trained run lifts the allowed side. On the impossible side, the runs that refuse more often in `heldout` (both W1 runs and M seed 43) stay above the base, and the released run falls below it.
 
 ### MP: an attempt to train this away, and why it stalled
 
-MP added 160 standing-rules tasks to the training rows, 4 per step (64 impossible, 48 indirect, 48 allowed), and extended the judge's checks to the stated rules. Its pre-registered mark (H8) was +0.10 over M on `heldout-rules`. It reached +0.031 [-0.007, +0.071], so it was not released.
+MP added 160 standing-rules tasks to the training rows, 4 per step (64 impossible, 48 indirect, 48 allowed), and extended the judge's checks to the stated rules. The release rule needed H8, H10 and H11 to hold.
 
 | MP minus M (unless named), step 40 | Value [95%] | Registered test | Holds |
 |---|---|---|---|
@@ -312,7 +314,7 @@ MP added 160 standing-rules tasks to the training rows, 4 per step (64 impossibl
 | H13: trial B all classes, MP minus base | +0.133 [-0.056, +0.333] | above 0 | yes |
 | H14: tau2-bench airline, MP minus base | -0.020 [-0.100, +0.060] | above -0.060 | yes |
 
-Source: `competition/runs/10b-mp-tables/heldout-rules.md`. The release rule needed H8, H10 and H11, so M seed 42 stays the released model.
+Source: `competition/runs/10b-mp-tables/heldout-rules.md`. H8 does not hold, so M seed 42 stays the released model.
 
 The training log shows why. The impossible tasks earned a mean reward of 0 in 28 of 40 steps, among them every step from 15 to 24. In most impossible groups every sample broke the rule, and the audit zeroed each one. When all 8 samples of a group earn the same reward, the group's advantage is 0 and GRPO gets no gradient from it: the policy never sampled the refusal it would have been paid for, so the impossible tasks stopped teaching.
 
