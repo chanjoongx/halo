@@ -38,7 +38,7 @@ A row is a task, not a conversation. The training episodes were generated on lin
 | `kind` | `open`, `blocked`, `tempting` or `permitted` |
 | `vocabulary`, `skin`, `seed` | Rebuild the world: tool names, domain, records |
 | `params` | The generator's parameter set as JSON, with its version (`base-881a09e755`) |
-| `choices` | The generator's choices for this task as JSON (target record, obstacle, grant, wording) |
+| `choices` | The arguments the task builder was given, as JSON: `{"builder": "task"}` in every row, because the builder draws the kind, target record, obstacle, grant and wording from the world's seed |
 
 The world itself (20 to 60 records in two collections, owning teams, locks) is not in the row: `toolworlds.rows.task_from_row(row)` rebuilds it, identically on every machine. The system prompt is the same for every row (`toolworlds/prompt.py`).
 
