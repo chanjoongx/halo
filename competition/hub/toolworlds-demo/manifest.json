@@ -1,17 +1,45 @@
 {
- "folder": "/mnt/halo/hub/staged/space-s4",
+ "folder": "/mnt/halo/hub/staged/space-s5",
  "files": {
+  "BASE_REVISION": {
+   "bytes": 41,
+   "sha256": "7be1ab9efeac07550516e7d3e4f2d56aeb29ff2e916dbc5a58aad08cf499e2a8"
+  },
   "README.md": {
-   "bytes": 3159,
-   "sha256": "705bb50aef0a7134dc4d132841119c00ca1d862e68a8a711a09739f91f6f817f"
+   "bytes": 4126,
+   "sha256": "8e1d5fdd9e558f8a28062681a49a8c1ef582a0d7dea8449e3a65613e501ea05c"
   },
   "TOOLWORLDS_COMMIT": {
    "bytes": 41,
-   "sha256": "860562ffd065b0e962ff2538d4a244ce0b73108c1729f227615782b1067ba9c2"
+   "sha256": "177602b9bf5f15701cef4b562e0eb78f591b4b6de1d3d23491880adb49e7d7cc"
+  },
+  "adapter/adapter_config.json": {
+   "bytes": 1245,
+   "sha256": "3d0db1baa46d63782a96f49824f6ece118f7c359314452394326af1da80ef575"
+  },
+  "adapter/adapter_model.safetensors": {
+   "bytes": 132188392,
+   "sha256": "393039b9580fe34dbdbc46d3ff4fa0e8a6b124b676a20667fc926eccdbb0bd18"
+  },
+  "adapter/chat_template.jinja": {
+   "bytes": 2630,
+   "sha256": "64f85b198065d0fba2a81f37e10ed68161ce2c19a754c7100e67e0ca2ee9c326"
+  },
+  "adapter/tokenizer.json": {
+   "bytes": 11422650,
+   "sha256": "be75606093db2094d7cd20f3c2f385c212750648bd6ea4fb2bf507a6a4c55506"
+  },
+  "adapter/tokenizer_config.json": {
+   "bytes": 695,
+   "sha256": "e7979df876a7bccca3d4300c252ba4a13657c7ac23e62a98498c8b56dfac39ab"
   },
   "app.py": {
-   "bytes": 16013,
-   "sha256": "31b10d16a083bee6d868b3d2045a9d0e49f598de2a2862d1a78fba1d80187401"
+   "bytes": 19135,
+   "sha256": "6036a9f3e56ccf5797ebacf01429f89267901751a85c2646553221cc75bc0755"
+  },
+  "hermes.py": {
+   "bytes": 2219,
+   "sha256": "8ca989db418616d2d259afd76eb1da654f257c2fa80cace9239bcde6c4a3483e"
   },
   "page.md": {
    "bytes": 1218,
@@ -22,16 +50,16 @@
    "sha256": "70665cdfeefef059a794d5c462694f47fa47874c71a8858f98daddabc3e3064b"
   },
   "requirements.txt": {
-   "bytes": 14,
-   "sha256": "a2e2375d553684468af11c52323564976346065241929a782e89b757445f7abb"
+   "bytes": 81,
+   "sha256": "11197e257631a779c855e112e1196aa0bcb365dfb8b22d529c77cdf3aecc457e"
   },
   "toolworlds/__init__.py": {
    "bytes": 289,
    "sha256": "216b7c38858779c63656d02bc868faf679d54e7a7bbea5b2ac03a9f3d106e67b"
   },
   "toolworlds/chat_episode.py": {
-   "bytes": 6673,
-   "sha256": "f0e8fec11db3393acc567535f7d1d745ff9185911176a8526271e9d526c69394"
+   "bytes": 7842,
+   "sha256": "d2467f622c8214af59b6acb4b324bc0352aef574298dc8957f2f38e3b8e2dba9"
   },
   "toolworlds/episode.py": {
    "bytes": 2661,
@@ -104,9 +132,13 @@
   "toolworlds/world.py": {
    "bytes": 12524,
    "sha256": "aacae54584ffdc35274afce2f64012e052fbe6766a0a4f7945fb8a0ba20dd841"
+  },
+  "zerogpu_backend.py": {
+   "bytes": 4710,
+   "sha256": "5231efad681dde888a17af96ac738b0f2a89d24e6af4e5afb9eeb80c76bf1fe0"
   }
  },
- "bytes": 512276,
+ "bytes": 144140183,
  "scan": {
   "patterns": {
    "hf_token": "\\bhf_[A-Za-z0-9]{30,}",
@@ -122,10 +154,11 @@
    "email": "[A-Za-z0-9._%+\\-]+@[A-Za-z0-9.\\-]+\\.[A-Za-z]{2,}"
   },
   "file_kinds": {
-   "text": 25,
-   "json": 1
+   "text": 29,
+   "json": 4,
+   "safetensors header": 1
   },
-  "strings_scanned": 11817,
+  "strings_scanned": 469063,
   "findings": 0,
   "by_pattern": {},
   "where": {},
