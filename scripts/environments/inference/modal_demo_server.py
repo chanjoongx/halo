@@ -1,12 +1,11 @@
 """The demo Space's model server: one vLLM server on Modal in Halo's vLLM image with the eval's launch (hermes tool
 parser, the model's own chat template, a 32,768-token context), serving the base model as ``base`` and the released
-adapter as ``policy``. At most one container, which stops after ``DEMO_IDLE_SECONDS`` without a request. Modal's proxy
-refuses a request without a workspace proxy token (``Modal-Key`` and ``Modal-Secret``) before any container starts. The
-server key is read at deploy time from the local file ``DEMO_SERVER_KEY_FILE`` names (outside the repo) and reaches the
-server only as a Modal secret; the Space holds it and the proxy token as its own secrets. ``DEMO_GPU`` picks the card.
+adapter as ``policy``. At most one container, which stops after ``DEMO_IDLE_SECONDS`` without a request. The only
+credential is a workspace proxy token (``Modal-Key`` and ``Modal-Secret``): Modal's proxy refuses a request without it
+before any container starts, and the Space holds it as a secret. vLLM runs without a key of its own, because the proxy
+reads ``Authorization: Bearer``, vLLM's key header, as a proxy token. ``DEMO_GPU`` picks the card.
 
-    DEMO_SERVER_KEY_FILE=../scratch/11/demo-server.key DEMO_GPU=L4 MODAL_PROFILE=halo TZ=KST-9 \\
-        modal deploy -m scripts.environments.inference.modal_demo_server
+    DEMO_GPU=L4 MODAL_PROFILE=halo TZ=KST-9 modal deploy -m scripts.environments.inference.modal_demo_server
 """
 
 import os
@@ -32,12 +31,6 @@ APP_NAME = "toolworlds-demo"
 
 app = modal.App(APP_NAME)
 
-if modal.is_local():
-    with open(os.environ["DEMO_SERVER_KEY_FILE"], encoding="utf-8") as handle:
-        server_key = modal.Secret.from_dict({"VLLM_API_KEY": handle.read().strip()})
-else:
-    server_key = modal.Secret.from_dict({})
-
 # vLLM's compile cache on the Volume, per card, so a cold start after the first can load the compiled graphs.
 demo_image = vllm_image.env(
     {"DEMO_ADAPTER": ADAPTER, "DEMO_GPU": GPU, "VLLM_CACHE_ROOT": f"{MOUNT}/vllm-cache/demo-{GPU.lower()}"}
@@ -48,7 +41,6 @@ demo_image = vllm_image.env(
     image=demo_image,
     gpu=GPU,
     volumes={MOUNT: volume},
-    secrets=[server_key],
     timeout=3600,
     max_containers=1,
     min_containers=0,

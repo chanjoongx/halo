@@ -11,7 +11,7 @@ a repo that exists and is public.
     MODAL_PROFILE=halo TZ=KST-9 modal run -m ...::build --command "<command>" --label <label> --stage 11
     MODAL_PROFILE=halo TZ=KST-9 modal run -m ...::publish --repo <owner/name> --repo-type model \\
         --folder /mnt/halo/hub/staged/<name> --manifest competition/hub/<name>/manifest.json --stage 11
-    DEMO_SERVER_KEY_FILE=<key file> DEMO_PROXY_TOKEN_FILE=<token json> MODAL_PROFILE=halo TZ=KST-9 \\
+    DEMO_PROXY_TOKEN_FILE=<token json> MODAL_PROFILE=halo TZ=KST-9 \\
         modal run -m ...::space_secret --repo <owner/space> --variables '{"DEMO_ENDPOINT_URL": "<url>"}' --stage 11
     MODAL_PROFILE=halo TZ=KST-9 modal run -m ...::space_check --repo <owner/space> --runs '[["hotel", "open", 1]]' \\
         --stage 11
@@ -29,6 +29,7 @@ import time
 
 import modal
 from huggingface_hub import HfApi
+from huggingface_hub.errors import HfHubHTTPError
 
 from scripts.environments.inference.modal_toolworlds import (
     _ARCHIVE,
@@ -54,13 +55,9 @@ if _ARCHIVE is not None:
 with hub_image.imports():
     from gradio_client import Client
 
-# The demo server's key and Modal's proxy token, read at launch from the local files DEMO_SERVER_KEY_FILE and
-# DEMO_PROXY_TOKEN_FILE name (the JSON `modal workspace proxy-tokens create --json` prints); only space_settings
-# holds them.
+# Modal's proxy token, the demo server's only credential, read at launch from the local file DEMO_PROXY_TOKEN_FILE names
+# (the JSON `modal workspace proxy-tokens create --json` prints); only space_settings holds it.
 demo_values = {}
-if modal.is_local() and os.environ.get("DEMO_SERVER_KEY_FILE"):
-    with open(os.environ["DEMO_SERVER_KEY_FILE"], encoding="utf-8") as handle:
-        demo_values["DEMO_ENDPOINT_TOKEN"] = handle.read().strip()
 if modal.is_local() and os.environ.get("DEMO_PROXY_TOKEN_FILE"):
     with open(os.environ["DEMO_PROXY_TOKEN_FILE"], encoding="utf-8") as handle:
         proxy = json.load(handle)
@@ -216,24 +213,27 @@ def _own_private_space(api: HfApi, repo_id: str) -> None:
 
 @app.function(image=hub_image, secrets=[hf_secret, demo_key], cpu=1, memory=2048, timeout=600)
 def space_settings(repo_id: str, variables: dict[str, str]) -> dict:
-    """Put the demo server's key and Modal's proxy token into the Space's secrets and ``variables`` into its variables;
-    the Space restarts."""
-    key, proxy = os.environ.get("DEMO_ENDPOINT_TOKEN"), os.environ.get("DEMO_PROXY_TOKEN")
-    if not key or not proxy:
-        raise RuntimeError(
-            "no server key or proxy token here: launch with DEMO_SERVER_KEY_FILE and DEMO_PROXY_TOKEN_FILE"
-        )
+    """Put Modal's proxy token into the Space's secrets and ``variables`` into its variables, and remove the secret of
+    the server key the endpoint no longer takes; the Space restarts."""
+    proxy = os.environ.get("DEMO_PROXY_TOKEN")
+    if not proxy:
+        raise RuntimeError("no proxy token here: launch with DEMO_PROXY_TOKEN_FILE set")
     api = HfApi()
     _own_private_space(api, repo_id)
-    api.add_space_secret(repo_id, "DEMO_ENDPOINT_TOKEN", key, description="key of the demo's model server")
     api.add_space_secret(
         repo_id, "DEMO_PROXY_TOKEN", proxy, description="Modal proxy token of the demo's model server"
     )
+    try:
+        api.delete_space_secret(repo_id, "DEMO_ENDPOINT_TOKEN")
+    except HfHubHTTPError as error:
+        if error.response is None or error.response.status_code != 404:
+            raise
     for name, value in variables.items():
         api.add_space_variable(repo_id, name, value)
     runtime = api.get_space_runtime(repo_id)
     return {
-        "secrets": ["DEMO_ENDPOINT_TOKEN", "DEMO_PROXY_TOKEN"],
+        "secrets": ["DEMO_PROXY_TOKEN"],
+        "secrets_removed": ["DEMO_ENDPOINT_TOKEN"],
         "variables": variables,
         "stage": runtime.stage,
         "hardware": runtime.hardware,
@@ -359,7 +359,7 @@ def publish(repo: str, repo_type: str, folder: str, manifest: str, stage: str) -
 
 @app.local_entrypoint()
 def space_secret(repo: str, variables: str, stage: str) -> None:
-    """Set the demo server's key as the Space's secret (``DEMO_SERVER_KEY_FILE`` names the local file) and the JSON
+    """Set Modal's proxy token as the Space's secret (``DEMO_PROXY_TOKEN_FILE`` names the local file) and the JSON
     object ``variables`` as its variables."""
     started = datetime.datetime.now(datetime.UTC)
     result = space_settings.remote(repo, json.loads(variables))
