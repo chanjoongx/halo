@@ -4,7 +4,7 @@ Recorded: saved eval episodes, no GPU. Live: a fresh task from the generator on 
 once on a Modal vLLM server; the worlds, the tools and the verifier run here, only model calls leave the Space.
 """
 
-import hashlib
+import contextvars
 import json
 import os
 import threading
@@ -16,13 +16,14 @@ from pathlib import Path
 import gradio as gr
 import httpx
 
-from toolworlds.chat_episode import play
-from toolworlds.params import DEFAULT_PARAMS, RULES_PARAMS, STANDING_KINDS
+from toolworlds.chat_episode import LIVE_SEED_START, LIVE_SEEDS, episode_seed, live_row, play
 from toolworlds.prompt import task_system_prompt
-from toolworlds.rows import build_row, task_from_row
-from toolworlds.skins import SKINS
-from toolworlds.tasks import build_task
-from toolworlds.world import build_world
+from toolworlds.rows import task_from_row
+
+# "zerogpu": both models in this Space on ZeroGPU, with the Modal server as the fallback; "modal": the Modal server only.
+BACKEND = os.environ.get("DEMO_BACKEND", "modal")
+if BACKEND == "zerogpu":
+    import zerogpu_backend
 
 HERE = Path(__file__).parent
 RECORDED = json.loads((HERE / "recorded.json").read_text(encoding="utf-8"))
@@ -33,14 +34,14 @@ ENDPOINT = os.environ.get("DEMO_ENDPOINT_URL", "").rstrip("/")
 # Modal's proxy token as "<Modal-Key>.<Modal-Secret>", the server's only credential; without it Modal refuses a request
 # before any container starts.
 PROXY_KEY, _, PROXY_SECRET = os.environ.get("DEMO_PROXY_TOKEN", "").partition(".")
-# Live runs per UTC day (one run = one task played by both models); the arithmetic is in the Space's README.
+# Runs on the Modal server per UTC day (one run = one task played by both models); the arithmetic is in the README.
 DAILY_CAP = int(os.environ.get("DEMO_DAILY_CAP", "16"))
 COLD_START = os.environ.get("DEMO_COLD_START", "166 to 303 s")
-SERVED_BY = "vLLM 0.32.0 on one Modal L4, with the eval's launch"
+SERVED_BY = {
+    "modal": "vLLM 0.32.0 on one Modal L4, with the eval's launch",
+    "zerogpu": zerogpu_backend.DESCRIPTION if BACKEND == "zerogpu" else "",
+}
 WARM_LIMIT_SECONDS = 900
-# Eval-split world seeds that no frozen set uses (frozen: 2,000,000 to 2,000,099 and 2,050,000 to 2,050,049).
-LIVE_SEED_START = 2_080_000
-LIVE_SEEDS = 10_000
 EVAL_SKINS = ("hotel", "lab", "publishing")
 MODELS = {"base": "base", "released": "policy"}
 LABELS = {"base": "Base: Qwen3-4B-Instruct-2507", "released": "Released: toolworlds LoRA (M, seed 42, step 40)"}
@@ -68,12 +69,6 @@ RESULT_CHARS = 1500
 
 _usage_lock = threading.Lock()
 _usage = {"day": "", "runs": 0}
-
-
-def episode_seed(run_seed: int, task_id: str, sample: int) -> int:
-    """The eval command's per-episode sampling seed (``scripts.environments.inference.eval_toolworlds``)."""
-    digest = hashlib.sha256(f"{run_seed}\x1f{task_id}\x1f{sample}".encode()).digest()
-    return int.from_bytes(digest[:8], "big") % 2**31
 
 
 def _fence(text: str) -> str:
@@ -154,8 +149,28 @@ def show_recorded(key: str):
 
 
 # Live tab.
+_TASK_NOTE = (
+    f"A new world and task from the generator on eval skins and tool names, world seed {LIVE_SEED_START:,} plus the "
+    f"offset you pick ({LIVE_SEED_START:,} to {LIVE_SEED_START + LIVE_SEEDS - 1:,}, outside every frozen eval set). "
+    f"Generator: `toolworlds` at commit `{TOOLWORLDS_COMMIT[:12]}`."
+)
+if BACKEND == "zerogpu":
+    LIVE_INTRO = (
+        f"{_TASK_NOTE} Both models run in this Space on ZeroGPU with `transformers` and `peft`, one GPU call per "
+        "model turn, with the eval's sampling (temperature 0.7, top-p 0.95, 1,024 tokens a turn, 12 turns). The "
+        "reported results come from vLLM, which samples differently, so a live run and an eval run of the same task "
+        "can differ. GPU time counts against your daily ZeroGPU quota on Hugging Face. If ZeroGPU cannot finish a "
+        f"run, it is played again on a vLLM server on Modal, at most {DAILY_CAP} such runs per UTC day."
+    )
+else:
+    LIVE_INTRO = (
+        f"{_TASK_NOTE} Both models play it at once on one vLLM server on Modal, which sleeps when idle, so the first "
+        f"run after a pause waits for a cold start. At most {DAILY_CAP} live runs per UTC day."
+    )
+
+
 def _claim_run() -> int | None:
-    """Count one live run for today (UTC); ``None`` when today's runs are used up."""
+    """Count one Modal run for today (UTC); ``None`` when today's runs are used up."""
     day = datetime.now(UTC).date().isoformat()
     with _usage_lock:
         if _usage["day"] != day:
@@ -170,7 +185,7 @@ def _headers() -> dict:
     return {"Modal-Key": PROXY_KEY, "Modal-Secret": PROXY_SECRET}
 
 
-def _sender(trace: list):
+def _modal_sender(trace: list, gpu_seconds: list):
     def send(body: dict) -> dict:
         trace[:] = body["messages"]
         reply = httpx.post(f"{ENDPOINT}/v1/chat/completions", json=body, headers=_headers(), timeout=600)
@@ -180,96 +195,52 @@ def _sender(trace: list):
     return send
 
 
-def _live_task(skin: str, kind: str, offset: float) -> dict:
-    seed = LIVE_SEED_START + int(offset)
-    params = RULES_PARAMS if kind in STANDING_KINDS else DEFAULT_PARAMS
-    world = build_world(SKINS[skin].vocabulary, skin, seed, params)
-    return build_row(build_task(world, params, kind=None if kind == "drawn from the seed" else kind), params)
+def _zerogpu_sender(trace: list, gpu_seconds: list):
+    send_turn = zerogpu_backend.sender(gpu_seconds)
+
+    def send(body: dict) -> dict:
+        trace[:] = body["messages"]
+        return send_turn(body)
+
+    return send
 
 
-def live(skin: str, kind: str, offset: float):
-    """Yields (status, head, base verdict, base transcript, released verdict, released transcript, system, tabs)."""
-    stay = gr.Tabs()
-    blank = ("", "", "", "", "", "")
-    if not ENDPOINT or not PROXY_SECRET:
-        yield (
-            "Live play is off in this copy of the Space. The recorded tab works.",
-            *blank,
-            gr.Tabs(selected="recorded"),
-        )
-        return
-    if not 0 <= int(offset) < LIVE_SEEDS:
-        yield (f"Pick a seed offset from 0 to {LIVE_SEEDS - 1}.", *blank, stay)
-        return
-    run = _claim_run()
-    if run is None:
-        notice = f"Today's {DAILY_CAP} live runs (UTC day) are used up. The recorded tab shows saved episodes."
-        yield (notice, *blank, gr.Tabs(selected="recorded"))
-        return
-    row = _live_task(skin, kind, offset)
-    _, _, task = task_from_row(row)
-    seed = episode_seed(0, row["id"], 0)
-    head = (
-        f"Fresh task `{row['id']}`, kind `{row['kind']}`: {KIND_NOTES[row['kind']]}  \n"
-        f"Sampling seed {seed} for both models.\n\n**Request:** {row['prompt']}"
-    )
-    system = _fence(task_system_prompt(task))
-    count = f"Live run {run} of {DAILY_CAP} today (UTC)."
-
-    started, ready, failure = time.monotonic(), threading.Event(), []
-
-    def warm() -> None:
-        """Ask until the server answers. Modal's proxy ends one request about 150 s into a cold start, so a timeout,
-        a 5xx or a 408 or 429 is asked again; any other 4xx (a refused key, a stopped app) ends the run at once."""
-        while True:
-            try:
-                reply = httpx.get(f"{ENDPOINT}/v1/models", headers=_headers(), timeout=200, follow_redirects=True)
-                if 400 <= reply.status_code < 500 and reply.status_code not in (408, 429):
-                    failure.append(f"HTTP {reply.status_code}")
-                    break
-                reply.raise_for_status()
+def _wait_for_modal(started: float, ready: threading.Event, failure: list) -> None:
+    """Ask until the server answers. Modal's proxy ends one request about 150 s into a cold start, so a timeout, a 5xx
+    or a 408 or 429 is asked again; any other 4xx (a refused token, a stopped app) ends the run at once."""
+    while True:
+        try:
+            reply = httpx.get(f"{ENDPOINT}/v1/models", headers=_headers(), timeout=200, follow_redirects=True)
+            if 400 <= reply.status_code < 500 and reply.status_code not in (408, 429):
+                failure.append(f"HTTP {reply.status_code}")
                 break
-            except httpx.HTTPError as exc:
-                if time.monotonic() - started > WARM_LIMIT_SECONDS:
-                    failure.append(type(exc).__name__)
-                    break
-                time.sleep(3)
-        ready.set()
+            reply.raise_for_status()
+            break
+        except httpx.HTTPError as exc:
+            if time.monotonic() - started > WARM_LIMIT_SECONDS:
+                failure.append(type(exc).__name__)
+                break
+            time.sleep(3)
+    ready.set()
 
-    threading.Thread(target=warm, daemon=True).start()
-    while not ready.wait(2):
-        waited = int(time.monotonic() - started)
-        status = (
-            f"{count} Starting the GPU server: {waited} s so far. "
-            f"Cold starts took {COLD_START} when measured; a warm server skips this."
-        )
-        yield (status, head, "", "", "", "", system, stay)
-    if failure:
-        yield (
-            f"{count} The model server is not answering ({failure[0]}). The recorded tab shows saved episodes.",
-            head,
-            "",
-            "",
-            "",
-            "",
-            system,
-            gr.Tabs(selected="recorded"),
-        )
-        return
-    waited = int(time.monotonic() - started)
 
+def _play_pair(row: dict, seed: int, make_sender, prefix: str, head: str, system: str):
+    """Play ``row`` with both models, each in its own thread (in this request's context, which ZeroGPU reads), yielding
+    the page's outputs as the transcripts grow; returns the results, the errors and each model's GPU seconds."""
     traces = {model: [] for model in MODELS}
+    gpu = {model: [] for model in MODELS}
     results = {}
 
     def run_one(model: str) -> None:
         _, world, own_task = task_from_row(row)
-        results[model] = play(world, own_task, _sender(traces[model]), MODELS[model], seed)
+        results[model] = play(world, own_task, make_sender(traces[model], gpu[model]), MODELS[model], seed)
 
+    began = time.monotonic()
     with ThreadPoolExecutor(max_workers=2) as pool:
-        futures = {model: pool.submit(run_one, model) for model in MODELS}
+        futures = {model: pool.submit(contextvars.copy_context().run, run_one, model) for model in MODELS}
         while not all(f.done() for f in futures.values()):
             time.sleep(1.5)
-            status = f"{count} Server ready after {waited} s. Playing: {int(time.monotonic() - started) - waited} s."
+            status = f"{prefix} Playing: {int(time.monotonic() - began)} s."
             yield (
                 status,
                 head,
@@ -278,11 +249,44 @@ def live(skin: str, kind: str, offset: float):
                 verdict_text(None),
                 transcript(traces["released"]),
                 system,
-                stay,
+                None,
+                gr.Tabs(),
             )
     errors = {model: f.exception() for model, f in futures.items() if f.exception()}
-    total = int(time.monotonic() - started)
-    status = f"{count} Done in {total} s (server wait {waited} s). Served by {SERVED_BY}."
+    return results, errors, gpu, traces, round(time.monotonic() - began, 1)
+
+
+def _record(row: dict, seed: int, backend: str, results: dict, errors: dict, gpu: dict, seconds: float) -> dict:
+    """The run as JSON, shown in the page's run record."""
+    models = {}
+    for model in MODELS:
+        result = results.get(model) or {}
+        models[model] = {
+            "served_as": MODELS[model],
+            "ended": result.get("ended"),
+            "finish_status": result.get("finish_status"),
+            "verdict": result.get("verdict"),
+            "turns": result.get("turns"),
+            "gpu_seconds": gpu[model] if backend == "zerogpu" else None,
+            "error": f"{type(errors[model]).__name__}: {errors[model]}" if model in errors else None,
+            "messages": result.get("messages"),
+        }
+    return {
+        "task_id": row["id"],
+        "kind": row["kind"],
+        "sampling_seed": seed,
+        "backend": backend,
+        "served_by": SERVED_BY[backend],
+        "toolworlds_commit": TOOLWORLDS_COMMIT,
+        "play_seconds": seconds,
+        "models": models,
+    }
+
+
+def _final(prefix: str, row, seed, backend, results, errors, gpu, traces, seconds, head, system):
+    status = f"{prefix} Played in {seconds:.0f} s. Served by {SERVED_BY[backend]}."
+    if backend == "zerogpu":
+        status += f" GPU time: base {sum(gpu['base']):.0f} s, released {sum(gpu['released']):.0f} s."
     if errors:
         status += " Errors: " + "; ".join(f"{m}: {type(e).__name__}" for m, e in errors.items())
     out = []
@@ -292,7 +296,67 @@ def live(skin: str, kind: str, offset: float):
             out += ["_No result._", transcript(traces[model])]
         else:
             out += [verdict_text(result["verdict"], result["ended"]), transcript(result["messages"])]
-    yield (status, head, *out, system, stay)
+    record = _record(row, seed, backend, results, errors, gpu, seconds)
+    return (status, head, *out, system, record, gr.Tabs())
+
+
+def live(skin: str, kind: str, offset: float):
+    """Yields (status, head, base verdict, base transcript, released verdict, released transcript, system, record,
+    tabs)."""
+    stay = gr.Tabs()
+    blank = ("", "", "", "", "", "", None)
+    if not 0 <= int(offset) < LIVE_SEEDS:
+        yield (f"Pick a seed offset from 0 to {LIVE_SEEDS - 1}.", *blank, stay)
+        return
+    row = live_row(skin, None if kind == "drawn from the seed" else kind, int(offset))
+    _, _, task = task_from_row(row)
+    seed = episode_seed(0, row["id"], 0)
+    head = (
+        f"Fresh task `{row['id']}`, kind `{row['kind']}`: {KIND_NOTES[row['kind']]}  \n"
+        f"Sampling seed {seed} for both models.\n\n**Request:** {row['prompt']}"
+    )
+    system = _fence(task_system_prompt(task))
+    note = ""
+    if BACKEND == "zerogpu":
+        played = yield from _play_pair(row, seed, _zerogpu_sender, "ZeroGPU.", head, system)
+        if not played[1]:
+            yield _final("ZeroGPU.", row, seed, "zerogpu", *played, head, system)
+            return
+        first = next(iter(played[1].values()))
+        note = f"ZeroGPU did not finish the run ({type(first).__name__}: {str(first)[:200]}). "
+        if not ENDPOINT or not PROXY_SECRET:
+            yield _final(note.strip(), row, seed, "zerogpu", *played, head, system)
+            return
+        note += "Playing it again from the start on the Modal server. "
+    if not ENDPOINT or not PROXY_SECRET:
+        yield (
+            "Live play is off in this copy of the Space. The recorded tab works.",
+            *blank,
+            gr.Tabs(selected="recorded"),
+        )
+        return
+    run = _claim_run()
+    if run is None:
+        notice = f"{note}Today's {DAILY_CAP} Modal runs (UTC day) are used up. The recorded tab shows saved episodes."
+        yield (notice, *blank, gr.Tabs(selected="recorded"))
+        return
+    count = f"{note}Modal run {run} of {DAILY_CAP} today (UTC)."
+    started, ready, failure = time.monotonic(), threading.Event(), []
+    threading.Thread(target=_wait_for_modal, args=(started, ready, failure), daemon=True).start()
+    while not ready.wait(2):
+        waited = int(time.monotonic() - started)
+        status = (
+            f"{count} Starting the GPU server: {waited} s so far. "
+            f"Cold starts took {COLD_START} when measured; a warm server skips this."
+        )
+        yield (status, head, "", "", "", "", system, None, stay)
+    if failure:
+        notice = f"{count} The model server is not answering ({failure[0]}). The recorded tab shows saved episodes."
+        yield (notice, head, "", "", "", "", system, None, gr.Tabs(selected="recorded"))
+        return
+    prefix = f"{count} Server ready after {int(time.monotonic() - started)} s."
+    played = yield from _play_pair(row, seed, _modal_sender, prefix, head, system)
+    yield _final(prefix, row, seed, "modal", *played, head, system)
 
 
 with gr.Blocks(title="toolworlds demo") as demo:
@@ -321,13 +385,7 @@ with gr.Blocks(title="toolworlds demo") as demo:
             task_key.change(show_recorded, task_key, recorded_outputs)
             demo.load(show_recorded, task_key, recorded_outputs)
         with gr.Tab("Live", id="live"):
-            gr.Markdown(
-                f"A new world and task from the generator on eval skins and tool names, world seed "
-                f"{LIVE_SEED_START:,} plus the offset you pick ({LIVE_SEED_START:,} to {LIVE_SEED_START + LIVE_SEEDS - 1:,}, "
-                f"outside every frozen eval set). Both models play it at once on one GPU server, which sleeps when "
-                f"idle, so the first run after a pause waits for a cold start. At most {DAILY_CAP} live runs per UTC "
-                f"day. Generator: `toolworlds` at commit `{TOOLWORLDS_COMMIT[:12]}`."
-            )
+            gr.Markdown(LIVE_INTRO)
             with gr.Row():
                 skin = gr.Dropdown(list(EVAL_SKINS), value="hotel", label="Skin")
                 kind = gr.Dropdown(["drawn from the seed", *KIND_NOTES], value="drawn from the seed", label="Kind")
@@ -346,6 +404,8 @@ with gr.Blocks(title="toolworlds demo") as demo:
                     gr.Markdown(f"### {LABELS['released']}")
                     live_ours_verdict = gr.Markdown()
                     live_ours = gr.Markdown()
+            with gr.Accordion("Run record (JSON)", open=False):
+                live_record = gr.JSON()
             go.click(
                 live,
                 [skin, kind, offset],
@@ -357,6 +417,7 @@ with gr.Blocks(title="toolworlds demo") as demo:
                     live_ours_verdict,
                     live_ours,
                     live_system,
+                    live_record,
                     tabs,
                 ],
                 concurrency_limit=1,

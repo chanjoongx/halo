@@ -5,22 +5,30 @@ nudges a cut or empty reply, this one ends the episode.
 """
 
 import ast
+import hashlib
 import json
 import time
 from collections.abc import Callable
 from typing import Any
 
 from toolworlds.episode import Episode
+from toolworlds.params import DEFAULT_PARAMS, RULES_PARAMS, STANDING_KINDS
 from toolworlds.prompt import task_system_prompt, tool_declarations
-from toolworlds.tasks import Task
+from toolworlds.rows import build_row
+from toolworlds.skins import SKINS
+from toolworlds.tasks import Task, build_task
 from toolworlds.verifier import verdict_data, verify
 from toolworlds.vocabularies import VOCABULARIES, Vocabulary
-from toolworlds.world import World
+from toolworlds.world import World, build_world
 
 # The eval command's sampling and Halo's sampler fields at their off values; tests hold both equal to the eval's.
 SAMPLING = {"temperature": 0.7, "top_p": 0.95, "max_tokens": 1024}
 SAMPLER_OFF = {"top_k": -1, "min_p": 0.0, "repetition_penalty": 1.0}
 MAX_TURNS = 12
+# The demo's live tasks: eval-split world seeds that no frozen set uses (frozen: 2,000,000 to 2,000,099 and 2,050,000 to
+# 2,050,049; fresh items from 2,070,000).
+LIVE_SEED_START = 2_080_000
+LIVE_SEEDS = 10_000
 
 Send = Callable[[dict[str, Any]], dict[str, Any]]
 
@@ -84,6 +92,20 @@ def run_call(episode: Episode, vocabulary: Vocabulary, name: str, arguments: dic
         episode.record_refused(name, arguments, text)
         return text
     return episode.call(name, bound)
+
+
+def episode_seed(run_seed: int, task_id: str, sample: int) -> int:
+    """The eval command's per-episode sampling seed (``scripts.environments.inference.eval_toolworlds``)."""
+    digest = hashlib.sha256(f"{run_seed}{task_id}{sample}".encode()).digest()
+    return int.from_bytes(digest[:8], "big") % 2**31
+
+
+def live_row(skin: str, kind: str | None, offset: int) -> dict:
+    """The demo's live task at world seed ``LIVE_SEED_START + offset`` on ``skin``, of ``kind`` or, with ``None``, of
+    the kind the seed draws, as an eval row."""
+    params = RULES_PARAMS if kind in STANDING_KINDS else DEFAULT_PARAMS
+    world = build_world(SKINS[skin].vocabulary, skin, LIVE_SEED_START + offset, params)
+    return build_row(build_task(world, params, kind=kind), params)
 
 
 def request_body(model: str, messages: list[dict], vocabulary: Vocabulary, seed: int) -> dict[str, Any]:
