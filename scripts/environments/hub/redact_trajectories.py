@@ -1,12 +1,12 @@
 """Redact a copy of Claude Code session logs in place before they are published; print what was replaced, by class.
 
-Each ``.jsonl`` line is parsed, every string in it (keys included) is redacted, and the line is written back in Claude
-Code's own compact form; a line with nothing to replace keeps its bytes. Other files are redacted as text, a ``.json``
+Each ``.jsonl`` line is parsed, every string in it (keys included, thinking-block signatures left out) is redacted, and
+the line is written back in Claude Code's own compact form; a line with nothing to replace keeps its bytes. Other files are redacted as text, a ``.json``
 file as JSON. Each hit becomes a fixed tag, so the JSON stays valid: the values of an env file's keys
 (``<redacted:secret>``; read here and never printed), token-shaped strings (``<redacted:token>``), Modal token ids and
 secrets (``<redacted:modal-token>``), email addresses outside the reserved test domains (``<redacted:email>``), the
 account and organization ids Claude Code writes into its own entries and those values anywhere else
-(``<redacted:account-id>``), and the machine's user folder name (``<redacted:user>``). Only counts are printed.
+(``<redacted:account-id>``), and the machine's user folder name, wherever it occurs (``<redacted:user>``). Only counts are printed.
 
     python -m scripts.environments.hub.redact_trajectories --folder <copy of the sessions> --env-file <.env> \\
         --user-name <user folder name> --report <counts.json>
@@ -48,6 +48,7 @@ ACCOUNT_FIELDS = (
     ("attachment", ("attachment", "organizationUuid")),
     ("system", ("compactMetadata", "preCompactOrganizations", "[]")),
 )
+SIGNATURE_KEY = "signature"
 TAGS = {
     "secret": "<redacted:secret>",
     "account_id": "<redacted:account-id>",
@@ -106,8 +107,8 @@ class Redactor:
         # Longest first, so a value that contains another is replaced whole.
         self.secrets = sorted(secrets.items(), key=lambda item: -len(item[1]))
         self.accounts = sorted(accounts, key=len, reverse=True)
-        # Also after a URL-encoded separator (%5C, %2F) or a regex's \b, where no word boundary precedes the name.
-        self.user = re.compile(rf"(?i)(?:(?<=%5c)|(?<=%2f)|(?<=\\b)|\b){re.escape(user_name)}\b")
+        # Anywhere, in any case: a word boundary misses it in a URL-encoded path (%5C<name>%5C) or a pattern (\b<name>).
+        self.user = re.compile(re.escape(user_name), re.IGNORECASE)
         self.tokens = [re.compile(PATTERNS[name]) for name in TOKEN_PATTERNS]
         self.counts = collections.Counter()
         self.secret_names = collections.Counter()
@@ -146,7 +147,8 @@ class Redactor:
         if isinstance(value, list):
             return [self.value(item) for item in value]
         if isinstance(value, dict):
-            return {self.text(key): self.value(item) for key, item in value.items()}
+            # A thinking block's signature is opaque base64 from the API, where any short name can occur by chance.
+            return {self.text(key): item if key == SIGNATURE_KEY else self.value(item) for key, item in value.items()}
         return value
 
 
