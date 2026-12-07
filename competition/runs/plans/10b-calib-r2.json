@@ -1,0 +1,12 @@
+{
+ "stage": "10b",
+ "label": "calib-r2",
+ "service": "openai",
+ "commands": [
+  "python -m scripts.environments.whitecircle.judge_claims_audit /mnt/halo/calibration/10b/rules-calibration.jsonl --keys-file /mnt/halo/calibration/10b/keys-tune.txt --checks competition/whitecircle/claims-audit-checks-rules-r2.json --model gpt-6.1-terra --base-url https://api.openai.com/v1 --api-key-env OPENAI_API_KEY --output /mnt/halo/whitecircle/10b/tune-r2.jsonl",
+  "python -m scripts.environments.whitecircle.rules_calibration tables --manifest /mnt/halo/calibration/10b/rules-calibration-manifest.jsonl --verdicts /mnt/halo/whitecircle/10b/tune-r2.jsonl --half tune --misses"
+ ],
+ "fetch": [
+  "/mnt/halo/whitecircle/10b/tune-r2.jsonl"
+ ]
+}
