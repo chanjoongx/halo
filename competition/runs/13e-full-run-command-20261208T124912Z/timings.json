@@ -46,5 +46,8 @@
    44
   ]
  },
- "sources": "train-sh.log, run-times.txt, checkpoint-writes.txt, monitor.log, sandbox.log, steps.json (step_table_toolworlds run/trainer.log --json), judge-cost.txt (judge_cost_toolworlds steps.json)"
+ "sources": "train-sh.log, run-times.txt, checkpoint-writes.txt, monitor.log, sandbox.log, steps.json (step_table_toolworlds run/trainer.log --json), judge-cost.txt (judge_cost_toolworlds steps.json)",
+ "image_pulls_seconds": 346,
+ "run_minutes": 127,
+ "weight_sync_route_status": 200
 }

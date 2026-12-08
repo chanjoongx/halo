@@ -8,4 +8,5 @@ Verifier s42,V,85,0.098
 Audited s42 (released),M,85,0.0667
 Audited s43,M43,85,0.0784
 Audited s42 rerun,Mr2,85,0.1216
+Audited s42 full run,M3,85,0.1412
 Audited + rules s42,MP,85,0.098

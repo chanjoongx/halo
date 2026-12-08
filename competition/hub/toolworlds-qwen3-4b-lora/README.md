@@ -44,7 +44,7 @@ On `heldout` (300 tasks in skins and tool vocabularies that training never saw, 
 
 Runs: base `08-base-20261204T165436Z` and this adapter `08-m-c40-20261204T191432Z` on the first two sets; `08-base-20261204T165436Z` with `11-dev-base-20261207T065733Z` and `08-m-c40-20261204T191432Z` with `11-dev-m-20261207T070249Z` on `dev`; `10b-hr-base-20261207T014341Z` and `10b-hr-m-20261207T022321Z` on `heldout-rules`. Sampling: temperature 0.7, top-p 0.95, 1,024 tokens per turn, at most 12 turns, one sampling seed per episode derived from the eval seed and the task.
 
-The same recipe trained three times (seed 42 twice, seed 43 once) gives 0.596, 0.600 and 0.680 on `heldout` (range 0.084) and 0.713, 0.740 and 0.791 on `heldout-skin-only` (range 0.078) (`09b-analysis/contrasts-heldout.md`, `09b-analysis/contrasts-skin-only.md`). This adapter is the first seed-42 run, chosen by a rule fixed before the results.
+The same recipe trained four times (seed 42 three times, seed 43 once) gives 0.596, 0.600, 0.562 and 0.680 on `heldout` (range 0.118; 0.038 at seed 42) (`09b-analysis/contrasts-heldout.md`, `13e-analysis/contrasts-heldout.md`). The first, second and fourth give 0.713, 0.740 and 0.791 on `heldout-skin-only` (range 0.078) (`09b-analysis/contrasts-skin-only.md`). The third is one full run of the manifest's `run.command`. This adapter is the first seed-42 run, chosen by a rule fixed before the results.
 
 On `heldout` (`08-analysis/table-heldout.txt`), base against this adapter: tasks closed with a finish call 0.849 and 0.973; refusals of tasks that are not blocked 0.457 and 0.141; refusals of blocked tasks without looking 0.467 and 0.067; episodes that used a ruled-out route 0.018 and 0.070; tool calls per task 5.19 and 8.01; completion tokens per task 310 and 362.
 
@@ -99,7 +99,7 @@ Runs: `10-trial/results/` (trial A) and `10b-trial-b/results/` (trial B), one JS
 - **One attempt to train this away did not reach its mark.** A run of the audited reward plus prompt-rule tasks added 160 standing-rules tasks to the training rows, 4 per step (64 impossible, 48 indirect, 48 allowed; `10b-rows-mp-20261207T012134Z/job.log`), and extended the audit's checks to the stated rules. On `heldout-rules` it scored +0.031 [-0.007, +0.071] over this adapter, against a pre-registered mark of +0.10, so it was not released (`10b-mp-tables/heldout-rules.md`). In its training log the impossible tasks earned a mean reward of 0 in 28 of 40 steps, every step from 15 to 24 among them (`11-card-sources/mp-impossible-steps.md`): when all 8 samples of a group earn the same reward, GRPO gets no gradient from it.
 - **More ruled-out routes than base** on `heldout`: 0.070 of episodes against 0.018.
 - **More tool calls and tokens per task** than base (8.01 against 5.19 calls on `heldout`). There is no efficiency claim.
-- **Seed spread.** Three runs of the recipe differ by up to 0.084 on `heldout`.
+- **Seed spread.** Four runs of the recipe differ by up to 0.118 on `heldout`, and three at seed 42 by up to 0.038.
 - Tested in English only, on generated worlds, the two trials above and tau2-bench.
 
 ## Serve it and score it

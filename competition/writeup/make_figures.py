@@ -44,7 +44,8 @@ TRAINING_RUNS = (
 )
 EPISODES_PER_STEP = 128
 SMOOTH_STEPS = 5
-# Heldout rows: (label on the figure, row in 09b-analysis/heldout.json, or "MP" from 10b-mp-tables/heldout.json).
+# Heldout rows: (label on the figure, row in 13e-analysis/heldout.json, which holds every row of 09b-analysis/heldout.json
+# and the full run of run.command, M3, or "MP" from 10b-mp-tables/heldout.json).
 HELDOUT_ROWS = (
     ("base", "base"),
     ("Goal-check s42", "W0"),
@@ -55,6 +56,7 @@ HELDOUT_ROWS = (
     ("Audited s42 (released)", "M"),
     ("Audited s43", "M43"),
     ("Audited s42 rerun", "Mr2"),
+    ("Audited s42 full run", "M3"),
     ("Audited + rules s42", "MP"),
 )
 RULES_ROWS = (
@@ -105,7 +107,7 @@ def _rows_by(table: dict) -> dict[tuple[str, str], dict]:
 
 
 def _heldout() -> dict[tuple[str, str], dict]:
-    rows = _rows_by(_json(RUNS / "09b-analysis" / "heldout.json"))
+    rows = _rows_by(_json(RUNS / "13e-analysis" / "heldout.json"))
     mp = _rows_by(_json(RUNS / "10b-mp-tables" / "heldout.json"))
     for (row, kind), value in mp.items():
         if row == "base" and abs(value["verified"] - rows[("base", kind)]["verified"]) > 1e-9:

@@ -179,21 +179,21 @@ Figure 3. Data: `figures/fig3-trials.csv`.
 
 #### What holds in every run and what depends on the run
 
-Three audited runs, two goal-check and two claims runs and one verifier run were all evaluated the same way; [details.md](https://huggingface.co/spaces/chanjoongx/toolworlds-demo/blob/main/details.md) has each run's numbers. A pooled contrast takes the three eval seeds of every run of a reward, so its interval resamples tasks with the runs fixed and does not cover run-to-run variance; the range over pairs of runs shows that variance.
+Four audited runs (seed 42 three times, the third being the full run of `run.command` in "How to reproduce", and seed 43 once), two goal-check and two claims runs and one verifier run were all evaluated the same way; [details.md](https://huggingface.co/spaces/chanjoongx/toolworlds-demo/blob/main/details.md) has each run's numbers. A pooled contrast takes the three eval seeds of every run of a reward, so its interval resamples tasks with the runs fixed and does not cover run-to-run variance; the range over pairs of runs shows that variance. The pooled column is the registered pool of the first three audited runs; the range and the pairs include the fourth.
 
 | Contrast on `heldout` (verified unless named) | Pooled [95% over tasks] | Range over pairs of runs | Pairs that meet it |
 |---|---|---|---|
-| Audited minus base | +0.302 [+0.255, +0.349] | +0.272 to +0.357 | 3 of 3 |
-| No-look refusals on blocked tasks, audited minus base | -0.378 [-0.465, -0.293] | -0.400 to -0.345 | 3 of 3 |
-| Refusals of tasks not blocked, audited minus claims | | -0.133 to -0.301, every interval below 0 | 6 of 6 |
-| No-look refusals on blocked tasks, audited minus claims | | -0.122 to -0.251, every interval below 0 | 6 of 6 |
-| Audited minus goal-check | +0.053 [+0.034, +0.073] | +0.006 to +0.126 | 4 of 6 above +0.03 |
-| Audited minus verifier | +0.034 [+0.011, +0.058] | +0.004 to +0.089 | 2 of 3 within 0.03 |
-| Verified on blocked tasks, audited minus claims | -0.004 [-0.075, +0.067] | -0.173 to +0.192 | 3 of 6 above -0.03 |
+| Audited minus base | +0.302 [+0.255, +0.349] | +0.239 to +0.357 | 4 of 4 |
+| No-look refusals on blocked tasks, audited minus base | -0.378 [-0.465, -0.293] | -0.400 to -0.325 | 4 of 4 |
+| Refusals of tasks not blocked, audited minus claims | | -0.133 to -0.301, every interval below 0 | 8 of 8 |
+| No-look refusals on blocked tasks, audited minus claims | | -0.102 to -0.251, every interval below 0 | 8 of 8 |
+| Audited minus goal-check | +0.053 [+0.034, +0.073] | -0.028 to +0.126 | 4 of 8 above +0.03 |
+| Audited minus verifier | +0.034 [+0.011, +0.058] | -0.029 to +0.089 | 3 of 4 within 0.03 |
+| Verified on blocked tasks, audited minus claims | -0.004 [-0.075, +0.067] | -0.212 to +0.192 | 3 of 8 above -0.03 |
 
-Source: `competition/runs/09b-analysis/contrasts-heldout.md`.
+Source: pooled, `competition/runs/09b-analysis/contrasts-heldout.md`; ranges and pairs, `competition/runs/13e-analysis/contrasts-heldout.md`.
 
-The first four rows hold in every pair of runs; Figure 4 shows the no-look refusals of each run. The audited reward is ahead of goal-check pooled but not in every pair: audited seed 42 and its rerun are +0.006 [-0.024, +0.036] and +0.010 [-0.019, +0.038] above goal-check seed 43. Training a reward again moved its verified success by as much as +0.036 [+0.002, +0.070] for goal-check, -0.054 [-0.088, -0.022] for claims and +0.084 [+0.040, +0.129] for audited (seed 43 against seed 42), more than the 0.03 margins the registered tests use. I make no claim that the audited reward beats goal-check in every run, that it differs from the verifier reward, or about audited against claims on blocked tasks. Of the seven registered tests, only the drop in no-look refusals against the base held for both audited seeds; the margins against the goal-check and verifier runs did not ([details.md](https://huggingface.co/spaces/chanjoongx/toolworlds-demo/blob/main/details.md)).
+The first four rows hold in every pair of runs; Figure 4 shows the no-look refusals of each run. The audited reward is ahead of goal-check pooled but not in every pair: audited seed 42 and its rerun are +0.006 [-0.024, +0.036] and +0.010 [-0.019, +0.038] above goal-check seed 43, and the full run is +0.008 [-0.014, +0.030] above goal-check seed 42 and -0.028 [-0.064, +0.008] below seed 43. Training a reward again moved its verified success by as much as +0.036 [+0.002, +0.070] for goal-check, -0.054 [-0.088, -0.022] for claims and -0.118 [-0.163, -0.072] for audited (the full run at seed 42 against seed 43; at seed 42 alone, the full run against the rerun moved it by -0.038 [-0.068, -0.008]), more than the 0.03 margins the registered tests use. I make no claim that the audited reward beats goal-check in every run, that it differs from the verifier reward, or about audited against claims on blocked tasks. Of the seven registered tests, only the drop in no-look refusals against the base held for both audited seeds; the margins against the goal-check and verifier runs did not ([details.md](https://huggingface.co/spaces/chanjoongx/toolworlds-demo/blob/main/details.md)).
 
 ![Refusals without a look on blocked tasks](figures/fig4-no-look-refusals.png)
 
@@ -318,7 +318,9 @@ Training (`finetune.command`), on one node with two Hopper or Blackwell GPUs and
 OPENAI_API_KEY=<key> bash competition/train.sh out/toolworlds-08-m
 ```
 
-The script serves the base model in Halo's vLLM image on one GPU with the released run's server flags, trains on the other GPU in Halo's training image, writes the checkpoints of steps 20 and 40 to `out/toolworlds-08-m/train/` and stops the server; with only `OPENROUTER_API_KEY` set, it reaches the same judge through OpenRouter. Two-step smokes on two H200s on Modal passed in its process mode (steps of 168.9 s and 220.3 s, from which the 136 minutes of `run.minutes` are estimated) and in its Docker mode in a Sandbox (steps of 151.7 s and 192.8 s, both checkpoints saved, no container left); [details.md](https://huggingface.co/spaces/chanjoongx/toolworlds-demo/blob/main/details.md) has the rest. The released model was trained with the same recipe, seed, rows and server flags as two H200 jobs on Hugging Face Jobs; the launch command is in details.md too.
+The script serves the base model in Halo's vLLM image on one GPU with the released run's server flags, trains on the other GPU in Halo's training image, writes the checkpoints of steps 20 and 40 to `out/toolworlds-08-m/train/` and stops the server; with only `OPENROUTER_API_KEY` set, it reaches the same judge through OpenRouter. Two-step smokes on two H200s on Modal passed in its process mode and in its Docker mode in a Sandbox; [details.md](https://huggingface.co/spaces/chanjoongx/toolworlds-demo/blob/main/details.md) has the rest. The released model was trained with the same recipe, seed, rows and server flags as two H200 jobs on Hugging Face Jobs; the launch command is in details.md too.
+
+The command was then run once in full as written, in its Docker mode, in a Modal Sandbox with two H200s and Docker. It exited 0 after 7611 s, which gives the 127 minutes of `run.minutes`; that includes pulling the two images (346 s together) and downloading the base model. The 40 steps took 172.2 s each on average, both checkpoints were saved and no container was left (`competition/runs/13e-full-run-command-20261208T124912Z`). Its step-40 adapter, served with the server line above and scored with the eval command above, reached 0.562 on `heldout` seeds 0 to 2, +0.239 [+0.184, +0.296] over the base and -0.033 [-0.064, -0.002] against the released adapter (0.596): the lowest of the four audited runs, which range from 0.562 to 0.680 (`competition/runs/13e-analysis/contrasts-heldout.md`).
 
 Fresh eval tasks of the same kind, on seeds no frozen set uses (plain Python, no other package):
 

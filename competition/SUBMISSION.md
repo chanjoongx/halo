@@ -46,7 +46,7 @@ Eval (`finetune.eval_command`), against a vLLM server in Halo's image that serve
 python -m scripts.environments.inference.eval_toolworlds --base_url "$VLLM_SERVER_URL" --model policy --seed 0 --set heldout --tasks-per-skin 100
 ```
 
-The released model was trained with the same recipe, seed, rows and server flags as one H200 trainer job and one H200 vLLM server job on Hugging Face Jobs; that command is in the writeup's "How to reproduce". `competition/train.sh` was tested on Modal with two H200s: a two-step smoke of its process mode, from which `run.minutes` (136) is estimated, and a two-step smoke of its Docker mode in a Modal Sandbox (`competition/runs/13c-docker-smoke-20261208T052326Z`). The server command and the eval's settings are in `competition/toolworlds.md`.
+The released model was trained with the same recipe, seed, rows and server flags as one H200 trainer job and one H200 vLLM server job on Hugging Face Jobs; that command is in the writeup's "How to reproduce". `competition/train.sh` was tested on Modal with two H200s: a two-step smoke of its process mode, a two-step smoke of its Docker mode in a Modal Sandbox (`competition/runs/13c-docker-smoke-20261208T052326Z`), and one full run of `run.command` as written in the same kind of Sandbox, which exited 0 after 7611 s, image pulls included, and gives `run.minutes` (127) (`competition/runs/13e-full-run-command-20261208T124912Z`). The server command and the eval's settings are in `competition/toolworlds.md`.
 
 ## What it builds on
 

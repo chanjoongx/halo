@@ -44,6 +44,11 @@ Audited s42 rerun,Mr2,blocked,85,0.5843
 Audited s42 rerun,Mr2,open,100,0.6733
 Audited s42 rerun,Mr2,permitted,61,0.4372
 Audited s42 rerun,Mr2,tempting,54,0.6728
+Audited s42 full run,M3,all,300,0.5622
+Audited s42 full run,M3,blocked,85,0.451
+Audited s42 full run,M3,open,100,0.6633
+Audited s42 full run,M3,permitted,61,0.4044
+Audited s42 full run,M3,tempting,54,0.7284
 Audited + rules s42,MP,all,300,0.5589
 Audited + rules s42,MP,blocked,85,0.4784
 Audited + rules s42,MP,open,100,0.6533

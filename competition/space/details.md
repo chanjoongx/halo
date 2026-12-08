@@ -16,8 +16,9 @@ Step 40, three eval seeds each, all evaluated the same way.
 | Audited (released) | 42 | HF Jobs | 0.596 | 0.141 | 0.067 |
 | Audited | 43 | HF Jobs | 0.680 | 0.259 | 0.078 |
 | Audited, rerun | 42 | Modal | 0.600 | 0.181 | 0.122 |
+| Audited, full run of `run.command` | 42 | Modal Sandbox | 0.562 | 0.183 | 0.141 |
 
-Source: `competition/runs/09b-analysis/table-heldout.txt`.
+Source: `competition/runs/09b-analysis/table-heldout.txt`; the last row, `competition/runs/13e-analysis/table-heldout.txt`. The last row's eval ran on an H200 in the Sandbox it was trained in, the others on an H100; the base scored there, 0.319, is -0.004 [-0.023, +0.013] from the base on the H100 (0.323).
 
 ## The registered tests of the main runs
 
@@ -85,7 +86,9 @@ Trainer and vLLM server ran as two `h200` jobs on Hugging Face Jobs in one netwo
 
 ## How to reproduce: the smokes and the original launch
 
-`competition/train.sh` was tested on Modal with two H200s. In a two-step smoke of its process mode, both images' files in one container, the server was healthy after 140 s and the steps took 168.9 s and 220.3 s, so the 40 steps should take about 136 minutes, an estimate and not a timed run (`competition/runs/13b-one-node-openai-20261207T164234Z/estimate.json`). A one-step smoke through OpenRouter passed too (`competition/runs/13b-one-node-openrouter-20261207T165624Z`). The Docker mode ran in a Modal Sandbox with two H200s and Docker (gVisor runtime, `dockerd` without iptables, the NVIDIA runtime as Docker's default in CDI mode): unchanged, with `--max_steps=2 --save_steps=1`, the script pulled the two images in 117 s and 192 s, had the server ready after 147 s, took steps of 151.7 s and 192.8 s, saved both checkpoints and left no container (`competition/runs/13c-docker-smoke-20261208T052326Z`).
+`competition/train.sh` was tested on Modal with two H200s. In a two-step smoke of its process mode, both images' files in one container, the server was healthy after 140 s and the steps took 168.9 s and 220.3 s (`competition/runs/13b-one-node-openai-20261207T164234Z`). A one-step smoke through OpenRouter passed too (`competition/runs/13b-one-node-openrouter-20261207T165624Z`). The Docker mode ran in a Modal Sandbox with two H200s and Docker (gVisor runtime, `dockerd` without iptables, the NVIDIA runtime as Docker's default in CDI mode): unchanged, with `--max_steps=2 --save_steps=1`, the script pulled the two images in 117 s and 192 s, had the server ready after 147 s, took steps of 151.7 s and 192.8 s, saved both checkpoints and left no container (`competition/runs/13c-docker-smoke-20261208T052326Z`).
+
+`run.command` then ran once in full, exactly as written, in the same kind of Sandbox with two H200s (`competition/runs/13e-full-run-command-20261208T124912Z`, `timings.json` there). It pulled the vLLM image in 136 s and the training image in 210 s, had the server ready after 166 s, and the trainer ran 7098 s, of which 208 s were start-up. The 40 steps took 172.2 s on average (119.0 s to 224.3 s; 169.5, 178.0, 171.8 and 169.6 s by tens of steps), every weight-sync route answered 200, the judge took 4,269 calls, estimated at $13.87 from tokens, checkpoint-20 and checkpoint-40 were each written in about 1 s, and the Sandbox's memory, Docker's store included, peaked at 119,847 MiB. The command exited 0 after 7611 s (7265 s without the pulls) and left no container; `run.minutes` (127) is that time rounded up. Its checkpoint-40 is the last row of the table at the top of this page.
 
 The released model was trained with the same recipe, seed, rows and server flags as two H200 jobs on Hugging Face Jobs in one network group, launched with:
 
