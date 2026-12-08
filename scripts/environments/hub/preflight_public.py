@@ -28,6 +28,7 @@ import sys
 import tarfile
 import tempfile
 import urllib.error
+import urllib.parse
 import urllib.request
 
 import modal
@@ -63,6 +64,7 @@ EMAIL = re.compile(
 LOOSE_ADDRESS = r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}"
 RESERVED = ("example.com", "example.org", "example.net")
 RESERVED_SUFFIXES = (".example", ".test", ".invalid", ".localhost")
+LOOPBACK = ("127.0.0.1", "localhost", "0.0.0.0")
 # Hits accepted on purpose, each with its reason; they are listed in the report but do not fail the check.
 ACCEPTED_NAME_IN_HISTORY = {
     "d2c5a91fc2fb competition/runs/05-adapter-dev-s0-20261203T032238Z/modal_run.log": (
@@ -260,10 +262,12 @@ def _hub_repo_link(url: str) -> bool:
 
 
 def _links() -> list[str]:
+    """Every web link in the public text; a loopback address (a server URL in a command) is not a link."""
     found = []
     for path in [*WRITEUP, *CARDS, *SPACE_TEXT]:
         for url in URL.findall(_git("show", f"HEAD:{path}")):
-            found.append(url.rstrip(".,;:"))
+            if urllib.parse.urlsplit(url).hostname not in LOOPBACK:
+                found.append(url.rstrip(".,;:"))
     return sorted(set(found))
 
 
