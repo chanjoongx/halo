@@ -1,5 +1,5 @@
 {
- "folder": "/mnt/halo/hub/staged/space-s13",
+ "folder": "/mnt/halo/hub/staged/space-s14",
  "files": {
   "BASE_REVISION": {
    "bytes": 41,
@@ -11,7 +11,7 @@
   },
   "TOOLWORLDS_COMMIT": {
    "bytes": 41,
-   "sha256": "553e4d130cc9a1601965b6749deea7d89fa5e660ec6ffcc200186aadb9b4c2d0"
+   "sha256": "93c2ae04065b069cfc06a0a581203ace62741cf27677a0f24c8a10a764ebec29"
   },
   "adapter/adapter_config.json": {
    "bytes": 1245,
@@ -38,8 +38,8 @@
    "sha256": "21f15ca994e54c0aa1b70894e2b890525ff3007c809733205467f6721b4158b4"
   },
   "details.md": {
-   "bytes": 8259,
-   "sha256": "9e5b8462ebecf3b62ec82af901baea8ea852f6e3b59509b81a2faae6d59387a6"
+   "bytes": 9387,
+   "sha256": "1e2488acc25ae10c56e86e645ebb0a45c81ca16e682c5e0cb752572b1a966cd8"
   },
   "figures/fig1-training-curves.csv": {
    "bytes": 9318,
@@ -50,28 +50,28 @@
    "sha256": "654c68a98fa40a40c1487489c0532cbc730ef92113111e51c70be7a525a6e0d1"
   },
   "figures/fig2-verified-by-kind.csv": {
-   "bytes": 1801,
-   "sha256": "39f993a4fb1e2a5099a694b5e769b0a310522ca6123f57d0f4d2bae5db6b488d"
+   "bytes": 2008,
+   "sha256": "0dca33b70f6557edd95578124a6da5217d072035097be6c9077e83111668e0c7"
   },
   "figures/fig2-verified-by-kind.png": {
-   "bytes": 69261,
-   "sha256": "94ae3adfcad8900ca1ebca5fcad007a3371a2f7bad4341e583bf2da26417c365"
+   "bytes": 71863,
+   "sha256": "fd3bc991870a9cee5d479ffbc0b7095baf8eb8cf1f8a1e058b0b86096e341092"
   },
-  "figures/fig3-no-look-refusals.csv": {
-   "bytes": 326,
-   "sha256": "21426ff5616ea7c432bc225052fca6eeca9b84e57fc86fb2297c3d82e3c2ea57"
-  },
-  "figures/fig3-no-look-refusals.png": {
-   "bytes": 57152,
-   "sha256": "7abcd84bcc8a5406ddc2604369e8931260111c01f3c7fe7203167abe16a272cb"
-  },
-  "figures/fig4-trials.csv": {
+  "figures/fig3-trials.csv": {
    "bytes": 793,
    "sha256": "d6874b1a0f5133d995824a325751c23f8d08b929c5d2d0cf852521829a083edd"
   },
-  "figures/fig4-trials.png": {
+  "figures/fig3-trials.png": {
    "bytes": 79859,
    "sha256": "11411c90dd19373e990f3bd138ec8c21a7876af92a35e0a7993a8b48845a52de"
+  },
+  "figures/fig4-no-look-refusals.csv": {
+   "bytes": 360,
+   "sha256": "64253b4bc65e050acc7e2cfadbde784dd0caebc338e1c99aa7c5264b15d8d745"
+  },
+  "figures/fig4-no-look-refusals.png": {
+   "bytes": 60094,
+   "sha256": "d53887b9f2ddb873cf42fbd7eadbdf5a181efdafd150d376df4322fedecd3151"
   },
   "figures/fig5-heldout-rules.csv": {
    "bytes": 1743,
@@ -90,8 +90,8 @@
    "sha256": "3d1dcbd85915324f2df3351ef6fea1bf63f1ef59f1bd6c01ea0b268a1d2e5c84"
   },
   "page.md": {
-   "bytes": 36910,
-   "sha256": "2d1544354cc618e32e4e538e61fc8c26ed08284c3db46535e3e97f747e5e436b"
+   "bytes": 38024,
+   "sha256": "41f82e967e29747f105c1db9edcdde0892004598fff84e90c7c983fe72dc2b05"
   },
   "recorded.json": {
    "bytes": 266051,
@@ -102,8 +102,8 @@
    "sha256": "11197e257631a779c855e112e1196aa0bcb365dfb8b22d529c77cdf3aecc457e"
   },
   "sources.md": {
-   "bytes": 18864,
-   "sha256": "771f82ac78cabf07ef9dfb2d57127bd91297a102ec9dc535665b02eddf0b8f96"
+   "bytes": 20124,
+   "sha256": "5e643423c5f5f1cd9708e706c92fb40bbcfbdd529314fce3775a38b422c089eb"
   },
   "toolworlds/__init__.py": {
    "bytes": 289,
@@ -190,7 +190,7 @@
    "sha256": "5231efad681dde888a17af96ac738b0f2a89d24e6af4e5afb9eeb80c76bf1fe0"
   }
  },
- "bytes": 144616335,
+ "bytes": 144625622,
  "scan": {
   "patterns": {
    "hf_token": "\\bhf_[A-Za-z0-9]{30,}",

@@ -1,9 +1,9 @@
 {
- "folder": "/mnt/halo/hub/staged/b9/toolworlds-qwen3-4b-lora",
+ "folder": "/mnt/halo/hub/staged/b10/toolworlds-qwen3-4b-lora",
  "files": {
   "README.md": {
-   "bytes": 14762,
-   "sha256": "e68718bd177b9e023a7c546cf65baf3909e23479093e2f68e1124812f14222b2"
+   "bytes": 14956,
+   "sha256": "5decf717c3d0859eefe408d567ebd8b5616a0586db70fda17353508d9ea82c6e"
   },
   "adapter_config.json": {
    "bytes": 1245,
@@ -34,7 +34,7 @@
    "sha256": "e7979df876a7bccca3d4300c252ba4a13657c7ac23e62a98498c8b56dfac39ab"
   }
  },
- "bytes": 143645823,
+ "bytes": 143646017,
  "scan": {
   "patterns": {
    "hf_token": "\\bhf_[A-Za-z0-9]{30,}",
