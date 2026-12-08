@@ -1,0 +1,2 @@
+checkpoint-20 first_write=1796738339.577 last_write=1796738340.826 span_s=1.2 mib=390
+checkpoint-40 first_write=1796741753.559 last_write=1796741754.672 span_s=1.1 mib=390

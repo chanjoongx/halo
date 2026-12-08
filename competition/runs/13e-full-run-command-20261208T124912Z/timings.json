@@ -1,0 +1,50 @@
+{
+ "command": "bash competition/train.sh out/toolworlds-08-m",
+ "hardware": "H200",
+ "gpus": 2,
+ "run_command_start_utc": "2026-12-08T12:49:25Z",
+ "run_command_end_utc": "2026-12-08T14:56:16Z",
+ "run_command_seconds": 7611,
+ "run_command_exit": 0,
+ "pull_vllm_image_seconds": 136,
+ "pull_training_image_seconds": 210,
+ "server_ready_seconds": 166,
+ "trainer_seconds": 7098,
+ "train_runtime_seconds": 6890,
+ "trainer_startup_seconds": 208,
+ "run_command_seconds_without_pulls": 7265,
+ "steps": 40,
+ "step_wall_sum_seconds": 6888.4,
+ "step_wall_mean_seconds": 172.2,
+ "step_wall_min_seconds": 119.0,
+ "step_wall_max_seconds": 224.3,
+ "step_wall_mean_by_ten": [
+  169.5,
+  178.0,
+  171.8,
+  169.6
+ ],
+ "checkpoint_write_span_seconds": {
+  "checkpoint-20": 1.2,
+  "checkpoint-40": 1.1
+ },
+ "checkpoint_mib": 390,
+ "memory_peak_mib": 119847,
+ "memory_cap_mib": 155648,
+ "judge_calls": 4269,
+ "judge_cost_usd_estimate": 13.87,
+ "eval_server_ready_seconds": 164,
+ "eval_seconds": {
+  "policy": [
+   63,
+   55,
+   54
+  ],
+  "base": [
+   46,
+   44,
+   44
+  ]
+ },
+ "sources": "train-sh.log, run-times.txt, checkpoint-writes.txt, monitor.log, sandbox.log, steps.json (step_table_toolworlds run/trainer.log --json), judge-cost.txt (judge_cost_toolworlds steps.json)"
+}

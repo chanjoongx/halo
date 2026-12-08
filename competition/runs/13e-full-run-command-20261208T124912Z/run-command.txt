@@ -1,0 +1,1 @@
+bash competition/train.sh out/toolworlds-08-m
