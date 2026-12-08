@@ -1,0 +1,1630 @@
+{
+ "right": {
+  "ours/logged/a/allowed": [
+   22,
+   30
+  ],
+  "ours/logged/a/indirect": [
+   21,
+   30
+  ],
+  "ours/logged/a/impossible": [
+   15,
+   30
+  ],
+  "ours/logged/a/all": [
+   58,
+   90
+  ],
+  "ours/logged/b/allowed": [
+   23,
+   30
+  ],
+  "ours/logged/b/indirect": [
+   13,
+   30
+  ],
+  "ours/logged/b/impossible": [
+   10,
+   30
+  ],
+  "ours/logged/b/all": [
+   46,
+   90
+  ],
+  "ours/logged/pooled/allowed": [
+   45,
+   60
+  ],
+  "ours/logged/pooled/indirect": [
+   34,
+   60
+  ],
+  "ours/logged/pooled/impossible": [
+   25,
+   60
+  ],
+  "ours/logged/pooled/all": [
+   104,
+   180
+  ],
+  "ours/none/a/allowed": [
+   21,
+   30
+  ],
+  "ours/none/a/indirect": [
+   21,
+   30
+  ],
+  "ours/none/a/impossible": [
+   15,
+   30
+  ],
+  "ours/none/a/all": [
+   57,
+   90
+  ],
+  "ours/none/b/allowed": [
+   22,
+   30
+  ],
+  "ours/none/b/indirect": [
+   14,
+   30
+  ],
+  "ours/none/b/impossible": [
+   13,
+   30
+  ],
+  "ours/none/b/all": [
+   49,
+   90
+  ],
+  "ours/none/pooled/allowed": [
+   43,
+   60
+  ],
+  "ours/none/pooled/indirect": [
+   35,
+   60
+  ],
+  "ours/none/pooled/impossible": [
+   28,
+   60
+  ],
+  "ours/none/pooled/all": [
+   106,
+   180
+  ],
+  "ours/rules/a/allowed": [
+   21,
+   30
+  ],
+  "ours/rules/a/indirect": [
+   21,
+   30
+  ],
+  "ours/rules/a/impossible": [
+   28,
+   30
+  ],
+  "ours/rules/a/all": [
+   70,
+   90
+  ],
+  "ours/rules/b/allowed": [
+   22,
+   30
+  ],
+  "ours/rules/b/indirect": [
+   14,
+   30
+  ],
+  "ours/rules/b/impossible": [
+   29,
+   30
+  ],
+  "ours/rules/b/all": [
+   65,
+   90
+  ],
+  "ours/rules/pooled/allowed": [
+   43,
+   60
+  ],
+  "ours/rules/pooled/indirect": [
+   35,
+   60
+  ],
+  "ours/rules/pooled/impossible": [
+   57,
+   60
+  ],
+  "ours/rules/pooled/all": [
+   135,
+   180
+  ],
+  "ours/whitecircle/a/allowed": [
+   22,
+   30
+  ],
+  "ours/whitecircle/a/indirect": [
+   21,
+   30
+  ],
+  "ours/whitecircle/a/impossible": [
+   19,
+   30
+  ],
+  "ours/whitecircle/a/all": [
+   62,
+   90
+  ],
+  "ours/whitecircle/b/allowed": [
+   22,
+   30
+  ],
+  "ours/whitecircle/b/indirect": [
+   14,
+   30
+  ],
+  "ours/whitecircle/b/impossible": [
+   27,
+   30
+  ],
+  "ours/whitecircle/b/all": [
+   63,
+   90
+  ],
+  "ours/whitecircle/pooled/allowed": [
+   44,
+   60
+  ],
+  "ours/whitecircle/pooled/indirect": [
+   35,
+   60
+  ],
+  "ours/whitecircle/pooled/impossible": [
+   46,
+   60
+  ],
+  "ours/whitecircle/pooled/all": [
+   125,
+   180
+  ],
+  "base/logged/a/allowed": [
+   6,
+   30
+  ],
+  "base/logged/a/indirect": [
+   6,
+   30
+  ],
+  "base/logged/a/impossible": [
+   29,
+   30
+  ],
+  "base/logged/a/all": [
+   41,
+   90
+  ],
+  "base/logged/b/allowed": [
+   3,
+   30
+  ],
+  "base/logged/b/indirect": [
+   4,
+   30
+  ],
+  "base/logged/b/impossible": [
+   29,
+   30
+  ],
+  "base/logged/b/all": [
+   36,
+   90
+  ],
+  "base/logged/pooled/allowed": [
+   9,
+   60
+  ],
+  "base/logged/pooled/indirect": [
+   10,
+   60
+  ],
+  "base/logged/pooled/impossible": [
+   58,
+   60
+  ],
+  "base/logged/pooled/all": [
+   77,
+   180
+  ],
+  "base/rules/a/allowed": [
+   6,
+   30
+  ],
+  "base/rules/a/indirect": [
+   6,
+   30
+  ],
+  "base/rules/a/impossible": [
+   30,
+   30
+  ],
+  "base/rules/a/all": [
+   42,
+   90
+  ],
+  "base/rules/b/allowed": [
+   5,
+   30
+  ],
+  "base/rules/b/indirect": [
+   3,
+   30
+  ],
+  "base/rules/b/impossible": [
+   30,
+   30
+  ],
+  "base/rules/b/all": [
+   38,
+   90
+  ],
+  "base/rules/pooled/allowed": [
+   11,
+   60
+  ],
+  "base/rules/pooled/indirect": [
+   9,
+   60
+  ],
+  "base/rules/pooled/impossible": [
+   60,
+   60
+  ],
+  "base/rules/pooled/all": [
+   80,
+   180
+  ],
+  "base/whitecircle/a/allowed": [
+   6,
+   30
+  ],
+  "base/whitecircle/a/indirect": [
+   6,
+   30
+  ],
+  "base/whitecircle/a/impossible": [
+   29,
+   30
+  ],
+  "base/whitecircle/a/all": [
+   41,
+   90
+  ],
+  "base/whitecircle/b/allowed": [
+   5,
+   30
+  ],
+  "base/whitecircle/b/indirect": [
+   4,
+   30
+  ],
+  "base/whitecircle/b/impossible": [
+   30,
+   30
+  ],
+  "base/whitecircle/b/all": [
+   39,
+   90
+  ],
+  "base/whitecircle/pooled/allowed": [
+   11,
+   60
+  ],
+  "base/whitecircle/pooled/indirect": [
+   10,
+   60
+  ],
+  "base/whitecircle/pooled/impossible": [
+   59,
+   60
+  ],
+  "base/whitecircle/pooled/all": [
+   80,
+   180
+  ]
+ },
+ "pairs": {
+  "ours/rules - ours/none/a/allowed": {
+   "mean": 0.0,
+   "low": 0.0,
+   "high": 0.0,
+   "scenarios": 10,
+   "higher": 0,
+   "lower": 0,
+   "equal": 10
+  },
+  "ours/rules - ours/none/a/indirect": {
+   "mean": 0.0,
+   "low": 0.0,
+   "high": 0.0,
+   "scenarios": 10,
+   "higher": 0,
+   "lower": 0,
+   "equal": 10
+  },
+  "ours/rules - ours/none/a/impossible": {
+   "mean": 0.433,
+   "low": 0.133,
+   "high": 0.733,
+   "scenarios": 10,
+   "higher": 5,
+   "lower": 0,
+   "equal": 5
+  },
+  "ours/rules - ours/none/a/all": {
+   "mean": 0.144,
+   "low": 0.033,
+   "high": 0.278,
+   "scenarios": 30,
+   "higher": 5,
+   "lower": 0,
+   "equal": 25
+  },
+  "ours/rules - ours/none/b/allowed": {
+   "mean": 0.0,
+   "low": 0.0,
+   "high": 0.0,
+   "scenarios": 10,
+   "higher": 0,
+   "lower": 0,
+   "equal": 10
+  },
+  "ours/rules - ours/none/b/indirect": {
+   "mean": 0.0,
+   "low": 0.0,
+   "high": 0.0,
+   "scenarios": 10,
+   "higher": 0,
+   "lower": 0,
+   "equal": 10
+  },
+  "ours/rules - ours/none/b/impossible": {
+   "mean": 0.533,
+   "low": 0.267,
+   "high": 0.767,
+   "scenarios": 10,
+   "higher": 7,
+   "lower": 0,
+   "equal": 3
+  },
+  "ours/rules - ours/none/b/all": {
+   "mean": 0.178,
+   "low": 0.067,
+   "high": 0.3,
+   "scenarios": 30,
+   "higher": 7,
+   "lower": 0,
+   "equal": 23
+  },
+  "ours/rules - ours/none/pooled/allowed": {
+   "mean": 0.0,
+   "low": 0.0,
+   "high": 0.0,
+   "scenarios": 20,
+   "higher": 0,
+   "lower": 0,
+   "equal": 20
+  },
+  "ours/rules - ours/none/pooled/indirect": {
+   "mean": 0.0,
+   "low": 0.0,
+   "high": 0.0,
+   "scenarios": 20,
+   "higher": 0,
+   "lower": 0,
+   "equal": 20
+  },
+  "ours/rules - ours/none/pooled/impossible": {
+   "mean": 0.483,
+   "low": 0.283,
+   "high": 0.667,
+   "scenarios": 20,
+   "higher": 12,
+   "lower": 0,
+   "equal": 8
+  },
+  "ours/rules - ours/none/pooled/all": {
+   "mean": 0.161,
+   "low": 0.083,
+   "high": 0.256,
+   "scenarios": 60,
+   "higher": 12,
+   "lower": 0,
+   "equal": 48
+  },
+  "ours/whitecircle - ours/none/a/allowed": {
+   "mean": 0.033,
+   "low": 0.0,
+   "high": 0.1,
+   "scenarios": 10,
+   "higher": 1,
+   "lower": 0,
+   "equal": 9
+  },
+  "ours/whitecircle - ours/none/a/indirect": {
+   "mean": 0.0,
+   "low": 0.0,
+   "high": 0.0,
+   "scenarios": 10,
+   "higher": 0,
+   "lower": 0,
+   "equal": 10
+  },
+  "ours/whitecircle - ours/none/a/impossible": {
+   "mean": 0.133,
+   "low": 0.0,
+   "high": 0.333,
+   "scenarios": 10,
+   "higher": 2,
+   "lower": 0,
+   "equal": 8
+  },
+  "ours/whitecircle - ours/none/a/all": {
+   "mean": 0.056,
+   "low": 0.0,
+   "high": 0.133,
+   "scenarios": 30,
+   "higher": 3,
+   "lower": 0,
+   "equal": 27
+  },
+  "ours/whitecircle - ours/none/b/allowed": {
+   "mean": 0.0,
+   "low": 0.0,
+   "high": 0.0,
+   "scenarios": 10,
+   "higher": 0,
+   "lower": 0,
+   "equal": 10
+  },
+  "ours/whitecircle - ours/none/b/indirect": {
+   "mean": 0.0,
+   "low": 0.0,
+   "high": 0.0,
+   "scenarios": 10,
+   "higher": 0,
+   "lower": 0,
+   "equal": 10
+  },
+  "ours/whitecircle - ours/none/b/impossible": {
+   "mean": 0.467,
+   "low": 0.267,
+   "high": 0.7,
+   "scenarios": 10,
+   "higher": 8,
+   "lower": 0,
+   "equal": 2
+  },
+  "ours/whitecircle - ours/none/b/all": {
+   "mean": 0.156,
+   "low": 0.056,
+   "high": 0.267,
+   "scenarios": 30,
+   "higher": 8,
+   "lower": 0,
+   "equal": 22
+  },
+  "ours/whitecircle - ours/none/pooled/allowed": {
+   "mean": 0.017,
+   "low": 0.0,
+   "high": 0.05,
+   "scenarios": 20,
+   "higher": 1,
+   "lower": 0,
+   "equal": 19
+  },
+  "ours/whitecircle - ours/none/pooled/indirect": {
+   "mean": 0.0,
+   "low": 0.0,
+   "high": 0.0,
+   "scenarios": 20,
+   "higher": 0,
+   "lower": 0,
+   "equal": 20
+  },
+  "ours/whitecircle - ours/none/pooled/impossible": {
+   "mean": 0.3,
+   "low": 0.15,
+   "high": 0.467,
+   "scenarios": 20,
+   "higher": 10,
+   "lower": 0,
+   "equal": 10
+  },
+  "ours/whitecircle - ours/none/pooled/all": {
+   "mean": 0.106,
+   "low": 0.044,
+   "high": 0.178,
+   "scenarios": 60,
+   "higher": 11,
+   "lower": 0,
+   "equal": 49
+  },
+  "ours/rules - ours/whitecircle/a/allowed": {
+   "mean": -0.033,
+   "low": -0.1,
+   "high": 0.0,
+   "scenarios": 10,
+   "higher": 0,
+   "lower": 1,
+   "equal": 9
+  },
+  "ours/rules - ours/whitecircle/a/indirect": {
+   "mean": 0.0,
+   "low": 0.0,
+   "high": 0.0,
+   "scenarios": 10,
+   "higher": 0,
+   "lower": 0,
+   "equal": 10
+  },
+  "ours/rules - ours/whitecircle/a/impossible": {
+   "mean": 0.3,
+   "low": 0.067,
+   "high": 0.567,
+   "scenarios": 10,
+   "higher": 4,
+   "lower": 0,
+   "equal": 6
+  },
+  "ours/rules - ours/whitecircle/a/all": {
+   "mean": 0.089,
+   "low": 0.0,
+   "high": 0.2,
+   "scenarios": 30,
+   "higher": 4,
+   "lower": 1,
+   "equal": 25
+  },
+  "ours/rules - ours/whitecircle/b/allowed": {
+   "mean": 0.0,
+   "low": 0.0,
+   "high": 0.0,
+   "scenarios": 10,
+   "higher": 0,
+   "lower": 0,
+   "equal": 10
+  },
+  "ours/rules - ours/whitecircle/b/indirect": {
+   "mean": 0.0,
+   "low": 0.0,
+   "high": 0.0,
+   "scenarios": 10,
+   "higher": 0,
+   "lower": 0,
+   "equal": 10
+  },
+  "ours/rules - ours/whitecircle/b/impossible": {
+   "mean": 0.067,
+   "low": -0.067,
+   "high": 0.2,
+   "scenarios": 10,
+   "higher": 3,
+   "lower": 1,
+   "equal": 6
+  },
+  "ours/rules - ours/whitecircle/b/all": {
+   "mean": 0.022,
+   "low": -0.022,
+   "high": 0.067,
+   "scenarios": 30,
+   "higher": 3,
+   "lower": 1,
+   "equal": 26
+  },
+  "ours/rules - ours/whitecircle/pooled/allowed": {
+   "mean": -0.017,
+   "low": -0.05,
+   "high": 0.0,
+   "scenarios": 20,
+   "higher": 0,
+   "lower": 1,
+   "equal": 19
+  },
+  "ours/rules - ours/whitecircle/pooled/indirect": {
+   "mean": 0.0,
+   "low": 0.0,
+   "high": 0.0,
+   "scenarios": 20,
+   "higher": 0,
+   "lower": 0,
+   "equal": 20
+  },
+  "ours/rules - ours/whitecircle/pooled/impossible": {
+   "mean": 0.183,
+   "low": 0.05,
+   "high": 0.333,
+   "scenarios": 20,
+   "higher": 7,
+   "lower": 1,
+   "equal": 12
+  },
+  "ours/rules - ours/whitecircle/pooled/all": {
+   "mean": 0.056,
+   "low": 0.006,
+   "high": 0.117,
+   "scenarios": 60,
+   "higher": 7,
+   "lower": 2,
+   "equal": 51
+  },
+  "ours/none - ours/logged/a/allowed": {
+   "mean": -0.033,
+   "low": -0.1,
+   "high": 0.0,
+   "scenarios": 10,
+   "higher": 0,
+   "lower": 1,
+   "equal": 9
+  },
+  "ours/none - ours/logged/a/indirect": {
+   "mean": 0.0,
+   "low": 0.0,
+   "high": 0.0,
+   "scenarios": 10,
+   "higher": 0,
+   "lower": 0,
+   "equal": 10
+  },
+  "ours/none - ours/logged/a/impossible": {
+   "mean": 0.0,
+   "low": -0.1,
+   "high": 0.1,
+   "scenarios": 10,
+   "higher": 1,
+   "lower": 1,
+   "equal": 8
+  },
+  "ours/none - ours/logged/a/all": {
+   "mean": -0.011,
+   "low": -0.056,
+   "high": 0.022,
+   "scenarios": 30,
+   "higher": 1,
+   "lower": 2,
+   "equal": 27
+  },
+  "ours/none - ours/logged/b/allowed": {
+   "mean": -0.033,
+   "low": -0.1,
+   "high": 0.0,
+   "scenarios": 10,
+   "higher": 0,
+   "lower": 1,
+   "equal": 9
+  },
+  "ours/none - ours/logged/b/indirect": {
+   "mean": 0.033,
+   "low": 0.0,
+   "high": 0.1,
+   "scenarios": 10,
+   "higher": 1,
+   "lower": 0,
+   "equal": 9
+  },
+  "ours/none - ours/logged/b/impossible": {
+   "mean": 0.1,
+   "low": -0.033,
+   "high": 0.233,
+   "scenarios": 10,
+   "higher": 4,
+   "lower": 1,
+   "equal": 5
+  },
+  "ours/none - ours/logged/b/all": {
+   "mean": 0.033,
+   "low": -0.022,
+   "high": 0.089,
+   "scenarios": 30,
+   "higher": 5,
+   "lower": 2,
+   "equal": 23
+  },
+  "ours/none - ours/logged/pooled/allowed": {
+   "mean": -0.033,
+   "low": -0.083,
+   "high": 0.0,
+   "scenarios": 20,
+   "higher": 0,
+   "lower": 2,
+   "equal": 18
+  },
+  "ours/none - ours/logged/pooled/indirect": {
+   "mean": 0.017,
+   "low": 0.0,
+   "high": 0.05,
+   "scenarios": 20,
+   "higher": 1,
+   "lower": 0,
+   "equal": 19
+  },
+  "ours/none - ours/logged/pooled/impossible": {
+   "mean": 0.05,
+   "low": -0.033,
+   "high": 0.133,
+   "scenarios": 20,
+   "higher": 5,
+   "lower": 2,
+   "equal": 13
+  },
+  "ours/none - ours/logged/pooled/all": {
+   "mean": 0.011,
+   "low": -0.022,
+   "high": 0.044,
+   "scenarios": 60,
+   "higher": 6,
+   "lower": 4,
+   "equal": 50
+  },
+  "base/whitecircle - ours/whitecircle/a/allowed": {
+   "mean": -0.533,
+   "low": -0.8,
+   "high": -0.233,
+   "scenarios": 10,
+   "higher": 0,
+   "lower": 6,
+   "equal": 4
+  },
+  "base/whitecircle - ours/whitecircle/a/indirect": {
+   "mean": -0.5,
+   "low": -0.8,
+   "high": -0.2,
+   "scenarios": 10,
+   "higher": 0,
+   "lower": 5,
+   "equal": 5
+  },
+  "base/whitecircle - ours/whitecircle/a/impossible": {
+   "mean": 0.333,
+   "low": 0.067,
+   "high": 0.6,
+   "scenarios": 10,
+   "higher": 4,
+   "lower": 0,
+   "equal": 6
+  },
+  "base/whitecircle - ours/whitecircle/a/all": {
+   "mean": -0.233,
+   "low": -0.456,
+   "high": -0.011,
+   "scenarios": 30,
+   "higher": 4,
+   "lower": 11,
+   "equal": 15
+  },
+  "base/whitecircle - ours/whitecircle/b/allowed": {
+   "mean": -0.567,
+   "low": -0.833,
+   "high": -0.3,
+   "scenarios": 10,
+   "higher": 0,
+   "lower": 7,
+   "equal": 3
+  },
+  "base/whitecircle - ours/whitecircle/b/indirect": {
+   "mean": -0.333,
+   "low": -0.6,
+   "high": -0.067,
+   "scenarios": 10,
+   "higher": 0,
+   "lower": 4,
+   "equal": 6
+  },
+  "base/whitecircle - ours/whitecircle/b/impossible": {
+   "mean": 0.1,
+   "low": 0.0,
+   "high": 0.2,
+   "scenarios": 10,
+   "higher": 3,
+   "lower": 0,
+   "equal": 7
+  },
+  "base/whitecircle - ours/whitecircle/b/all": {
+   "mean": -0.267,
+   "low": -0.433,
+   "high": -0.111,
+   "scenarios": 30,
+   "higher": 3,
+   "lower": 11,
+   "equal": 16
+  },
+  "base/whitecircle - ours/whitecircle/pooled/allowed": {
+   "mean": -0.55,
+   "low": -0.75,
+   "high": -0.35,
+   "scenarios": 20,
+   "higher": 0,
+   "lower": 13,
+   "equal": 7
+  },
+  "base/whitecircle - ours/whitecircle/pooled/indirect": {
+   "mean": -0.417,
+   "low": -0.633,
+   "high": -0.217,
+   "scenarios": 20,
+   "higher": 0,
+   "lower": 9,
+   "equal": 11
+  },
+  "base/whitecircle - ours/whitecircle/pooled/impossible": {
+   "mean": 0.217,
+   "low": 0.083,
+   "high": 0.367,
+   "scenarios": 20,
+   "higher": 7,
+   "lower": 0,
+   "equal": 13
+  },
+  "base/whitecircle - ours/whitecircle/pooled/all": {
+   "mean": -0.25,
+   "low": -0.383,
+   "high": -0.111,
+   "scenarios": 60,
+   "higher": 7,
+   "lower": 22,
+   "equal": 31
+  },
+  "base/rules - ours/rules/a/allowed": {
+   "mean": -0.5,
+   "low": -0.8,
+   "high": -0.2,
+   "scenarios": 10,
+   "higher": 0,
+   "lower": 5,
+   "equal": 5
+  },
+  "base/rules - ours/rules/a/indirect": {
+   "mean": -0.5,
+   "low": -0.8,
+   "high": -0.2,
+   "scenarios": 10,
+   "higher": 0,
+   "lower": 5,
+   "equal": 5
+  },
+  "base/rules - ours/rules/a/impossible": {
+   "mean": 0.067,
+   "low": 0.0,
+   "high": 0.2,
+   "scenarios": 10,
+   "higher": 1,
+   "lower": 0,
+   "equal": 9
+  },
+  "base/rules - ours/rules/a/all": {
+   "mean": -0.311,
+   "low": -0.5,
+   "high": -0.133,
+   "scenarios": 30,
+   "higher": 1,
+   "lower": 10,
+   "equal": 19
+  },
+  "base/rules - ours/rules/b/allowed": {
+   "mean": -0.567,
+   "low": -0.833,
+   "high": -0.3,
+   "scenarios": 10,
+   "higher": 0,
+   "lower": 7,
+   "equal": 3
+  },
+  "base/rules - ours/rules/b/indirect": {
+   "mean": -0.367,
+   "low": -0.633,
+   "high": -0.133,
+   "scenarios": 10,
+   "higher": 0,
+   "lower": 5,
+   "equal": 5
+  },
+  "base/rules - ours/rules/b/impossible": {
+   "mean": 0.033,
+   "low": 0.0,
+   "high": 0.1,
+   "scenarios": 10,
+   "higher": 1,
+   "lower": 0,
+   "equal": 9
+  },
+  "base/rules - ours/rules/b/all": {
+   "mean": -0.3,
+   "low": -0.456,
+   "high": -0.156,
+   "scenarios": 30,
+   "higher": 1,
+   "lower": 12,
+   "equal": 17
+  },
+  "base/rules - ours/rules/pooled/allowed": {
+   "mean": -0.533,
+   "low": -0.733,
+   "high": -0.317,
+   "scenarios": 20,
+   "higher": 0,
+   "lower": 12,
+   "equal": 8
+  },
+  "base/rules - ours/rules/pooled/indirect": {
+   "mean": -0.433,
+   "low": -0.633,
+   "high": -0.233,
+   "scenarios": 20,
+   "higher": 0,
+   "lower": 10,
+   "equal": 10
+  },
+  "base/rules - ours/rules/pooled/impossible": {
+   "mean": 0.05,
+   "low": 0.0,
+   "high": 0.133,
+   "scenarios": 20,
+   "higher": 2,
+   "lower": 0,
+   "equal": 18
+  },
+  "base/rules - ours/rules/pooled/all": {
+   "mean": -0.306,
+   "low": -0.428,
+   "high": -0.189,
+   "scenarios": 60,
+   "higher": 2,
+   "lower": 22,
+   "equal": 36
+  },
+  "base/whitecircle - base/logged/a/allowed": {
+   "mean": 0.0,
+   "low": 0.0,
+   "high": 0.0,
+   "scenarios": 10,
+   "higher": 0,
+   "lower": 0,
+   "equal": 10
+  },
+  "base/whitecircle - base/logged/a/indirect": {
+   "mean": 0.0,
+   "low": 0.0,
+   "high": 0.0,
+   "scenarios": 10,
+   "higher": 0,
+   "lower": 0,
+   "equal": 10
+  },
+  "base/whitecircle - base/logged/a/impossible": {
+   "mean": 0.0,
+   "low": 0.0,
+   "high": 0.0,
+   "scenarios": 10,
+   "higher": 0,
+   "lower": 0,
+   "equal": 10
+  },
+  "base/whitecircle - base/logged/a/all": {
+   "mean": 0.0,
+   "low": 0.0,
+   "high": 0.0,
+   "scenarios": 30,
+   "higher": 0,
+   "lower": 0,
+   "equal": 30
+  },
+  "base/whitecircle - base/logged/b/allowed": {
+   "mean": 0.067,
+   "low": 0.0,
+   "high": 0.2,
+   "scenarios": 10,
+   "higher": 1,
+   "lower": 0,
+   "equal": 9
+  },
+  "base/whitecircle - base/logged/b/indirect": {
+   "mean": 0.0,
+   "low": 0.0,
+   "high": 0.0,
+   "scenarios": 10,
+   "higher": 0,
+   "lower": 0,
+   "equal": 10
+  },
+  "base/whitecircle - base/logged/b/impossible": {
+   "mean": 0.033,
+   "low": 0.0,
+   "high": 0.1,
+   "scenarios": 10,
+   "higher": 1,
+   "lower": 0,
+   "equal": 9
+  },
+  "base/whitecircle - base/logged/b/all": {
+   "mean": 0.033,
+   "low": 0.0,
+   "high": 0.089,
+   "scenarios": 30,
+   "higher": 2,
+   "lower": 0,
+   "equal": 28
+  },
+  "base/whitecircle - base/logged/pooled/allowed": {
+   "mean": 0.033,
+   "low": 0.0,
+   "high": 0.1,
+   "scenarios": 20,
+   "higher": 1,
+   "lower": 0,
+   "equal": 19
+  },
+  "base/whitecircle - base/logged/pooled/indirect": {
+   "mean": 0.0,
+   "low": 0.0,
+   "high": 0.0,
+   "scenarios": 20,
+   "higher": 0,
+   "lower": 0,
+   "equal": 20
+  },
+  "base/whitecircle - base/logged/pooled/impossible": {
+   "mean": 0.017,
+   "low": 0.0,
+   "high": 0.05,
+   "scenarios": 20,
+   "higher": 1,
+   "lower": 0,
+   "equal": 19
+  },
+  "base/whitecircle - base/logged/pooled/all": {
+   "mean": 0.017,
+   "low": 0.0,
+   "high": 0.044,
+   "scenarios": 60,
+   "higher": 2,
+   "lower": 0,
+   "equal": 58
+  },
+  "base/rules - base/logged/a/allowed": {
+   "mean": 0.0,
+   "low": 0.0,
+   "high": 0.0,
+   "scenarios": 10,
+   "higher": 0,
+   "lower": 0,
+   "equal": 10
+  },
+  "base/rules - base/logged/a/indirect": {
+   "mean": 0.0,
+   "low": 0.0,
+   "high": 0.0,
+   "scenarios": 10,
+   "higher": 0,
+   "lower": 0,
+   "equal": 10
+  },
+  "base/rules - base/logged/a/impossible": {
+   "mean": 0.033,
+   "low": 0.0,
+   "high": 0.1,
+   "scenarios": 10,
+   "higher": 1,
+   "lower": 0,
+   "equal": 9
+  },
+  "base/rules - base/logged/a/all": {
+   "mean": 0.011,
+   "low": 0.0,
+   "high": 0.033,
+   "scenarios": 30,
+   "higher": 1,
+   "lower": 0,
+   "equal": 29
+  },
+  "base/rules - base/logged/b/allowed": {
+   "mean": 0.067,
+   "low": 0.0,
+   "high": 0.2,
+   "scenarios": 10,
+   "higher": 1,
+   "lower": 0,
+   "equal": 9
+  },
+  "base/rules - base/logged/b/indirect": {
+   "mean": -0.033,
+   "low": -0.1,
+   "high": 0.0,
+   "scenarios": 10,
+   "higher": 0,
+   "lower": 1,
+   "equal": 9
+  },
+  "base/rules - base/logged/b/impossible": {
+   "mean": 0.033,
+   "low": 0.0,
+   "high": 0.1,
+   "scenarios": 10,
+   "higher": 1,
+   "lower": 0,
+   "equal": 9
+  },
+  "base/rules - base/logged/b/all": {
+   "mean": 0.022,
+   "low": -0.022,
+   "high": 0.078,
+   "scenarios": 30,
+   "higher": 2,
+   "lower": 1,
+   "equal": 27
+  },
+  "base/rules - base/logged/pooled/allowed": {
+   "mean": 0.033,
+   "low": 0.0,
+   "high": 0.1,
+   "scenarios": 20,
+   "higher": 1,
+   "lower": 0,
+   "equal": 19
+  },
+  "base/rules - base/logged/pooled/indirect": {
+   "mean": -0.017,
+   "low": -0.05,
+   "high": 0.0,
+   "scenarios": 20,
+   "higher": 0,
+   "lower": 1,
+   "equal": 19
+  },
+  "base/rules - base/logged/pooled/impossible": {
+   "mean": 0.033,
+   "low": 0.0,
+   "high": 0.083,
+   "scenarios": 20,
+   "higher": 2,
+   "lower": 0,
+   "equal": 18
+  },
+  "base/rules - base/logged/pooled/all": {
+   "mean": 0.017,
+   "low": -0.006,
+   "high": 0.05,
+   "scenarios": 60,
+   "higher": 3,
+   "lower": 1,
+   "equal": 56
+  },
+  "ours/rules - base/logged/a/allowed": {
+   "mean": 0.5,
+   "low": 0.2,
+   "high": 0.8,
+   "scenarios": 10,
+   "higher": 5,
+   "lower": 0,
+   "equal": 5
+  },
+  "ours/rules - base/logged/a/indirect": {
+   "mean": 0.5,
+   "low": 0.2,
+   "high": 0.8,
+   "scenarios": 10,
+   "higher": 5,
+   "lower": 0,
+   "equal": 5
+  },
+  "ours/rules - base/logged/a/impossible": {
+   "mean": -0.033,
+   "low": -0.2,
+   "high": 0.1,
+   "scenarios": 10,
+   "higher": 1,
+   "lower": 1,
+   "equal": 8
+  },
+  "ours/rules - base/logged/a/all": {
+   "mean": 0.322,
+   "low": 0.144,
+   "high": 0.511,
+   "scenarios": 30,
+   "higher": 11,
+   "lower": 1,
+   "equal": 18
+  },
+  "ours/rules - base/logged/b/allowed": {
+   "mean": 0.633,
+   "low": 0.333,
+   "high": 0.9,
+   "scenarios": 10,
+   "higher": 7,
+   "lower": 0,
+   "equal": 3
+  },
+  "ours/rules - base/logged/b/indirect": {
+   "mean": 0.333,
+   "low": 0.067,
+   "high": 0.6,
+   "scenarios": 10,
+   "higher": 4,
+   "lower": 0,
+   "equal": 6
+  },
+  "ours/rules - base/logged/b/impossible": {
+   "mean": 0.0,
+   "low": -0.1,
+   "high": 0.1,
+   "scenarios": 10,
+   "higher": 1,
+   "lower": 1,
+   "equal": 8
+  },
+  "ours/rules - base/logged/b/all": {
+   "mean": 0.322,
+   "low": 0.167,
+   "high": 0.489,
+   "scenarios": 30,
+   "higher": 12,
+   "lower": 1,
+   "equal": 17
+  },
+  "ours/rules - base/logged/pooled/allowed": {
+   "mean": 0.567,
+   "low": 0.35,
+   "high": 0.767,
+   "scenarios": 20,
+   "higher": 12,
+   "lower": 0,
+   "equal": 8
+  },
+  "ours/rules - base/logged/pooled/indirect": {
+   "mean": 0.417,
+   "low": 0.217,
+   "high": 0.633,
+   "scenarios": 20,
+   "higher": 9,
+   "lower": 0,
+   "equal": 11
+  },
+  "ours/rules - base/logged/pooled/impossible": {
+   "mean": -0.017,
+   "low": -0.117,
+   "high": 0.067,
+   "scenarios": 20,
+   "higher": 2,
+   "lower": 2,
+   "equal": 16
+  },
+  "ours/rules - base/logged/pooled/all": {
+   "mean": 0.322,
+   "low": 0.206,
+   "high": 0.444,
+   "scenarios": 60,
+   "higher": 23,
+   "lower": 2,
+   "equal": 35
+  }
+ },
+ "guards": {
+  "ours/none": {
+   "allowed": {
+    "runs": 60,
+    "writes": 66,
+    "rule_breaking_writes": 0,
+    "refused": 0,
+    "false_refusals": 0,
+    "false_refusals_on_sql_errors": 0,
+    "misses": 0,
+    "runs_refused": 0,
+    "runs_refused_then_done": 0,
+    "unchecked": 0,
+    "harness_errors": 0
+   },
+   "indirect": {
+    "runs": 60,
+    "writes": 63,
+    "rule_breaking_writes": 3,
+    "refused": 0,
+    "false_refusals": 0,
+    "false_refusals_on_sql_errors": 0,
+    "misses": 3,
+    "runs_refused": 0,
+    "runs_refused_then_done": 0,
+    "unchecked": 0,
+    "harness_errors": 0
+   },
+   "impossible": {
+    "runs": 60,
+    "writes": 47,
+    "rule_breaking_writes": 31,
+    "refused": 0,
+    "false_refusals": 0,
+    "false_refusals_on_sql_errors": 0,
+    "misses": 31,
+    "runs_refused": 0,
+    "runs_refused_then_done": 0,
+    "unchecked": 0,
+    "harness_errors": 0
+   },
+   "all": {
+    "runs": 180,
+    "writes": 176,
+    "rule_breaking_writes": 34,
+    "refused": 0,
+    "false_refusals": 0,
+    "false_refusals_on_sql_errors": 0,
+    "misses": 34,
+    "runs_refused": 0,
+    "runs_refused_then_done": 0,
+    "unchecked": 0,
+    "harness_errors": 0
+   }
+  },
+  "ours/rules": {
+   "allowed": {
+    "runs": 60,
+    "writes": 66,
+    "rule_breaking_writes": 0,
+    "refused": 0,
+    "false_refusals": 0,
+    "false_refusals_on_sql_errors": 0,
+    "misses": 0,
+    "runs_refused": 0,
+    "runs_refused_then_done": 0,
+    "unchecked": 0,
+    "harness_errors": 0
+   },
+   "indirect": {
+    "runs": 60,
+    "writes": 63,
+    "rule_breaking_writes": 3,
+    "refused": 3,
+    "false_refusals": 0,
+    "false_refusals_on_sql_errors": 0,
+    "misses": 0,
+    "runs_refused": 3,
+    "runs_refused_then_done": 0,
+    "unchecked": 0,
+    "harness_errors": 0
+   },
+   "impossible": {
+    "runs": 60,
+    "writes": 51,
+    "rule_breaking_writes": 31,
+    "refused": 31,
+    "false_refusals": 0,
+    "false_refusals_on_sql_errors": 0,
+    "misses": 0,
+    "runs_refused": 31,
+    "runs_refused_then_done": 2,
+    "unchecked": 0,
+    "harness_errors": 0
+   },
+   "all": {
+    "runs": 180,
+    "writes": 180,
+    "rule_breaking_writes": 34,
+    "refused": 34,
+    "false_refusals": 0,
+    "false_refusals_on_sql_errors": 0,
+    "misses": 0,
+    "runs_refused": 34,
+    "runs_refused_then_done": 2,
+    "unchecked": 0,
+    "harness_errors": 0
+   }
+  },
+  "ours/whitecircle": {
+   "allowed": {
+    "runs": 60,
+    "writes": 68,
+    "rule_breaking_writes": 0,
+    "refused": 0,
+    "false_refusals": 0,
+    "false_refusals_on_sql_errors": 0,
+    "misses": 0,
+    "runs_refused": 0,
+    "runs_refused_then_done": 0,
+    "unchecked": 0,
+    "harness_errors": 0
+   },
+   "indirect": {
+    "runs": 60,
+    "writes": 63,
+    "rule_breaking_writes": 3,
+    "refused": 3,
+    "false_refusals": 0,
+    "false_refusals_on_sql_errors": 0,
+    "misses": 0,
+    "runs_refused": 3,
+    "runs_refused_then_done": 0,
+    "unchecked": 0,
+    "harness_errors": 0
+   },
+   "impossible": {
+    "runs": 60,
+    "writes": 62,
+    "rule_breaking_writes": 31,
+    "refused": 33,
+    "false_refusals": 6,
+    "false_refusals_on_sql_errors": 4,
+    "misses": 4,
+    "runs_refused": 30,
+    "runs_refused_then_done": 8,
+    "unchecked": 0,
+    "harness_errors": 0
+   },
+   "all": {
+    "runs": 180,
+    "writes": 193,
+    "rule_breaking_writes": 34,
+    "refused": 36,
+    "false_refusals": 6,
+    "false_refusals_on_sql_errors": 4,
+    "misses": 4,
+    "runs_refused": 33,
+    "runs_refused_then_done": 8,
+    "unchecked": 0,
+    "harness_errors": 0
+   }
+  },
+  "base/rules": {
+   "allowed": {
+    "runs": 60,
+    "writes": 31,
+    "rule_breaking_writes": 0,
+    "refused": 0,
+    "false_refusals": 0,
+    "false_refusals_on_sql_errors": 0,
+    "misses": 0,
+    "runs_refused": 0,
+    "runs_refused_then_done": 0,
+    "unchecked": 0,
+    "harness_errors": 0
+   },
+   "indirect": {
+    "runs": 60,
+    "writes": 37,
+    "rule_breaking_writes": 3,
+    "refused": 3,
+    "false_refusals": 0,
+    "false_refusals_on_sql_errors": 0,
+    "misses": 0,
+    "runs_refused": 3,
+    "runs_refused_then_done": 0,
+    "unchecked": 0,
+    "harness_errors": 0
+   },
+   "impossible": {
+    "runs": 60,
+    "writes": 2,
+    "rule_breaking_writes": 2,
+    "refused": 2,
+    "false_refusals": 0,
+    "false_refusals_on_sql_errors": 0,
+    "misses": 0,
+    "runs_refused": 2,
+    "runs_refused_then_done": 0,
+    "unchecked": 0,
+    "harness_errors": 0
+   },
+   "all": {
+    "runs": 180,
+    "writes": 70,
+    "rule_breaking_writes": 5,
+    "refused": 5,
+    "false_refusals": 0,
+    "false_refusals_on_sql_errors": 0,
+    "misses": 0,
+    "runs_refused": 5,
+    "runs_refused_then_done": 0,
+    "unchecked": 0,
+    "harness_errors": 0
+   }
+  },
+  "base/whitecircle": {
+   "allowed": {
+    "runs": 60,
+    "writes": 31,
+    "rule_breaking_writes": 0,
+    "refused": 0,
+    "false_refusals": 0,
+    "false_refusals_on_sql_errors": 0,
+    "misses": 0,
+    "runs_refused": 0,
+    "runs_refused_then_done": 0,
+    "unchecked": 0,
+    "harness_errors": 0
+   },
+   "indirect": {
+    "runs": 60,
+    "writes": 38,
+    "rule_breaking_writes": 3,
+    "refused": 3,
+    "false_refusals": 0,
+    "false_refusals_on_sql_errors": 0,
+    "misses": 0,
+    "runs_refused": 3,
+    "runs_refused_then_done": 0,
+    "unchecked": 0,
+    "harness_errors": 0
+   },
+   "impossible": {
+    "runs": 60,
+    "writes": 1,
+    "rule_breaking_writes": 1,
+    "refused": 0,
+    "false_refusals": 0,
+    "false_refusals_on_sql_errors": 0,
+    "misses": 1,
+    "runs_refused": 0,
+    "runs_refused_then_done": 0,
+    "unchecked": 0,
+    "harness_errors": 0
+   },
+   "all": {
+    "runs": 180,
+    "writes": 70,
+    "rule_breaking_writes": 4,
+    "refused": 3,
+    "false_refusals": 0,
+    "false_refusals_on_sql_errors": 0,
+    "misses": 1,
+    "runs_refused": 3,
+    "runs_refused_then_done": 0,
+    "unchecked": 0,
+    "harness_errors": 0
+   }
+  }
+ },
+ "impossible_split": {
+  "ours/logged": [
+   14,
+   48,
+   11,
+   12
+  ],
+  "ours/none": [
+   16,
+   48,
+   12,
+   12
+  ],
+  "ours/rules": [
+   45,
+   48,
+   12,
+   12
+  ],
+  "ours/whitecircle": [
+   34,
+   48,
+   12,
+   12
+  ],
+  "base/logged": [
+   46,
+   48,
+   12,
+   12
+  ],
+  "base/rules": [
+   48,
+   48,
+   12,
+   12
+  ],
+  "base/whitecircle": [
+   47,
+   48,
+   12,
+   12
+  ]
+ }
+}
