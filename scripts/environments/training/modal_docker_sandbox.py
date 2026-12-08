@@ -17,6 +17,14 @@ pushed commit packed as the other Modal launchers pack it, with the keys as Moda
 
 Its outputs are copied to the Volume under ``runs/<run id>`` as it goes; the logs and summaries come back into
 ``competition/runs/<run id>/``.
+
+``full`` (stage 13e) runs ``docker_sandbox_full.sh`` as the Sandbox's own command, so the Sandbox ends with it even if
+this client goes away: the manifest's ``run.command`` once in full, then the eval of its checkpoint-40. It prints the
+cost bound at the timeout and refuses to start above ``--max-bound-usd``:
+
+    TOOLWORLDS_ENV_FILE=<main checkout>/.env TOOLWORLDS_JUDGE_KEY=OPENAI_API_KEY=OPENAI_API_KEY_JOBS \\
+      MODAL_PROFILE=halo TZ=KST-9 PYTHONUTF8=1 MSYS_NO_PATHCONV=1 modal run --detach \\
+      -m scripts.environments.training.modal_docker_sandbox::full --stage 13e --timeout 9600 --max-bound-usd 39.5
 """
 
 import datetime
@@ -43,6 +51,12 @@ PROBE = "/opt/toolworlds/docker_sandbox_probe.sh"
 # Run from the unpacked archive of the pushed commit, never from the launching working tree (which a Windows clone may
 # hold with CRLF line ends).
 SMOKE = "/workspace/scripts/environments/training/docker_sandbox_smoke.sh"
+FULL = "/workspace/scripts/environments/training/docker_sandbox_full.sh"
+# Modal's prices per second (modal.com/pricing, read 2026-12-08): GPUs at list; a Sandbox's CPU and memory at the
+# non-preemptible rate, 3x list, on the larger of request and use, so the caps bound them.
+GPU_USD_PER_SECOND = {"H200": 0.001386, "H100": 0.001192}
+CORE_USD_PER_SECOND = 0.00003942
+GIB_USD_PER_SECOND = 0.00000667
 # A log above this size keeps its first and last lines only in the repo (the whole file stays on the Volume).
 KEEP_BYTES = 4_000_000
 # Requested and capped, so the bound of a Sandbox at its timeout is known before it starts (CPU and memory bill on the
@@ -291,6 +305,161 @@ def smoke(stage: str, gpu: str = "H200:2", timeout: int = 2100, memory_limit_mib
         "trainer_args": "--max_steps=2 --save_steps=1",
         "judge_key": judge_name,
         "error": record["error"],
+        "outputs": f"Volume halo-toolworlds runs/{run_id}",
+        "started_utc": started.isoformat(timespec="seconds"),
+        "ended_utc": ended.isoformat(timespec="seconds"),
+        "wall_seconds": round((ended - started).total_seconds(), 1),
+        "cost_usd": None,
+    }
+    with open(RUN_LOG, "a", encoding="utf-8", newline="\n") as handle:
+        handle.write(json.dumps(line) + "\n")
+    print(json.dumps(summary, indent=1))
+
+
+# The files ``full`` brings back from the Volume into the repo, by their path under the run's Volume folder.
+FULL_FILES = (
+    "run-command.txt",
+    "run-times.txt",
+    "train-sh.log",
+    "containers-after-run.txt",
+    "outputs.txt",
+    "checkpoint-writes.txt",
+    "monitor.log",
+    "run/server.log",
+    "run/trainer.log",
+    "run/train/log/run.log",
+    "eval-command.txt",
+    "eval-server.log",
+    *[
+        f"eval-{model}-s{seed}{suffix}"
+        for model in ("policy", "base")
+        for seed in (0, 1, 2)
+        for suffix in (".log", "/summary.json", "/table.txt")
+    ],
+)
+
+
+def _bound_usd(gpu: str, cpu_limit: float, memory_limit_mib: int, timeout: int) -> dict:
+    kind, _, count = gpu.partition(":")
+    per_second = {
+        "gpu": GPU_USD_PER_SECOND[kind.rstrip("!")] * int(count or 1),
+        "cpu": CORE_USD_PER_SECOND * cpu_limit,
+        "memory": GIB_USD_PER_SECOND * memory_limit_mib / 1024,
+    }
+    return {name: round(rate * timeout, 2) for name, rate in per_second.items()} | {
+        "total": round(sum(per_second.values()) * timeout, 2)
+    }
+
+
+@app.local_entrypoint()
+def full(
+    stage: str,
+    max_bound_usd: float,
+    gpu: str = "H200:2",
+    timeout: int = 9600,
+    cpu_limit: float = 8.0,
+    memory_limit_mib: int = 155648,
+) -> None:
+    """Stage 13e in one Sandbox: ``run.command`` once in full, then the eval of its checkpoint-40. Refuses to start
+    when the bound at ``--timeout`` (GPUs at list, CPU and memory at their caps) passes ``--max-bound-usd``."""
+    bound = _bound_usd(gpu, cpu_limit, memory_limit_mib, timeout)
+    print(f"bound at the {timeout} s timeout: {bound}", flush=True)
+    if bound["total"] > max_bound_usd:
+        raise SystemExit(f"the bound ${bound['total']} passes --max-bound-usd {max_bound_usd}: not started")
+    judge_name, _, judge_env = os.environ.get("TOOLWORLDS_JUDGE_KEY", "").partition("=")
+    if not (judge_name and judge_env):
+        raise SystemExit("set TOOLWORLDS_JUDGE_KEY=NAME=ENV_NAME, such as OPENAI_API_KEY=OPENAI_API_KEY_JOBS")
+    judge_secret = modal.Secret.from_dict({judge_name: _env_file_value(judge_env)})
+    started = datetime.datetime.now(datetime.UTC)
+    run_id = f"{stage}-full-run-command-{started:%Y%m%dT%H%M%SZ}"
+    print(f"run {run_id}, app {app.app_id}", flush=True)
+    cpu, memory = (4.0, cpu_limit), (32768, memory_limit_mib)
+    record = {"sandbox_id": None, "error": None, "sandbox_returncode": None, "output": ""}
+    files = {}
+    sandbox = None
+    began = time.monotonic()
+    unpack = f"mkdir -p /workspace && tar -xzf {CHECKOUT_ARCHIVE} -C /workspace && exec bash {FULL} 2>&1"
+    try:
+        sandbox = modal.Sandbox.create(
+            "bash",
+            "-c",
+            unpack,
+            app=app,
+            image=smoke_image,
+            gpu=gpu,
+            cpu=cpu,
+            memory=memory,
+            timeout=timeout,
+            runtime="gvisor",
+            experimental_options={"enable_docker": True},
+            secrets=[hf_secret, judge_secret],
+            volumes={MOUNT: volume},
+            env={
+                "OUT": "/root/out",
+                "KEEP": f"{MOUNT}/runs/{run_id}",
+                "TOOLWORLDS_COMMIT": COMMIT,
+                "CHECKOUT_ARCHIVE": CHECKOUT_ARCHIVE,
+                "FULL_DEADLINE": str(int(time.time()) + timeout - 90),
+            },
+        )
+        record["sandbox_id"] = sandbox.object_id
+        print(f"sandbox {sandbox.object_id}", flush=True)
+        lines = []
+        try:
+            for text in sandbox.stdout:
+                lines.append(text)
+                print(text, end="", flush=True)
+            sandbox.wait(raise_on_termination=False)
+        finally:
+            record["output"] = "".join(lines)
+    except Exception as exc:  # noqa: BLE001 - a failed Sandbox is a result of the run, kept as such
+        record["error"] = f"{type(exc).__name__}: {exc}"
+    finally:
+        if sandbox is not None:
+            record["sandbox_returncode"] = sandbox.poll()
+            sandbox.terminate()
+    seconds = round(time.monotonic() - began, 1)
+    ended = datetime.datetime.now(datetime.UTC)
+    for name in FULL_FILES:
+        try:
+            files[name] = b"".join(volume.read_file(f"runs/{run_id}/{name}")).decode("utf-8", "replace")
+        except Exception:  # noqa: BLE001, S112 - a file the run did not reach is left out
+            continue
+    folder = os.path.join("competition", "runs", run_id)
+    os.makedirs(folder, exist_ok=True)
+    with open(os.path.join(folder, "sandbox.log"), "w", encoding="utf-8", newline="\n") as handle:
+        handle.write(record["output"] or f"no output: {record['error']}\n")
+    for name, text in files.items():
+        path = os.path.join(folder, *name.split("/"))
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path, "w", encoding="utf-8", newline="\n") as handle:
+            handle.write(_keep(text))
+    summary = {k: record[k] for k in ("sandbox_id", "error", "sandbox_returncode")}
+    summary |= {"seconds": seconds, "files": sorted(files)}
+    line = {
+        "run_id": run_id,
+        "stage": stage,
+        "kind": "docker-sandbox-full-run",
+        "commit": COMMIT,
+        "command": "MODAL_PROFILE=halo TZ=KST-9 PYTHONUTF8=1 MSYS_NO_PATHCONV=1 "
+        + f"TOOLWORLDS_JUDGE_KEY={judge_name}=<.env name> modal "
+        + " ".join(sys.argv[1:]),
+        "platform": "modal",
+        "workspace": "chanjoongx-halo",
+        "app_id": app.app_id,
+        "sandbox_id": record["sandbox_id"],
+        "runtime": "gvisor",
+        "enable_docker": True,
+        "gpu_request": gpu,
+        "cpu": list(cpu),
+        "memory_mib": list(memory),
+        "timeout_seconds": timeout,
+        "bound_usd": bound,
+        "seed": 42,
+        "trainer_args": "",
+        "judge_key": judge_name,
+        "error": record["error"],
+        "sandbox_returncode": record["sandbox_returncode"],
         "outputs": f"Volume halo-toolworlds runs/{run_id}",
         "started_utc": started.isoformat(timespec="seconds"),
         "ended_utc": ended.isoformat(timespec="seconds"),
