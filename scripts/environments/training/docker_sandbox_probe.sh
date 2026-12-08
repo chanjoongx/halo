@@ -5,7 +5,8 @@
 # checks CUDA in a container, then checks what competition/train.sh needs between two containers on one Docker host:
 # --network host both ways and --ipc=host sharing /dev/shm, and whether Docker's bridge works at all. Every container
 # but the bridge step's runs with --network host. With PROBE_VLLM_IMAGE set it also pulls that image, times the pull,
-# and starts it with 13b's command (vllm serve after the image) and with train.sh's, without a GPU. Each step prints
+# and starts it with 13b's command (vllm serve after the image) and with train.sh's, without a GPU; with PROBE_TRAIN_IMAGE
+# set it pulls that one too, and reads the Sandbox's memory before and after each pull. Each step prints
 # "== step <name>" and "== exit <name> <code>"; the probe itself always exits 0.
 set -u
 step() {
@@ -46,9 +47,17 @@ if [ "${PROBE_GPU:-0}" = 1 ]; then
   step runtime-cdi-mode-gpus-all 'docker run --rm $H --runtime nvidia --gpus all $CUDA_IMAGE nvidia-smi -L'
   step runtime-cdi-mode-gpus-all-cuda 'docker run --rm $H --runtime nvidia --gpus all $PYTHON_IMAGE python -c "$CUDA_CHECK"'
 fi
+MEMORY='free -m | sed -n 2p; echo "cgroup memory.current $(cat /sys/fs/cgroup/memory.current 2>/dev/null || cat /sys/fs/cgroup/memory/memory.usage_in_bytes 2>/dev/null)"; du -sh /var/lib/docker 2>/dev/null; df -h / | tail -1'
 if [ -n "${PROBE_VLLM_IMAGE:-}" ]; then
+  step memory-before "$MEMORY"
   STEP_TIMEOUT=900 step pull-vllm 's=$(date +%s); docker pull -q $PROBE_VLLM_IMAGE && echo "pulled in $(($(date +%s) - s)) s" && docker image inspect -f "{{.Size}} bytes, entrypoint {{json .Config.Entrypoint}}" $PROBE_VLLM_IMAGE'
   STEP_LINES=4 step vllm-13b-command 'docker run --rm $H $PROBE_VLLM_IMAGE vllm serve $MODEL $FLAGS'
   STEP_LINES=4 STEP_TIMEOUT=240 step vllm-13c-command 'docker run --rm $H $PROBE_VLLM_IMAGE $MODEL $FLAGS'
+  step memory-after-vllm "$MEMORY"
+fi
+if [ -n "${PROBE_TRAIN_IMAGE:-}" ]; then
+  STEP_TIMEOUT=900 step pull-train 's=$(date +%s); docker pull -q $PROBE_TRAIN_IMAGE && echo "pulled in $(($(date +%s) - s)) s" && docker image inspect -f "{{.Size}} bytes" $PROBE_TRAIN_IMAGE'
+  step memory-after-train "$MEMORY"
+  step drop-caches 'sync; echo 3 > /proc/sys/vm/drop_caches 2>&1; sleep 2; '"$MEMORY"
 fi
 exit 0

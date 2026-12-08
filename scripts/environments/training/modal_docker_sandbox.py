@@ -18,13 +18,13 @@ import time
 import modal
 
 from scripts.environments.inference.modal_toolworlds import COMMIT, RUN_LOG
-from scripts.environments.training.hf_jobs_toolworlds import VLLM_IMAGE
+from scripts.environments.training.hf_jobs_toolworlds import TRAINER_IMAGE, VLLM_IMAGE
 
 PROBE = "/opt/toolworlds/docker_sandbox_probe.sh"
 # Requested and capped, so the bound of a Sandbox at its timeout is known before it starts (CPU and memory bill on the
 # larger of request and use).
 CPU = (2.0, 4.0)
-MEMORY_MIB = (8192, 16384)
+MEMORY_REQUEST_MIB = 8192
 TOOLKIT_KEYRING = "/usr/share/keyrings/nvidia-container-toolkit-keyring.gpg"
 
 app = modal.App("toolworlds-docker-sandbox")
@@ -49,16 +49,25 @@ def probe(
     runtime: str,
     gpu: str = "none",
     enable_docker: bool = False,
-    vllm_pull: bool = False,
+    pull_images: bool = False,
+    memory_limit_mib: int = 16384,
     timeout: int = 900,
 ) -> None:
     """One Sandbox: ``--runtime vm|gvisor``, ``--gpu <Modal GPU>|none``, ``--enable-docker`` for the alpha option,
-    ``--vllm-pull`` to pull Halo's vLLM image and start it twice without a GPU, ``--timeout`` in seconds."""
+    ``--pull-images`` to pull both Halo images (timed, with the memory read around each) and start the vLLM one
+    twice without a GPU, ``--memory-limit-mib`` caps the memory, ``--timeout`` in seconds."""
     started = datetime.datetime.now(datetime.UTC)
     label = f"{runtime}-{gpu.lower()}" + ("-enable-docker" if enable_docker else "")
     run_id = f"{stage}-docker-probe-{label}-{started:%Y%m%dT%H%M%SZ}"
     print(f"run {run_id}, app {app.app_id}", flush=True)
-    options = {"app": app, "image": image, "timeout": timeout, "runtime": runtime, "cpu": CPU, "memory": MEMORY_MIB}
+    options = {
+        "app": app,
+        "image": image,
+        "timeout": timeout,
+        "runtime": runtime,
+        "cpu": CPU,
+        "memory": (MEMORY_REQUEST_MIB, memory_limit_mib),
+    }
     if gpu != "none":
         options["gpu"] = gpu
     if enable_docker:
@@ -69,7 +78,11 @@ def probe(
     try:
         sandbox = modal.Sandbox.create("sleep", "infinity", **options)
         record["sandbox_id"] = sandbox.object_id
-        env = {"PROBE_GPU": "0" if gpu == "none" else "1", "PROBE_VLLM_IMAGE": VLLM_IMAGE if vllm_pull else ""}
+        env = {
+            "PROBE_GPU": "0" if gpu == "none" else "1",
+            "PROBE_VLLM_IMAGE": VLLM_IMAGE if pull_images else "",
+            "PROBE_TRAIN_IMAGE": TRAINER_IMAGE if pull_images else "",
+        }
         process = sandbox.exec("bash", PROBE, env=env, timeout=timeout - 60)
         record["output"] = process.stdout.read() + process.stderr.read()
         record["exec_returncode"] = process.wait()
@@ -107,7 +120,7 @@ def probe(
         "gpu_request": gpu,
         "enable_docker": enable_docker,
         "cpu": list(CPU),
-        "memory_mib": list(MEMORY_MIB),
+        "memory_mib": [MEMORY_REQUEST_MIB, memory_limit_mib],
         "timeout_seconds": timeout,
         "error": record["error"],
         "steps": steps,

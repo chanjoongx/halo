@@ -1,0 +1,25 @@
+{
+ "sandbox_id": "sb-NtSONuN62nShXNm9LMGnzV",
+ "error": null,
+ "exec_returncode": 0,
+ "steps": {
+  "sandbox": 0,
+  "toolkit": 0,
+  "dockerd": 1,
+  "dockerd-no-iptables": 0,
+  "hello": 0,
+  "net-bridge": 125,
+  "net-host": 0,
+  "net-host-reverse": 0,
+  "ipc-host": 0,
+  "pull": 0,
+  "gpu-runtime": 125,
+  "gpu-cdi": 0,
+  "gpu-cdi-cuda": 0,
+  "gpu-by-hand": 0,
+  "runtime-cdi-mode": 0,
+  "runtime-cdi-mode-gpus-all": 0,
+  "runtime-cdi-mode-gpus-all-cuda": 0
+ },
+ "seconds": 60.8
+}
