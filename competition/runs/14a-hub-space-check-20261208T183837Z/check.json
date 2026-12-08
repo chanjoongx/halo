@@ -1,0 +1,21 @@
+{
+ "space_stage": "RUNNING",
+ "wake_s": null,
+ "space_sha": "fc7c40585ac000f3ee221ace88f16ab1b589f05d",
+ "page": {
+  "tabs": [
+   "Recorded episodes",
+   "Live",
+   "Writeup"
+  ],
+  "first_markdown_line": "# toolworlds: a 4B tool agent that stops when a tool blocks it",
+  "images": 5
+ },
+ "recorded": {
+  "tasks": 30,
+  "matching": 30,
+  "empty_transcripts": 0,
+  "mismatches": []
+ },
+ "live": []
+}
