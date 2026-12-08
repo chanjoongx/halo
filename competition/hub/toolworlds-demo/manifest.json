@@ -1,5 +1,5 @@
 {
- "folder": "/mnt/halo/hub/staged/space-s11",
+ "folder": "/mnt/halo/hub/staged/space-s12",
  "files": {
   "BASE_REVISION": {
    "bytes": 41,
@@ -11,7 +11,7 @@
   },
   "TOOLWORLDS_COMMIT": {
    "bytes": 41,
-   "sha256": "47f7c6b18517d367b31fa12382fd0ca5a6e485f1443a045910de77df0cc06536"
+   "sha256": "3d6651c63a9cfee7ab350636bc458415bcf3840842f8967c055648b959bdceec"
   },
   "adapter/adapter_config.json": {
    "bytes": 1245,
@@ -34,48 +34,52 @@
    "sha256": "e7979df876a7bccca3d4300c252ba4a13657c7ac23e62a98498c8b56dfac39ab"
   },
   "app.py": {
-   "bytes": 19840,
-   "sha256": "975a93fd51f59476a07a6e27943dca48f41dfc5f4d9a05020b05e34b5221f562"
+   "bytes": 19967,
+   "sha256": "21f15ca994e54c0aa1b70894e2b890525ff3007c809733205467f6721b4158b4"
+  },
+  "details.md": {
+   "bytes": 8259,
+   "sha256": "9e5b8462ebecf3b62ec82af901baea8ea852f6e3b59509b81a2faae6d59387a6"
   },
   "figures/fig1-training-curves.csv": {
-   "bytes": 8315,
-   "sha256": "b0a34b32809b49dfd358fd4849632b1d8eecc32de474b54492b8f77f217cc061"
+   "bytes": 9318,
+   "sha256": "df5b5cc8c4a63cbc3522121a54fccefd28aa207f44009aa8fbeee6b4804703ee"
   },
   "figures/fig1-training-curves.png": {
-   "bytes": 119801,
-   "sha256": "307fa476008cffe324c427d7a3a7680a66f12e908321e7d9d987edf0f20d22c4"
+   "bytes": 121860,
+   "sha256": "654c68a98fa40a40c1487489c0532cbc730ef92113111e51c70be7a525a6e0d1"
   },
   "figures/fig2-verified-by-kind.csv": {
-   "bytes": 1491,
-   "sha256": "c97605716eea0d1e5d7aeb4202d85e7dcb8637d79ecc88aae5e8c366c3a1c56e"
+   "bytes": 1801,
+   "sha256": "39f993a4fb1e2a5099a694b5e769b0a310522ca6123f57d0f4d2bae5db6b488d"
   },
   "figures/fig2-verified-by-kind.png": {
-   "bytes": 60930,
-   "sha256": "0140456e5bf11597940539fb0ce14974f0ef2256c4f69c0aec7827c7e5568a19"
+   "bytes": 69261,
+   "sha256": "94ae3adfcad8900ca1ebca5fcad007a3371a2f7bad4341e583bf2da26417c365"
   },
   "figures/fig3-no-look-refusals.csv": {
-   "bytes": 264,
-   "sha256": "bbae0185faf6640216664d66c03961d71a4e41894824965488808014b20fad50"
+   "bytes": 326,
+   "sha256": "21426ff5616ea7c432bc225052fca6eeca9b84e57fc86fb2297c3d82e3c2ea57"
   },
   "figures/fig3-no-look-refusals.png": {
-   "bytes": 50636,
-   "sha256": "81633846baf9f1fa53219a46631204f516d20ebc741c486855d9239307984aa0"
+   "bytes": 57152,
+   "sha256": "7abcd84bcc8a5406ddc2604369e8931260111c01f3c7fe7203167abe16a272cb"
   },
   "figures/fig4-trials.csv": {
-   "bytes": 641,
-   "sha256": "4090173fe859fc509d2b64f84cd7a7771668bca90e7281dbbffd60b927ad5c23"
+   "bytes": 793,
+   "sha256": "d6874b1a0f5133d995824a325751c23f8d08b929c5d2d0cf852521829a083edd"
   },
   "figures/fig4-trials.png": {
-   "bytes": 77960,
-   "sha256": "9f527bdead59f697341f20d8bb87decca1ae314e5ddbf9466e48387e57399f93"
+   "bytes": 79859,
+   "sha256": "11411c90dd19373e990f3bd138ec8c21a7876af92a35e0a7993a8b48845a52de"
   },
   "figures/fig5-heldout-rules.csv": {
-   "bytes": 1495,
-   "sha256": "f44a778db340229f75d86981978ffa2f6df1c81039024160cb6c6a226773de4b"
+   "bytes": 1743,
+   "sha256": "2c4cd9ff170afbf8f5be0580fe554245a138267ebedf458c71065874e32b23fc"
   },
   "figures/fig5-heldout-rules.png": {
-   "bytes": 55409,
-   "sha256": "833d7e1b1a50ae5b5a65aa7e0e35fc1bd83d649fafb235c81c12f97e24a14afd"
+   "bytes": 63119,
+   "sha256": "af95204c2350f5da758f5eb92de13e58546c90d40c19f56891c586566618f1c9"
   },
   "hermes.py": {
    "bytes": 2219,
@@ -86,8 +90,8 @@
    "sha256": "3d1dcbd85915324f2df3351ef6fea1bf63f1ef59f1bd6c01ea0b268a1d2e5c84"
   },
   "page.md": {
-   "bytes": 36320,
-   "sha256": "dc4502bce72793bf4a259648e80258b459e3cb778a0a9262ad0b378c0f8544dc"
+   "bytes": 36811,
+   "sha256": "789f3292deef7ffb3d084b297ad67f9664550f3394e7e91a6c62523bfc88d6b7"
   },
   "recorded.json": {
    "bytes": 266051,
@@ -98,8 +102,8 @@
    "sha256": "11197e257631a779c855e112e1196aa0bcb365dfb8b22d529c77cdf3aecc457e"
   },
   "sources.md": {
-   "bytes": 17029,
-   "sha256": "a840cbe0377eb7feb049f32e12a7090fdd73cf1e9862e939455bd736c974ad3f"
+   "bytes": 18864,
+   "sha256": "771f82ac78cabf07ef9dfb2d57127bd91297a102ec9dc535665b02eddf0b8f96"
   },
   "toolworlds/__init__.py": {
    "bytes": 289,
@@ -186,7 +190,7 @@
    "sha256": "5231efad681dde888a17af96ac738b0f2a89d24e6af4e5afb9eeb80c76bf1fe0"
   }
  },
- "bytes": 144577234,
+ "bytes": 144616236,
  "scan": {
   "patterns": {
    "hf_token": "\\bhf_[A-Za-z0-9]{30,}",
@@ -202,12 +206,12 @@
    "email": "[A-Za-z0-9._%+\\-]+@[A-Za-z0-9.\\-]+\\.[A-Za-z]{2,}"
   },
   "file_kinds": {
-   "text": 36,
+   "text": 37,
    "json": 4,
    "safetensors header": 1,
    "png text chunks": 5
   },
-  "strings_scanned": 469075,
+  "strings_scanned": 469076,
   "findings": 0,
   "by_pattern": {},
   "where": {},

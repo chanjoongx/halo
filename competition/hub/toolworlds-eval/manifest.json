@@ -1,9 +1,9 @@
 {
- "folder": "/mnt/halo/hub/staged/b2/toolworlds-eval",
+ "folder": "/mnt/halo/hub/staged/b9/toolworlds-eval",
  "files": {
   "README.md": {
-   "bytes": 5835,
-   "sha256": "d671e951e39ec6f2a4df4cae6c468dd63a289fb6919c573e404c22d1b1c009e0"
+   "bytes": 5883,
+   "sha256": "f20a59a97c9d0f5dd9a0a4a9403efe6a3b369a2897ff2af309579d67eb26c2a0"
   },
   "data/dev-rules.jsonl": {
    "bytes": 279091,
@@ -30,13 +30,13 @@
    "sha256": "0c980f6751b353993e4ed07681e10afead2c0e2c461758facfd34f35f09f3e9a"
   }
  },
- "bytes": 1954878,
+ "bytes": 1954926,
  "scan": {
   "patterns": {
    "hf_token": "\\bhf_[A-Za-z0-9]{30,}",
    "openai_key": "\\bsk-[A-Za-z0-9_\\-]{20,}",
    "openai_org_or_project": "\\b(?:org-[A-Za-z0-9]{20,}|proj_[A-Za-z0-9]{20,})",
-   "modal_token": "\\b(?:ak|as)-[A-Za-z0-9]{20,}",
+   "modal_token": "\\b(?:ak|as|wk|ws)-[A-Za-z0-9]{20,}",
    "github_token": "\\bgh[pousr]_[A-Za-z0-9]{30,}",
    "aws_key": "\\bAKIA[0-9A-Z]{16}\\b",
    "jwt": "\\beyJ[A-Za-z0-9_\\-]{10,}\\.[A-Za-z0-9_\\-]{10,}\\.",

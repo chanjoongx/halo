@@ -1,16 +1,16 @@
 {
- "folder": "/mnt/halo/hub/staged/b8/toolworlds-train",
+ "folder": "/mnt/halo/hub/staged/b9/toolworlds-train",
  "files": {
   "README.md": {
-   "bytes": 4380,
-   "sha256": "f25be25759146fd99eabeeaa4817d769e231764447468bffd1965addb11fa094"
+   "bytes": 4428,
+   "sha256": "361ad45c8308d2d9a4000544744985cfbf7c3b73d26ca399ceb3b45b75c0caae"
   },
   "data/train.jsonl": {
    "bytes": 2470765,
    "sha256": "a05ab8ee4797fd34b9e00d4edf5f8171476f2492e2abaeef80e6c40c940bfc37"
   }
  },
- "bytes": 2475145,
+ "bytes": 2475193,
  "scan": {
   "patterns": {
    "hf_token": "\\bhf_[A-Za-z0-9]{30,}",
