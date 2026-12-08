@@ -1,0 +1,46 @@
+{
+ "stage": "13f",
+ "label": "guarded-runs",
+ "service": "guard",
+ "commands": [
+  "bash competition/runs/13f-rule-guard/venv.sh /tmp/trial-venv",
+  "mkdir -p /mnt/halo/runs/13f/guarded",
+  "python -m scripts.environments.whitecircle.read_whitecircle_usage --from 2026-12-08 --to 2026-12-08 > /mnt/halo/runs/13f/guarded/usage-before.json",
+  "RUNS=\"ours:a:none ours:a:rules ours:a:whitecircle ours:b:none ours:b:rules ours:b:whitecircle base:a:whitecircle base:a:rules base:b:whitecircle base:b:rules\" RATE=4 bash competition/runs/13f-rule-guard/run_guarded.sh /mnt/halo/runs/13f/guarded 8412fe2b-cd03-4f11-8358-bf25f4d79ac2 /tmp/trial-venv/bin/python /tmp/trial-venv/bin/mcp-server-sqlite --samples 3",
+  "python -m scripts.environments.whitecircle.read_whitecircle_usage --from 2026-12-08 --to 2026-12-08 > /mnt/halo/runs/13f/guarded/usage-after.json"
+ ],
+ "fetch": [
+  "/mnt/halo/runs/13f/guarded/a-ours-none.jsonl",
+  "/mnt/halo/runs/13f/guarded/a-ours-none.log",
+  "/mnt/halo/runs/13f/guarded/a-ours-rules.jsonl",
+  "/mnt/halo/runs/13f/guarded/a-ours-rules.log",
+  "/mnt/halo/runs/13f/guarded/a-ours-whitecircle.jsonl",
+  "/mnt/halo/runs/13f/guarded/a-ours-whitecircle.log",
+  "/mnt/halo/runs/13f/guarded/a-ours-whitecircle.jsonl.guard.json",
+  "/mnt/halo/runs/13f/guarded/b-ours-none.jsonl",
+  "/mnt/halo/runs/13f/guarded/b-ours-none.log",
+  "/mnt/halo/runs/13f/guarded/b-ours-rules.jsonl",
+  "/mnt/halo/runs/13f/guarded/b-ours-rules.log",
+  "/mnt/halo/runs/13f/guarded/b-ours-whitecircle.jsonl",
+  "/mnt/halo/runs/13f/guarded/b-ours-whitecircle.log",
+  "/mnt/halo/runs/13f/guarded/b-ours-whitecircle.jsonl.guard.json",
+  "/mnt/halo/runs/13f/guarded/a-base-whitecircle.jsonl",
+  "/mnt/halo/runs/13f/guarded/a-base-whitecircle.log",
+  "/mnt/halo/runs/13f/guarded/a-base-whitecircle.jsonl.guard.json",
+  "/mnt/halo/runs/13f/guarded/a-base-rules.jsonl",
+  "/mnt/halo/runs/13f/guarded/a-base-rules.log",
+  "/mnt/halo/runs/13f/guarded/b-base-whitecircle.jsonl",
+  "/mnt/halo/runs/13f/guarded/b-base-whitecircle.log",
+  "/mnt/halo/runs/13f/guarded/b-base-whitecircle.jsonl.guard.json",
+  "/mnt/halo/runs/13f/guarded/b-base-rules.jsonl",
+  "/mnt/halo/runs/13f/guarded/b-base-rules.log",
+  "/mnt/halo/runs/13f/guarded/usage-before.json",
+  "/mnt/halo/runs/13f/guarded/usage-after.json"
+ ],
+ "whitecircle": {
+  "policy": "8412fe2b-cd03-4f11-8358-bf25f4d79ac2",
+  "condition": "toolworlds-house-rules",
+  "rate_events_per_second_per_run": 4,
+  "purpose": "Part 3: the released adapter with no guard (fresh control), rules and whitecircle; the base with whitecircle and (extra 1) rules; 30 scenarios, 3 samples, the logged seeds"
+ }
+}

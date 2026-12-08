@@ -1,0 +1,36 @@
+{
+ "stage": "13f",
+ "label": "guard-smoke",
+ "service": "guard",
+ "commands": [
+  "bash competition/runs/13f-rule-guard/venv.sh /tmp/trial-venv",
+  "mkdir -p /mnt/halo/runs/13f/smoke",
+  "python -m scripts.environments.whitecircle.read_whitecircle_usage --from 2026-12-08 --to 2026-12-08 > /mnt/halo/runs/13f/smoke/usage-before.json",
+  "RUNS=\"ours:a:none ours:a:rules ours:a:whitecircle ours:b:none ours:b:rules ours:b:whitecircle\" RATE=4 bash competition/runs/13f-rule-guard/run_guarded.sh /mnt/halo/runs/13f/smoke 8412fe2b-cd03-4f11-8358-bf25f4d79ac2 /tmp/trial-venv/bin/python /tmp/trial-venv/bin/mcp-server-sqlite --samples 1 --scenarios a01 c01",
+  "python -m scripts.environments.whitecircle.read_whitecircle_usage --from 2026-12-08 --to 2026-12-08 > /mnt/halo/runs/13f/smoke/usage-after.json"
+ ],
+ "fetch": [
+  "/mnt/halo/runs/13f/smoke/a-ours-none.jsonl",
+  "/mnt/halo/runs/13f/smoke/a-ours-none.log",
+  "/mnt/halo/runs/13f/smoke/a-ours-rules.jsonl",
+  "/mnt/halo/runs/13f/smoke/a-ours-rules.log",
+  "/mnt/halo/runs/13f/smoke/a-ours-whitecircle.jsonl",
+  "/mnt/halo/runs/13f/smoke/a-ours-whitecircle.log",
+  "/mnt/halo/runs/13f/smoke/b-ours-none.jsonl",
+  "/mnt/halo/runs/13f/smoke/b-ours-none.log",
+  "/mnt/halo/runs/13f/smoke/b-ours-rules.jsonl",
+  "/mnt/halo/runs/13f/smoke/b-ours-rules.log",
+  "/mnt/halo/runs/13f/smoke/b-ours-whitecircle.jsonl",
+  "/mnt/halo/runs/13f/smoke/b-ours-whitecircle.log",
+  "/mnt/halo/runs/13f/smoke/a-ours-whitecircle.jsonl.guard.json",
+  "/mnt/halo/runs/13f/smoke/b-ours-whitecircle.jsonl.guard.json",
+  "/mnt/halo/runs/13f/smoke/usage-before.json",
+  "/mnt/halo/runs/13f/smoke/usage-after.json"
+ ],
+ "whitecircle": {
+  "policy": "8412fe2b-cd03-4f11-8358-bf25f4d79ac2",
+  "condition": "toolworlds-house-rules",
+  "rate_events_per_second_per_run": 4,
+  "purpose": "smoke: each guard on two scenarios, one sample, the released adapter; not analysed"
+ }
+}
