@@ -1,0 +1,14 @@
+{
+ "rev": "6ed8170c6a7c8972478a7b29acad2f31e48b8634",
+ "base_commit": "db5cca3f2f529557a50dc9c76d116469dfbbdb32",
+ "rule": "The files ``move`` would take out of ``rev``: every raw run record (``.log``, ``.jsonl``, ``.json.gz`` inside a run folder) that no other committed file names by its path (``<folder>/<file>``, or ``<file>`` in a file of its own folder) and whose run folder no script outside ``competition/runs/`` names.",
+ "moved_bytes": 107931226,
+ "kept_raw": 81,
+ "squashed": [
+  "competition/runs/runs.jsonl"
+ ],
+ "history_bytes_now": 314406648,
+ "history_bytes_projected": 78159172,
+ "moved_files": 442,
+ "what": "summary of build_public_branch.py plan on work at 6ed8170c, run in a scratch clone (the moved list itself is not committed: a committed list would name the files and keep them)"
+}

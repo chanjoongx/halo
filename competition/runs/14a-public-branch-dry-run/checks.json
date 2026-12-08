@@ -1,0 +1,84 @@
+{
+ "work": "d46bdc2ca71f0cc9929a38a272d7f932ffadba68",
+ "public": "04fa0e912adbcd540c987f46acb1bec8e865b797",
+ "results": {
+  "tip trees equal": true,
+  "commit counts equal": true,
+  "commits since base_commit equal": true,
+  "base_commit is an ancestor": true,
+  "Halo parents unchanged (range boundary)": true,
+  "merges kept, with their parents outside the range": true,
+  "moved files in no commit": true,
+  "squashed files only in the last commit": true,
+  "every work commit before the map is mapped": true,
+  "10 sampled commits keep message, author, committer and dates": true,
+  "public history under 100 MB": true,
+  "no file over 10 MB": true
+ },
+ "counts": {
+  "d46bdc2ca71f0cc9929a38a272d7f932ffadba68": 837,
+  "04fa0e912adbcd540c987f46acb1bec8e865b797": 837,
+  "db5cca3f2f529557a50dc9c76d116469dfbbdb32..d46bdc2ca71f0cc9929a38a272d7f932ffadba68": 634,
+  "db5cca3f2f529557a50dc9c76d116469dfbbdb32..04fa0e912adbcd540c987f46acb1bec8e865b797": 634
+ },
+ "merges": {
+  "work": [
+   [
+    "3f1d4e17b89bed57bf865dc511b956a1bc18e9d2",
+    "d37b1ffda1b2b7fcdccb77adf494dbe4b43291db",
+    "db5cca3f2f529557a50dc9c76d116469dfbbdb32"
+   ]
+  ],
+  "public": [
+   [
+    "eb6edbd077f9c35a8b832dc8d420c2c69b24d487",
+    "2dffb04f8ec0940a208cad1d190f105ba9c5260c",
+    "db5cca3f2f529557a50dc9c76d116469dfbbdb32"
+   ]
+  ]
+ },
+ "boundary": {
+  "work": [
+   "6fe2d75d1a099a2a4648d18ea526f0fc8f463ff2",
+   "db5cca3f2f529557a50dc9c76d116469dfbbdb32"
+  ],
+  "public": [
+   "6fe2d75d1a099a2a4648d18ea526f0fc8f463ff2",
+   "db5cca3f2f529557a50dc9c76d116469dfbbdb32"
+  ]
+ },
+ "squashed_in": {
+  "competition/runs/runs.jsonl": [
+   "04fa0e912adbcd540c987f46acb1bec8e865b797"
+  ]
+ },
+ "sampled": {
+  "9941e157d740c9696beb716274ec863e7029554f": true,
+  "355e610848780b336a5a428816d7a1c86fa2ed99": true,
+  "4129ff45fd0b3be98972358ce65b6faeded365b3": true,
+  "fd849e314c48feffe82b844c32ec72a65006c4a5": true,
+  "a21f8958b80e7f89a1d837b16efc6c07172f1fa9": true,
+  "4195584583cda7839d113f48c41fa8381109016f": true,
+  "dd7b4104216685a9ab7ebded4789f6fa537b9e58": true,
+  "c50a1d2d626a01228e49ce9cc4ecd97f4c2536e8": true,
+  "ea66b220038a7c62922749754af50505067da356": true,
+  "e1a4a8ac360628f9abfe0abf72f993ae9b448def": true
+ },
+ "mb": {
+  "work": {
+   "changed_at_head": 69.6,
+   "new_blobs": 314.5,
+   "pack": 22.5
+  },
+  "public": {
+   "changed_at_head": 69.6,
+   "new_blobs": 78.4,
+   "pack": 12.9
+  }
+ },
+ "pack_bytes": {
+  "work": 22456700,
+  "public": 12948286
+ },
+ "passed": true
+}

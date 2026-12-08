@@ -1,0 +1,18 @@
+Stage 14a dry run of the public branch, in a scratch clone of work at 6ed8170c with its remote removed. Nothing was pushed or uploaded.
+
+git clone -q --no-local -c core.autocrlf=false --single-branch --branch work <private clone> <scratch clone>
+git -C <scratch clone> remote remove origin
+pip install git-filter-repo==2.47.0   (a scratch venv; Python 3.12)
+python -X utf8 -m scripts.environments.hub.build_public_branch plan --out <plan.json>
+python -X utf8 -m scripts.environments.hub.build_public_branch move --dry-run
+python -X utf8 -m scripts.environments.hub.build_public_branch move
+    move commit e1a4a8ac (442 files, 107,931,226 bytes, MOVED.md added)
+python -X utf8 -m scripts.environments.hub.build_public_branch build --branch public --dry-run
+python -X utf8 -m scripts.environments.hub.build_public_branch build --branch public
+    map commit d46bdc2c on work; public tip 04fa0e91; both passes agree on 633 commits
+python -X utf8 -m scripts.environments.hub.build_public_branch check --branch public --out checks.json
+    12 of 12 PASS (checks.json here)
+python -X utf8 -m scripts.environments.hub.build_public_branch stage-moved --out <folder>
+    442 files, 107,931,226 bytes, each checked against MOVED.md's bytes and sha256; the folder was deleted
+python -X utf8 competition/writeup/make_figures.py check   (on public: 1070 numbers, 0 missing; 114 rows, 0 not found)
+python -X utf8 -m pytest -q tests/cpu/toolworlds (two files that need numpy and pyarrow left out; on public: 104 passed)
