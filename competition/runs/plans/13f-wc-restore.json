@@ -1,0 +1,10 @@
+{
+ "stage": "13f",
+ "label": "wc-restore",
+ "service": "whitecircle",
+ "commands": [
+  "python -m scripts.environments.whitecircle.create_toolworlds_policies --policies competition/whitecircle/claims-audit-policies.json --condition toolworlds-claims-audit --activate toolworlds-claims-audit --deactivate toolworlds-house-rules"
+ ],
+ "fetch": [],
+ "whitecircle": {"purpose": "end of stage 13f: the claims-audit condition Active again as before the stage, the house-rules condition Inactive; nothing deleted, no event checked"}
+}
