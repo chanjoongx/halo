@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+# Stub nvidia-smi for the dry run: "-i a,b --query-gpu=compute_cap ..." prints one compute capability per GPU index,
+# from STUB_COMPUTE_CAPS (one per index in order, default 9.0 for each), as the real one prints them.
+echo "nvidia-smi $*" >> "$STUB_DIR/calls.log"
+ids=""
+while [ $# -gt 0 ]; do
+  [ "$1" = -i ] && ids=$2
+  shift
+done
+read -r -a caps <<< "${STUB_COMPUTE_CAPS:-}"
+n=0
+for _ in ${ids//,/ }; do
+  echo "${caps[$n]:-9.0}"
+  n=$((n + 1))
+done

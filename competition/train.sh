@@ -15,15 +15,19 @@
 # stops the server when the trainer ends; on any exit, a signal included, it stops whichever side is still running.
 # Arguments after <output_dir> go to the trainer as --key=value overrides (a smoke: --max_steps=2).
 #
-# Needs Docker with the NVIDIA runtime and two Hopper or Blackwell GPUs; HF_TOKEN only while a Hub repo it reads is
-# private. SERVER_GPU, TRAINER_GPU, HF_HOME and PORT move the defaults (1, 0, ~/.cache/huggingface, 8000); they are not
-# compose's names, so a node set up for compose runs does not hand its values to this one.
+# Needs Docker with the NVIDIA runtime and two GPUs of one family, Hopper or Blackwell; HF_TOKEN only while a Hub repo it
+# reads is private. The training image follows the compute capability nvidia-smi reports for the two GPUs: Halo's Hopper
+# image on 9.x (H100, H200), its Blackwell image on 10.x and 12.x (B200, B300, RTX 6000 PRO); any other GPU stops the
+# script. TOOLWORLDS_TRAIN_IMAGE=<image> names the training image instead and skips that check. SERVER_GPU, TRAINER_GPU,
+# HF_HOME and PORT move the defaults (1, 0, ~/.cache/huggingface, 8000). None of these is compose's name, so a node set
+# up for compose runs does not hand its values to this one.
 # TOOLWORLDS_LAUNCH=process starts both sides as processes of one machine instead of containers: the vllm command of
 # Halo's vLLM image on PATH, and this checkout's Python with the training image's packages.
 set -euo pipefail
 
 VLLM_IMAGE=public.ecr.aws/whitecircle/halo:vllm-0.32.0-1.3.0
-TRAIN_IMAGE=public.ecr.aws/whitecircle/halo:hopper-1.3.0
+HOPPER_IMAGE=public.ecr.aws/whitecircle/halo:hopper-1.3.0
+BLACKWELL_IMAGE=public.ecr.aws/whitecircle/halo:blackwell-1.3.0
 MODEL=Qwen/Qwen3-4B-Instruct-2507
 SEED=42
 ROWS_REPO=chanjoongx/toolworlds-train
@@ -96,6 +100,35 @@ else
   echo "train.sh: set OPENAI_API_KEY or OPENROUTER_API_KEY for the audit judge" >&2
   exit 2
 fi
+
+# The training image for the two GPUs, or a stop that names the GPUs the script runs on.
+if [ -n "${TOOLWORLDS_TRAIN_IMAGE:-}" ]; then
+  train_image=$TOOLWORLDS_TRAIN_IMAGE
+  log "training image: $train_image (TOOLWORLDS_TRAIN_IMAGE; the GPU check is skipped)"
+else
+  caps=$(nvidia-smi -i "$server_gpu,$trainer_gpu" --query-gpu=compute_cap --format=csv,noheader 2>/dev/null | tr -d ' \r' |
+    paste -sd ' ' -) || caps=""
+  train_image=""
+  for cap in $caps; do
+    case $cap in
+      9.*) image=$HOPPER_IMAGE ;;
+      10.* | 12.*) image=$BLACKWELL_IMAGE ;;
+      *) image="" ;;
+    esac
+    if [ -z "$image" ] || { [ -n "$train_image" ] && [ "$image" != "$train_image" ]; }; then
+      train_image=""
+      break
+    fi
+    train_image=$image
+  done
+  if [ -z "$train_image" ]; then
+    echo "train.sh: GPUs $server_gpu and $trainer_gpu report compute capability '${caps:-none}' to nvidia-smi. The script" \
+      "runs on two GPUs of one family: Hopper (9.x: H100, H200) in $HOPPER_IMAGE, or Blackwell (10.x, 12.x: B200, B300," \
+      "RTX 6000 PRO) in $BLACKWELL_IMAGE. TOOLWORLDS_TRAIN_IMAGE=<image> names the training image and skips this check." >&2
+    exit 2
+  fi
+  log "training image: $train_image (GPUs $server_gpu and $trainer_gpu report compute capability $caps)"
+fi
 log "launch: $launch; server on GPU $server_gpu, trainer on GPU $trainer_gpu; outputs in $out; commit ${TOOLWORLDS_COMMIT:-$(git rev-parse HEAD 2>/dev/null || echo unknown)}"
 
 # One side is a container (its id or name) or a process group (its leader's pid): SIGTERM, and SIGKILL after 30 s.
@@ -136,7 +169,7 @@ server_alive() {
 
 if [ "$launch" = docker ]; then
   # Pulled before the clock starts, as compose pulls before it starts a service.
-  for image in "$VLLM_IMAGE" "$TRAIN_IMAGE"; do
+  for image in "$VLLM_IMAGE" "$train_image"; do
     pulled=$(date +%s)
     docker pull -q "$image" >/dev/null
     log "pulled $image in $(($(date +%s) - pulled)) s"
@@ -184,7 +217,7 @@ if [ "$launch" = docker ]; then
     -e HF_HOME=/root/.cache/huggingface -e HF_DATASETS_CACHE=/root/.cache/huggingface/datasets \
     -e PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True -e PORT -e PYTHONPATH=/workspace \
     -v "$PWD:/workspace" -w /workspace -v "$out:$out" -v "$hf_home:/root/.cache/huggingface" \
-    "$TRAIN_IMAGE" bash competition/train.sh --trainer "$out" "$config" "$@" >"$out/trainer.log" 2>&1 &
+    "$train_image" bash competition/train.sh --trainer "$out" "$config" "$@" >"$out/trainer.log" 2>&1 &
   trainer_pid=$!
 else
   setsid env "${NCCL_ENV[@]}" CUDA_VISIBLE_DEVICES="$trainer_gpu" PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True \

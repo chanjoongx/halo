@@ -1,20 +1,20 @@
 #!/usr/bin/env bash
-# Stage 13c, Parts 3 and 4, inside one Modal Sandbox (gVisor with Docker, two GPUs; modal_docker_sandbox.py::smoke).
-# Docker's NVIDIA runtime is made the default and switched to CDI mode, the one way a container reached the GPU under
-# gVisor (Part 2), and dockerd runs without iptables, which gVisor refuses; then, from the checkout the launcher unpacked
+# A two-step smoke of competition/train.sh in its Docker mode, then the documented eval path, inside one Modal Sandbox
+# (gVisor with Docker, two GPUs; modal_docker_sandbox.py::smoke; stage 13c on two H200s, 14a on two B200s). Docker's
+# NVIDIA runtime is made the default and switched to CDI mode, the one way a container reached the GPU under gVisor
+# (13c, Part 2), and dockerd runs without iptables, which gVisor refuses; then, from the checkout the launcher unpacked
 # in /workspace:
 #   1. bash competition/train.sh <out>/smoke --max_steps=2 --save_steps=1, unchanged, in its Docker mode;
-#   2. 13b's server command (vllm serve after the image) on the real image with a GPU, to see how it fails;
-#   3. the eval server with the documented launch line (the base model as base, the adapter by its Hub id as policy),
-#      with --network host for -p 8000:8000 (Docker's bridge does not work here) and HF_TOKEN while the repo is private,
-#      then finetune.eval_command from competition/submission.yaml, verbatim, in the training image: on policy, then
-#      with --model base, seed 0, each timed with grading.
-# Step 3 starts only while at least SMOKE_PART4_MIN_LEFT seconds of SMOKE_DEADLINE (epoch seconds) are left. Outputs go
-# to OUT and are copied to KEEP after each step; lines starting "== " report progress.
+#   2. the eval server with the documented launch line (the base model as base, the adapter by its Hub id as policy),
+#      with HF_TOKEN while the repo is private, then finetune.eval_command from competition/submission.yaml, verbatim,
+#      in the training image train.sh chose for these GPUs, for each model of SMOKE_EVAL_MODELS (default "policy base";
+#      base swaps --model policy for --model base), seed 0, each timed with grading.
+# Step 2 starts only while at least SMOKE_PART4_MIN_LEFT seconds of SMOKE_DEADLINE (epoch seconds) are left. Outputs go
+# to OUT and are copied to KEEP after each step; lines starting "== " report progress. 13c's version also ran 13b's
+# server command once on the real image between the two steps (commit 2c2d4980).
 set -u
 OUT=${OUT:-/root/out}
 VLLM_IMAGE=public.ecr.aws/whitecircle/halo:vllm-0.32.0-1.3.0
-TRAIN_IMAGE=public.ecr.aws/whitecircle/halo:hopper-1.3.0
 MODEL=Qwen/Qwen3-4B-Instruct-2507
 ADAPTER_ID=chanjoongx/toolworlds-qwen3-4b-lora
 mkdir -p "$OUT"
@@ -22,7 +22,7 @@ say() { echo "== $(date -u +%H:%M:%S) $*"; }
 keep() { [ -n "${KEEP:-}" ] && mkdir -p "$KEEP" && cp -r "$@" "$KEEP"/ 2>/dev/null && sync "$KEEP" 2>/dev/null; true; }
 began=$(date +%s)
 
-nvidia-smi --query-gpu=index,name,memory.total,driver_version --format=csv,noheader | sed 's/^/== gpu /'
+nvidia-smi --query-gpu=index,name,compute_cap,memory.total,driver_version --format=csv,noheader | sed 's/^/== gpu /'
 nvidia-ctk cdi generate --output=/etc/cdi/nvidia.yaml >/dev/null 2>&1
 nvidia-ctk runtime configure --runtime=docker --set-as-default >/dev/null 2>&1
 nvidia-ctk config --in-place --set nvidia-container-runtime.mode=cdi
@@ -38,36 +38,31 @@ say "checkout ${TOOLWORLDS_COMMIT:-unknown} in /workspace"
 export HF_HOME=/root/hf
 mkdir -p "$HF_HOME"
 
-# 1. Part 3: the training command in its Docker mode.
+# 1. The training command in its Docker mode.
 s=$(date +%s)
 bash competition/train.sh "$OUT/smoke" --max_steps=2 --save_steps=1 >"$OUT/train-sh.log" 2>&1
 status=$?
 say "train.sh exit $status after $(($(date +%s) - s)) s"
-grep -E 'pulled|server ready|trainer exited|stopping|stopped|judge route' "$OUT/train-sh.log" | sed 's/^/== train.sh: /'
+grep -E 'training image|pulled|server ready|trainer exited|stopping|stopped|judge route|compute capability' \
+  "$OUT/train-sh.log" | sed 's/^/== train.sh: /'
+train_image=$(grep -o 'training image: [^ ]*' "$OUT/train-sh.log" | head -1 | cut -d' ' -f3)
 docker ps -a --format '{{.Names}} {{.Image}} {{.Status}}' >"$OUT/containers-after-train.txt"
 say "containers after train.sh: $(wc -l <"$OUT/containers-after-train.txt")"
 (cd "$OUT/smoke" && find . -path ./train/completions -prune -o -type f -printf '%P %s\n' | sort) >"$OUT/outputs.txt"
 keep "$OUT/train-sh.log" "$OUT/outputs.txt" "$OUT/containers-after-train.txt" "$OUT/smoke/server.log" "$OUT/smoke/trainer.log"
 
-# 2. 13b's server command on the real image, with a GPU.
-timeout 240 docker run --rm --name vllm-13b --network host --gpus all -e CUDA_VISIBLE_DEVICES=0 "$VLLM_IMAGE" \
-  vllm serve "$MODEL" --host 0.0.0.0 --port 8000 --dtype auto --max-model-len 32768 >"$OUT/vllm-13b-command.log" 2>&1
-say "13b's server command: exit $?; last lines:"
-docker rm -f vllm-13b >/dev/null 2>&1
-tail -4 "$OUT/vllm-13b-command.log" | cut -c1-300 | sed 's/^/== 13b: /'
-keep "$OUT/vllm-13b-command.log"
-
-# 3. Part 4: the organizers' eval path.
+# 2. The organizers' eval path.
 left=$((${SMOKE_DEADLINE:-0} - $(date +%s)))
 if [ "$left" -lt "${SMOKE_PART4_MIN_LEFT:-720}" ]; then
-  say "part 4 skipped: $left s left before the Sandbox's timeout"
+  say "eval skipped: $left s left before the Sandbox's timeout"
+elif [ -z "$train_image" ]; then
+  say "eval skipped: train.sh chose no training image"
 else
   VLLM_API_KEY=$(python3 -c 'import secrets; print(secrets.token_urlsafe(24))')
   export VLLM_API_KEY
   s=$(date +%s)
   docker run -d --rm --name policy --gpus all --ipc=host --network host -e VLLM_API_KEY -e HF_TOKEN \
-    -v "$HF_HOME:/root/.cache/huggingface" \
-    "$VLLM_IMAGE" \
+    -v "${HF_HOME:-$HOME/.cache/huggingface}:/root/.cache/huggingface" "$VLLM_IMAGE" \
     "$MODEL" --served-model-name base --host 0.0.0.0 --port 8000 --dtype auto \
     --enable-auto-tool-choice --tool-call-parser hermes --enable-prefix-caching \
     --return-tokens-as-token-ids --logprobs-mode processed_logprobs --max-model-len 32768 \
@@ -85,14 +80,15 @@ else
     command=$(python3 -c 'import json, re; t = open("competition/submission.yaml", encoding="utf-8").read(); m = re.search(r"^\s*eval_command:\s*\"((?:[^\"\\]|\\.)*)\"", t, re.M); print(json.loads("\"" + m.group(1) + "\""))')
     echo "$command" >"$OUT/eval-command.txt"
     say "eval command: $command"
-    for model in policy base; do
+    say "eval image: $train_image"
+    for model in ${SMOKE_EVAL_MODELS:-policy base}; do
       run=$command
       [ "$model" = base ] && run=${command/--model policy/--model base}
       rm -rf toolworlds-eval
       s=$(date +%s)
       docker run --rm --network host -e VLLM_API_KEY -e VLLM_SERVER_URL=http://127.0.0.1:8000/v1 \
         -v /workspace:/workspace -w /workspace -v "$HF_HOME:/root/.cache/huggingface" \
-        "$TRAIN_IMAGE" bash -c "$run" >"$OUT/eval-$model-s0.log" 2>&1
+        "$train_image" bash -c "$run" >"$OUT/eval-$model-s0.log" 2>&1
       say "eval $model seed 0: exit $? after $(($(date +%s) - s)) s"
       tail -3 "$OUT/eval-$model-s0.log" | cut -c1-200 | sed "s/^/== eval $model: /"
       mv toolworlds-eval "$OUT/eval-$model-s0" 2>/dev/null

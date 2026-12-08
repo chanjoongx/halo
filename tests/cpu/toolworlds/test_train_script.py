@@ -28,7 +28,8 @@ def test_the_server_flags_and_images_are_the_released_runs():
     block = re.search(r"^VLLM_ARGS=\((.*?)^\)", SCRIPT, re.M | re.S).group(1)
     flags = shlex.split(block.replace('"${PORT:-8000}"', "8000"), comments=True)
     assert ["vllm", "serve", _value("MODEL"), *flags] == hf.VLLM_SERVE
-    assert (_value("VLLM_IMAGE"), _value("TRAIN_IMAGE")) == (hf.VLLM_IMAGE, hf.TRAINER_IMAGE)
+    assert (_value("VLLM_IMAGE"), _value("HOPPER_IMAGE")) == (hf.VLLM_IMAGE, hf.TRAINER_IMAGE)
+    assert _value("BLACKWELL_IMAGE") == hf.TRAINER_IMAGE.replace(":hopper-", ":blackwell-")
 
 
 def test_the_rows_are_the_released_file_at_the_recipes_path():

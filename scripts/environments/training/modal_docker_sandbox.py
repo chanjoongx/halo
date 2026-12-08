@@ -59,9 +59,9 @@ PROBE = "/opt/toolworlds/docker_sandbox_probe.sh"
 # hold with CRLF line ends).
 SMOKE = "/workspace/scripts/environments/training/docker_sandbox_smoke.sh"
 FULL = "/workspace/scripts/environments/training/docker_sandbox_full.sh"
-# Modal's prices per second (modal.com/pricing, read 2026-12-08): GPUs at list; a Sandbox's CPU and memory at the
-# non-preemptible rate, 3x list, on the larger of request and use, so the caps bound them.
-GPU_USD_PER_SECOND = {"H200": 0.001386, "H100": 0.001192}
+# Modal's prices per second (modal.com/pricing, read 2026-12-08, B200 on 2026-12-09): GPUs at list; a Sandbox's CPU and
+# memory at the non-preemptible rate, 3x list, on the larger of request and use, so the caps bound them.
+GPU_USD_PER_SECOND = {"H200": 0.001386, "H100": 0.001192, "B200": 0.002081}
 CORE_USD_PER_SECOND = 0.00003942
 GIB_USD_PER_SECOND = 0.00000667
 # A log above this size keeps its first and last lines only in the repo (the whole file stays on the Volume).
@@ -198,7 +198,6 @@ SMOKE_FILES = (
     "containers-after-train.txt",
     "smoke/server.log",
     "smoke/trainer.log",
-    "vllm-13b-command.log",
     "eval-command.txt",
     "eval-server.log",
     "eval-policy-s0.log",
@@ -217,18 +216,44 @@ def _keep(text: str) -> str:
     return "\n".join([*lines[:2000], f"[{len(lines) - 4000} lines left out here]", *lines[-2000:]]) + "\n"
 
 
+def _bound_usd(gpu: str, cpu_limit: float, memory_limit_mib: int, timeout: int) -> dict:
+    kind, _, count = gpu.partition(":")
+    per_second = {
+        "gpu": GPU_USD_PER_SECOND[kind.rstrip("!")] * int(count or 1),
+        "cpu": CORE_USD_PER_SECOND * cpu_limit,
+        "memory": GIB_USD_PER_SECOND * memory_limit_mib / 1024,
+    }
+    return {name: round(rate * timeout, 2) for name, rate in per_second.items()} | {
+        "total": round(sum(per_second.values()) * timeout, 2)
+    }
+
+
 @app.local_entrypoint()
-def smoke(stage: str, gpu: str = "H200:2", timeout: int = 2100, memory_limit_mib: int = 147456) -> None:
-    """Parts 3 and 4 of stage 13c in one Sandbox: ``--gpu`` two GPUs, ``--timeout`` in seconds, ``--memory-limit-mib``
-    caps the memory (under gVisor, Docker's images count as memory)."""
+def smoke(
+    stage: str,
+    gpu: str = "H200:2",
+    timeout: int = 2100,
+    memory_limit_mib: int = 147456,
+    max_bound_usd: float = 0.0,
+    eval_models: str = "policy base",
+    eval_min_left: int = 720,
+) -> None:
+    """``docker_sandbox_smoke.sh`` in one Sandbox: ``--gpu`` two GPUs, ``--timeout`` in seconds, ``--memory-limit-mib``
+    caps the memory (under gVisor, Docker's images count as memory), ``--eval-models`` the models the eval scores, and
+    ``--eval-min-left`` the seconds that must be left before the eval starts. Refuses to start when the bound at the
+    timeout passes ``--max-bound-usd`` (0 checks nothing)."""
     judge_name, _, judge_env = os.environ.get("TOOLWORLDS_JUDGE_KEY", "").partition("=")
     if not (judge_name and judge_env):
         raise SystemExit("set TOOLWORLDS_JUDGE_KEY=NAME=ENV_NAME, such as OPENAI_API_KEY=OPENAI_API_KEY_JOBS")
     judge_secret = modal.Secret.from_dict({judge_name: _env_file_value(judge_env)})
     started = datetime.datetime.now(datetime.UTC)
     run_id = f"{stage}-docker-smoke-{started:%Y%m%dT%H%M%SZ}"
-    print(f"run {run_id}, app {app.app_id}", flush=True)
     cpu, memory = (4.0, 12.0), (32768, memory_limit_mib)
+    bound = _bound_usd(gpu, cpu[1], memory_limit_mib, timeout)
+    print(f"bound at the {timeout} s timeout: {bound}", flush=True)
+    if max_bound_usd and bound["total"] > max_bound_usd:
+        raise SystemExit(f"the bound {bound['total']} passes --max-bound-usd {max_bound_usd}: not started")
+    print(f"run {run_id}, app {app.app_id}", flush=True)
     record = {"sandbox_id": None, "error": None, "exec_returncode": None, "sandbox_returncode": None, "output": ""}
     files = {}
     sandbox = None
@@ -254,6 +279,8 @@ def smoke(stage: str, gpu: str = "H200:2", timeout: int = 2100, memory_limit_mib
             "KEEP": f"{MOUNT}/runs/{run_id}",
             "TOOLWORLDS_COMMIT": COMMIT,
             "SMOKE_DEADLINE": str(int(time.time()) + timeout - 90),
+            "SMOKE_PART4_MIN_LEFT": str(eval_min_left),
+            "SMOKE_EVAL_MODELS": eval_models,
         }
         unpack = f"mkdir -p /workspace && tar -xzf {CHECKOUT_ARCHIVE} -C /workspace && exec bash {SMOKE}"
         process = sandbox.exec("bash", "-c", unpack, env=env, timeout=timeout - 60)
@@ -310,6 +337,8 @@ def smoke(stage: str, gpu: str = "H200:2", timeout: int = 2100, memory_limit_mib
         "timeout_seconds": timeout,
         "seed": 42,
         "trainer_args": "--max_steps=2 --save_steps=1",
+        "eval_models": eval_models,
+        "bound_usd": bound,
         "judge_key": judge_name,
         "error": record["error"],
         "outputs": f"Volume halo-toolworlds runs/{run_id}",
@@ -344,18 +373,6 @@ FULL_FILES = (
         for suffix in (".log", "/summary.json", "/table.txt")
     ],
 )
-
-
-def _bound_usd(gpu: str, cpu_limit: float, memory_limit_mib: int, timeout: int) -> dict:
-    kind, _, count = gpu.partition(":")
-    per_second = {
-        "gpu": GPU_USD_PER_SECOND[kind.rstrip("!")] * int(count or 1),
-        "cpu": CORE_USD_PER_SECOND * cpu_limit,
-        "memory": GIB_USD_PER_SECOND * memory_limit_mib / 1024,
-    }
-    return {name: round(rate * timeout, 2) for name, rate in per_second.items()} | {
-        "total": round(sum(per_second.values()) * timeout, 2)
-    }
 
 
 def _finish_full(run_id: str, output: str, line: dict) -> list[str]:
