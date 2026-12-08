@@ -1,0 +1,34 @@
+{
+ "folder": "/mnt/halo/hub/staged/trajectories-card-13d-2",
+ "files": {
+  "README.md": {
+   "bytes": 3667,
+   "sha256": "a1163cd8ba75ceb232294dec366f0995b85e0d55de5af0ef1a4e105edf6ded50"
+  }
+ },
+ "bytes": 3667,
+ "scan": {
+  "patterns": {
+   "hf_token": "\\bhf_[A-Za-z0-9]{30,}",
+   "openai_key": "\\bsk-[A-Za-z0-9_\\-]{20,}",
+   "openai_org_or_project": "\\b(?:org-[A-Za-z0-9]{20,}|proj_[A-Za-z0-9]{20,})",
+   "modal_token": "\\b(?:ak|as|wk|ws)-[A-Za-z0-9]{20,}",
+   "github_token": "\\bgh[pousr]_[A-Za-z0-9]{30,}",
+   "aws_key": "\\bAKIA[0-9A-Z]{16}\\b",
+   "jwt": "\\beyJ[A-Za-z0-9_\\-]{10,}\\.[A-Za-z0-9_\\-]{10,}\\.",
+   "bearer": "(?i)\\bbearer\\s+[A-Za-z0-9._\\-]{20,}",
+   "key_assignment": "(?i)\\b(?:api[_-]?key|secret|token|password)[\\\"']?\\s*[:=]\\s*[\\\"']?[A-Za-z0-9_\\-]{16,}",
+   "local_path": "(?i)(?:[a-z]:\\\\users\\\\|/home/|/users/)[a-z0-9_.\\-]+",
+   "email": "[A-Za-z0-9._%+\\-]+@[A-Za-z0-9.\\-]+\\.[A-Za-z]{2,}"
+  },
+  "file_kinds": {
+   "text": 1
+  },
+  "strings_scanned": 1,
+  "findings": 0,
+  "by_pattern": {},
+  "where": {},
+  "reserved_emails_allowed": 0,
+  "uuid_fields_for_review": {}
+ }
+}
