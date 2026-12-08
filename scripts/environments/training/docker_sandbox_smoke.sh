@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Stage 13c, Parts 3 and 4, inside one Modal Sandbox (gVisor with Docker, two GPUs; modal_docker_sandbox.py::smoke).
 # Docker's NVIDIA runtime is made the default and switched to CDI mode, the one way a container reached the GPU under
-# gVisor (Part 2), and dockerd runs without iptables, which gVisor refuses; then, from the checkout in /workspace:
+# gVisor (Part 2), and dockerd runs without iptables, which gVisor refuses; then, from the checkout the launcher unpacked
+# in /workspace:
 #   1. bash competition/train.sh <out>/smoke --max_steps=2 --save_steps=1, unchanged, in its Docker mode;
 #   2. 13b's server command (vllm serve after the image) on the real image with a GPU, to see how it fails;
 #   3. the eval server with the documented launch line (the base model as base, the adapter by its Hub id as policy),
@@ -32,7 +33,7 @@ say "docker $(docker info -f '{{.ServerVersion}}, default runtime {{.DefaultRunt
 (while true; do echo "== sample $(date -u +%H:%M:%S) $(free -m | awk 'NR==2{print "used_mib=" $3}') docker_mib=$(du -sm /var/lib/docker 2>/dev/null | cut -f1)"; sleep 60; done) &
 sampler=$!
 
-mkdir -p /workspace && tar -xzf /opt/toolworlds/checkout.tar.gz -C /workspace && cd /workspace || exit 1
+cd /workspace || exit 1
 say "checkout ${TOOLWORLDS_COMMIT:-unknown} in /workspace"
 export HF_HOME=/root/hf
 mkdir -p "$HF_HOME"

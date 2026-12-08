@@ -40,7 +40,9 @@ from scripts.environments.inference.modal_toolworlds import (
 from scripts.environments.training.hf_jobs_toolworlds import TRAINER_IMAGE, VLLM_IMAGE
 
 PROBE = "/opt/toolworlds/docker_sandbox_probe.sh"
-SMOKE = "/opt/toolworlds/docker_sandbox_smoke.sh"
+# Run from the unpacked archive of the pushed commit, never from the launching working tree (which a Windows clone may
+# hold with CRLF line ends).
+SMOKE = "/workspace/scripts/environments/training/docker_sandbox_smoke.sh"
 # A log above this size keeps its first and last lines only in the repo (the whole file stays on the Volume).
 KEEP_BYTES = 4_000_000
 # Requested and capped, so the bound of a Sandbox at its timeout is known before it starts (CPU and memory bill on the
@@ -63,11 +65,7 @@ image = (
     )
     .add_local_file(os.path.join("scripts", "environments", "training", "docker_sandbox_probe.sh"), PROBE)
 )
-smoke_image = image.add_local_file(
-    os.path.join("scripts", "environments", "training", "docker_sandbox_smoke.sh"), SMOKE
-)
-if _ARCHIVE is not None:
-    smoke_image = smoke_image.add_local_file(_ARCHIVE, CHECKOUT_ARCHIVE)
+smoke_image = image if _ARCHIVE is None else image.add_local_file(_ARCHIVE, CHECKOUT_ARCHIVE)
 
 
 @app.local_entrypoint()
@@ -236,13 +234,15 @@ def smoke(stage: str, gpu: str = "H200:2", timeout: int = 2100, memory_limit_mib
             "TOOLWORLDS_COMMIT": COMMIT,
             "SMOKE_DEADLINE": str(int(time.time()) + timeout - 90),
         }
-        process = sandbox.exec("bash", SMOKE, env=env, timeout=timeout - 60)
+        unpack = f"mkdir -p /workspace && tar -xzf {CHECKOUT_ARCHIVE} -C /workspace && exec bash {SMOKE}"
+        process = sandbox.exec("bash", "-c", unpack, env=env, timeout=timeout - 60)
         lines = []
         try:
             for text in process.stdout:
                 lines.append(text)
                 print(text, end="", flush=True)
             record["exec_returncode"] = process.wait()
+            lines.append(process.stderr.read())
         finally:
             record["output"] = "".join(lines)
         for name in SMOKE_FILES:
