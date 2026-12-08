@@ -1,0 +1,7 @@
+{
+ "sandbox_id": "sb-01M9A08Q7D9H9NSA4HX0B4VA7V",
+ "error": "NotFoundError: Modal Sandbox with container ID ta-01M9A08Q7DVDMTC5XRG1GFSSXV not found. This means this Sandbox has already shut down. (Error code: Q0EC2F5V)",
+ "exec_returncode": null,
+ "steps": {},
+ "seconds": 349.2
+}

@@ -72,7 +72,7 @@ def probe(
         options["gpu"] = gpu
     if enable_docker:
         options["experimental_options"] = {"enable_docker": True}
-    record = {"sandbox_id": None, "error": None, "exec_returncode": None, "output": ""}
+    record = {"sandbox_id": None, "error": None, "exec_returncode": None, "sandbox_returncode": None, "output": ""}
     sandbox = None
     began = time.monotonic()
     try:
@@ -84,12 +84,20 @@ def probe(
             "PROBE_TRAIN_IMAGE": TRAINER_IMAGE if pull_images else "",
         }
         process = sandbox.exec("bash", PROBE, env=env, timeout=timeout - 60)
-        record["output"] = process.stdout.read() + process.stderr.read()
-        record["exec_returncode"] = process.wait()
+        # Streamed line by line, so the output up to a Sandbox that dies mid-probe is kept.
+        lines = []
+        try:
+            for text in process.stdout:
+                lines.append(text)
+                print(text, end="", flush=True)
+            record["exec_returncode"] = process.wait()
+        finally:
+            record["output"] = "".join(lines)
     except Exception as exc:  # noqa: BLE001 - a refused or failed Sandbox is a result of the probe, kept as such
         record["error"] = f"{type(exc).__name__}: {exc}"
     finally:
         if sandbox is not None:
+            record["sandbox_returncode"] = sandbox.poll()
             sandbox.terminate()
     seconds = round(time.monotonic() - began, 1)
     ended = datetime.datetime.now(datetime.UTC)
@@ -102,7 +110,10 @@ def probe(
         if line.startswith("== exit "):
             name, _, code = line[8:].rpartition(" ")
             steps[name] = int(code) if code.lstrip("-").isdigit() else code
-    summary = {k: record[k] for k in ("sandbox_id", "error", "exec_returncode")} | {"steps": steps, "seconds": seconds}
+    summary = {k: record[k] for k in ("sandbox_id", "error", "exec_returncode", "sandbox_returncode")} | {
+        "steps": steps,
+        "seconds": seconds,
+    }
     with open(os.path.join(folder, "result.json"), "w", encoding="utf-8", newline="\n") as handle:
         json.dump(summary, handle, indent=1)
         handle.write("\n")

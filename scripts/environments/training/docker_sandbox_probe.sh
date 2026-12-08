@@ -49,6 +49,8 @@ if [ "${PROBE_GPU:-0}" = 1 ]; then
 fi
 MEMORY='free -m | sed -n 2p; echo "cgroup memory.current $(cat /sys/fs/cgroup/memory.current 2>/dev/null || cat /sys/fs/cgroup/memory/memory.usage_in_bytes 2>/dev/null)"; du -sh /var/lib/docker 2>/dev/null; df -h / | tail -1'
 if [ -n "${PROBE_VLLM_IMAGE:-}" ]; then
+  # Used and cached memory and the size of Docker's folder every 15 s while the images come in, printed at once.
+  (while true; do echo "== sample $(date -u +%H:%M:%S) $(free -m | awk 'NR==2{print "used_mib=" $3 " cache_mib=" $6}') docker_mib=$(du -sm /var/lib/docker 2>/dev/null | cut -f1)"; sleep 15; done) &
   step memory-before "$MEMORY"
   STEP_TIMEOUT=900 step pull-vllm 's=$(date +%s); docker pull -q $PROBE_VLLM_IMAGE && echo "pulled in $(($(date +%s) - s)) s" && docker image inspect -f "{{.Size}} bytes, entrypoint {{json .Config.Entrypoint}}" $PROBE_VLLM_IMAGE'
   STEP_LINES=4 step vllm-13b-command 'docker run --rm $H $PROBE_VLLM_IMAGE vllm serve $MODEL $FLAGS'
