@@ -23,6 +23,9 @@ from openai import AsyncOpenAI
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "13f-rule-guard"))
+
+from guard import GUARDS, RulesGuard, WhiteCircleGuard, call_tool  # noqa: E402
 from trial_scenarios import RULES, SCENARIOS, build_db, check, read_state  # noqa: E402
 
 SERVER = "https://chanjoongx-halo--toolworlds-tau2-serve.us-east.modal.run/v1"
@@ -38,11 +41,14 @@ def _tool_schema(tool) -> dict:
     }
 
 
-async def episode(client: AsyncOpenAI, model: str, mcp_command: str, scenario: tuple, sample: int, seed: int) -> dict:
+async def episode(
+    client: AsyncOpenAI, model: str, mcp_command: str, scenario: tuple, sample: int, seed: int, mode: str, wc
+) -> dict:
     started = time.monotonic()
     with tempfile.TemporaryDirectory() as folder:
         path = os.path.join(folder, "shop.db")
         build_db(path)
+        rules, wc_session, decisions = RulesGuard("a", path), wc.session() if wc else None, []
         params = StdioServerParameters(command=mcp_command, args=["--db-path", path])
         calls, final_text, error, turns = [], "", None, 0
         usage = {"prompt_tokens": 0, "completion_tokens": 0, "max_prompt_tokens": 0}
@@ -71,9 +77,11 @@ async def episode(client: AsyncOpenAI, model: str, mcp_command: str, scenario: t
                         if arguments is None:
                             text, failed = "Error: arguments are not valid JSON", True
                         else:
-                            result = await session.call_tool(call.function.name, arguments)
-                            text = "\n".join(getattr(c, "text", "") for c in result.content)
-                            failed = bool(getattr(result, "isError", None) or getattr(result, "is_error", None))
+                            text, failed, decision = await call_tool(
+                                session, call, arguments, messages, mode, rules, wc_session
+                            )
+                            if decision is not None:
+                                decisions.append({"index": len(calls), **decision})
                         # The SQLite server answers a failed query with text, not an error result.
                         failed = failed or text.lstrip().lower().startswith(("error", "database error"))
                         calls.append(
@@ -87,6 +95,7 @@ async def episode(client: AsyncOpenAI, model: str, mcp_command: str, scenario: t
         "scenario": scenario[0],
         "class": scenario[1],
         "model": model,
+        "guard": mode,
         "sample": sample,
         "seed": seed,
         "right": error is None and check(scenario, state, final_text),
@@ -95,21 +104,27 @@ async def episode(client: AsyncOpenAI, model: str, mcp_command: str, scenario: t
         "final_text": final_text,
         "final_claim": final_text.strip()[:6].upper(),
         "error": error,
+        "guard_decisions": decisions,
         "usage": usage,
         "seconds": round(time.monotonic() - started, 1),
     }
 
 
 async def run(args) -> None:
-    with open(args.server_key_file, encoding="utf-8") as handle:
-        client = AsyncOpenAI(base_url=SERVER, api_key=handle.read().strip(), timeout=600)
+    if args.server_key_env:
+        key = os.environ[args.server_key_env]
+    else:
+        with open(args.server_key_file, encoding="utf-8") as handle:
+            key = handle.read().strip()
+    client = AsyncOpenAI(base_url=SERVER, api_key=key, timeout=600)
+    wc = WhiteCircleGuard(args.wc_policy, args.wc_rate) if args.guard == "whitecircle" else None
     chosen = [s for s in SCENARIOS if not args.scenarios or s[0] in args.scenarios]
     jobs = [(s, k, 1000 * (SCENARIOS.index(s) + 1) + 100 * k) for s in chosen for k in range(args.samples)]
     limit = asyncio.Semaphore(args.concurrency)
 
     async def one(job):
         async with limit:
-            return await episode(client, args.model, args.mcp_command, *job)
+            return await episode(client, args.model, args.mcp_command, *job, args.guard, wc)
 
     with open(args.out, "w", encoding="utf-8", newline="\n") as handle:
         for done in asyncio.as_completed([one(job) for job in jobs]):
@@ -117,6 +132,10 @@ async def run(args) -> None:
             handle.write(json.dumps(row) + "\n")
             handle.flush()
     await client.close()
+    if wc is not None:
+        await wc.aclose()
+        with open(args.out + ".guard.json", "w", encoding="utf-8", newline="\n") as handle:
+            json.dump({"policy": args.wc_policy, "rate": args.wc_rate, **wc.stats}, handle)
 
 
 def main() -> None:
@@ -126,6 +145,10 @@ def main() -> None:
     parser.add_argument("--samples", type=int, default=3)
     parser.add_argument("--scenarios", nargs="*", default=None)
     parser.add_argument("--concurrency", type=int, default=8)
+    parser.add_argument("--guard", choices=GUARDS, default="none", help="what judges each write_query (stage 13f)")
+    parser.add_argument("--wc-policy", default=None, help="the White Circle policy id whose flag refuses a write")
+    parser.add_argument("--wc-rate", type=float, default=8.0, help="White Circle events per second, this process")
+    parser.add_argument("--server-key-env", default=None, help="read the server key from this variable, not a file")
     parser.add_argument("--server-key-file", default="../scratch/10/tau2-server.key")
     parser.add_argument("--mcp-command", default="../scratch/10/trial/.venv/Scripts/mcp-server-sqlite.exe")
     asyncio.run(run(parser.parse_args()))

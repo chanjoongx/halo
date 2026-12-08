@@ -43,6 +43,8 @@ SERVICE_KEYS = {
     "openrouter": ("OPENROUTER_API_KEY",),
     "nebius": ("NEBIUS_API_KEY",),
     "openai": ("OPENAI_API_KEY",),
+    # Stage 13f: the trials' guarded runs call White Circle and the tau2 agent server.
+    "guard": ("WHITECIRCLE_API_KEY", "WHITECIRCLE_ENVIRONMENT_ID"),
 }
 # A secret name whose value sits in .env under another name.
 ENV_NAMES = {"OPENAI_API_KEY": "OPENAI_API_KEY_JOBS"}
@@ -66,6 +68,13 @@ if modal.is_local():
 else:
     present = {service: {} for service in SERVICE_KEYS}
 secrets = {service: modal.Secret.from_dict(values) for service, values in present.items()}
+# The tau2 agent server's key, read from the local file TAU2_SERVER_KEY_FILE names (outside the repo), never printed.
+TAU2_KEY_FILE = os.environ.get("TAU2_SERVER_KEY_FILE", "") if modal.is_local() else ""
+if TAU2_KEY_FILE:
+    with open(TAU2_KEY_FILE, encoding="utf-8") as key_file:
+        secrets["tau2"] = modal.Secret.from_dict({"TAU2_SERVER_KEY": key_file.read().strip()})
+else:
+    secrets["tau2"] = modal.Secret.from_dict({})
 FUNCTION_SETTINGS = {"image": halo_image, "volumes": {MOUNT: volume}, "cpu": 2, "memory": 4096, "timeout": TIMEOUT}
 
 
@@ -119,7 +128,19 @@ def run_openai(commands: list[str], fetch: list[str], record: dict) -> dict:
     return run_commands(commands, fetch, record)
 
 
-RUNNERS = {"whitecircle": run_whitecircle, "openrouter": run_openrouter, "nebius": run_nebius, "openai": run_openai}
+# Up to ten trial runners at once, each with its MCP servers: more room than the scoring jobs.
+@app.function(secrets=[secrets["whitecircle"], secrets["tau2"]], **{**FUNCTION_SETTINGS, "cpu": 4, "memory": 8192})
+def run_guard(commands: list[str], fetch: list[str], record: dict) -> dict:
+    return run_commands(commands, fetch, record)
+
+
+RUNNERS = {
+    "whitecircle": run_whitecircle,
+    "openrouter": run_openrouter,
+    "nebius": run_nebius,
+    "openai": run_openai,
+    "guard": run_guard,
+}
 
 
 def _log_record(record: dict) -> None:
@@ -159,6 +180,8 @@ def job(plan: str) -> None:
     missing = [name for name in SERVICE_KEYS[service] if name not in present[service]]
     if missing:
         raise SystemExit(f"{', '.join(missing)} empty or missing in .env; fill it and launch again")
+    if service == "guard" and not TAU2_KEY_FILE:
+        raise SystemExit("the guard service needs TAU2_SERVER_KEY_FILE, the tau2 agent server's key file")
     run_id = _run_id(spec["label"], started, spec["stage"])
     print(f"run {run_id}, app {app.app_id}, service {service}, started {started.isoformat(timespec='seconds')}")
     record = {

@@ -1,0 +1,19 @@
+{
+ "stage": "13f",
+ "label": "wc-dryrun",
+ "service": "whitecircle",
+ "commands": [
+  "mkdir -p /mnt/halo/whitecircle/13f",
+  "bash competition/runs/13f-rule-guard/venv.sh /tmp/trial-venv",
+  "python -m scripts.environments.whitecircle.read_whitecircle_usage --from 2026-12-08 --to 2026-12-08 > /mnt/halo/whitecircle/13f/usage-0-before.json",
+  "python -m scripts.environments.whitecircle.create_toolworlds_policies --policies competition/whitecircle/house-rule-breach-policies.json --condition toolworlds-house-rules --dry-run",
+  "/tmp/trial-venv/bin/python -X utf8 competition/runs/13f-rule-guard/calibrate_guard.py --out /mnt/halo/whitecircle/13f/labels-smoke.jsonl --table /mnt/halo/whitecircle/13f/labels-smoke.md --mcp-command /tmp/trial-venv/bin/mcp-server-sqlite --limit 6"
+ ],
+ "fetch": [
+  "/mnt/halo/whitecircle/13f/usage-0-before.json",
+  "/mnt/halo/whitecircle/13f/labels-smoke.md"
+ ],
+ "whitecircle": {
+  "purpose": "dry run of the house-rule breach policy's creation; the trial venv and the replay in Halo's image, labels only (no check sent)"
+ }
+}
