@@ -12,7 +12,7 @@ tags:
 
 # toolworlds trajectories
 
-The Claude Code session logs of the work on the toolworlds entry (track `ft-hf`, team lead @chanjoongx) in the White Circle Halo Competition, December 2026: every session opened in the entry's work folder from 2026-12-02 to 2026-12-08 (KST), with their subagent and tool-result files. The entry's code is the branch `work` of [chanjoongx/halo](https://github.com/chanjoongx/halo/tree/work); the method, the results and how to reproduce them are in the writeup.
+The Claude Code session logs of the work on the toolworlds entry (track `ft-hf`, team lead @chanjoongx) in the White Circle Halo Competition, December 2026: every session opened in the entry's work folder from 2026-12-02 to 2026-12-08 (KST), with their subagent and tool-result files. The entry's model, [chanjoongx/toolworlds-qwen3-4b-lora](https://huggingface.co/chanjoongx/toolworlds-qwen3-4b-lora), was trained with [Halo](https://github.com/whitecircle/halo). The entry's code is the branch `work` of [chanjoongx/halo](https://github.com/chanjoongx/halo/tree/work); the method, the results and how to reproduce them are in the writeup.
 
 ## Files
 
@@ -44,4 +44,4 @@ After redaction, `trufflehog filesystem` 3.100.1 (without verification) reports 
 
 ## License
 
-Apache-2.0.
+Apache-2.0 for the sessions. Text they quote from elsewhere (Halo's code and docs, the competition guide, web pages, outputs of other tools and models) keeps its own license.

@@ -27,6 +27,7 @@ SECTIONS = (
     ("10b-standing-rules.md", "## Cost per platform, against each line"),
     ("11-cards-and-demo.md", "## Cost per platform (this stage)"),
     ("11-cards-and-demo.md", "## Cost per platform (11b)"),
+    ("13b-night.md", "## Cost per platform"),
 )
 
 

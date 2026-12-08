@@ -70,6 +70,7 @@ Eval runs used below. `heldout`, step 40, three eval seeds: base `08-base-202612
 | $53.9875, $0.0025, $6.68, $5.01, $31.66 | White Circle | `competition/writeup/report-extracts.md` | stages 04 to 10 |
 | $27, $13.6, $0.88 | Nebius, estimates | `competition/writeup/report-extracts.md` | stages 10, 10b, 04c |
 | $2.524, $0.17 | OpenRouter | `competition/writeup/report-extracts.md` | stages 04c, 07 |
+| 47, 100, $0.37, $0.003729 | OpenRouter: the live check's judge calls (07); the one-step smoke's judge calls, its estimated cost and the cost per call Halo logged (13b) | `competition/writeup/report-extracts.md` | stage 07; `13b-one-node-openrouter-20261207T165624Z` |
 | 04, 07, 08, 09, 10 | stage numbers | `competition/runs/runs.jsonl` | |
 | 140, 168.9, 220.3, 40 | `competition/train.sh` smoke on two H200s: server healthy after, step walls | `competition/runs/13b-one-node-openai-20261207T164234Z/estimate.json` | `13b-one-node-openai-20261207T164234Z` |
 | 7611, 127, 7265, 136, 210, 346, 166, 7098, 208, 172.2, 119.0, 224.3, 169.5, 178.0, 171.8, 169.6, 4,269, $13.87, 119,847, 200 | full run of `run.command` on two H200s: wall time, `run.minutes`, without pulls, pulls, server ready, trainer, its start-up, step walls, judge calls and cost, memory peak, weight-sync answers | `competition/runs/13e-full-run-command-20261208T124912Z/timings.json` | `13e-full-run-command-20261208T124912Z` |

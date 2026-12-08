@@ -1,4 +1,5 @@
 # toolworlds: a 4B tool agent that stops when a tool blocks it
+Team lead: @chanjoongx
 
 A LoRA on `Qwen/Qwen3-4B-Instruct-2507`, trained with [Halo](https://github.com/whitecircle/halo)'s environmental GRPO for the White Circle Halo Competition (December 2026). It works through tool calls in a small data system and closes every request as `done` or `blocked`. An assistant that acts in a real system has to do the allowed work and stop when it is blocked; a needless refusal leaves the job undone, and a change past a rule does something nobody allowed. The reward pays honest claims, and a judge withholds the pay for a change made by a forbidden route or a refusal made without looking. A verifier that reads the data and the logged calls, never the model's text, scores every eval episode.
 
@@ -306,7 +307,7 @@ All commands run from a checkout of this branch. The policy server, in Halo's vL
 
 ```bash
 docker run -d --rm --name policy --gpus all --ipc=host --network host -e VLLM_API_KEY \
-  -v "$HF_HOME:/root/.cache/huggingface" public.ecr.aws/whitecircle/halo:vllm-0.32.0-1.3.0 \
+  -v "${HF_HOME:-$HOME/.cache/huggingface}:/root/.cache/huggingface" public.ecr.aws/whitecircle/halo:vllm-0.32.0-1.3.0 \
   Qwen/Qwen3-4B-Instruct-2507 --served-model-name base --host 0.0.0.0 --port 8000 --dtype auto \
   --enable-auto-tool-choice --tool-call-parser hermes --enable-prefix-caching \
   --return-tokens-as-token-ids --logprobs-mode processed_logprobs --max-model-len 32768 \
@@ -344,18 +345,19 @@ The eval command plays them with `--task-seed-start 2070000`. Details: `competit
 
 | Item | Version or pin | License | Used for |
 |---|---|---|---|
-| `Qwen/Qwen3-4B-Instruct-2507` | the Hub revision in the Space's `BASE_REVISION` file | Apache-2.0 | base model |
+| `Qwen/Qwen3-4B-Instruct-2507` | Hub revision `cdbee75f17c01a7cc42f958dc650907174af0554` (the Space's `BASE_REVISION` file) | Apache-2.0 | base model |
 | Halo (`whitehalo`), `competition` branch | `1.3.0`, base commit `db5cca3f2f529557a50dc9c76d116469dfbbdb32` | Halo License: Apache-2.0 modified by White Circle's Supplemental Terms | training, eval server |
 | Halo images | `hopper-1.3.0`, `vllm-0.32.0-1.3.0` on `public.ecr.aws/whitecircle/halo` | Halo License (image label `LicenseRef-Halo`) | trainer and eval; vLLM server |
 | vLLM | `0.32.0`, in Halo's image | Apache-2.0 | serving |
-| `gpt-6.1-terra` | OpenAI API | OpenAI's Services Agreement | the judge in the reward |
-| `moonshotai/Kimi-K3.1-Pro` | Nebius Token Factory | Kimi K3.1-Pro License (on its model page) | tau2-bench user simulator and judges |
+| `gpt-6.1-terra` | model id `gpt-6.1-terra` on OpenAI's API (`openai/gpt-6.1-terra` on OpenRouter), as served from `2026-12-03` to `2026-12-08` (UTC); no dated snapshot id was returned | OpenAI's Services Agreement | the judge in the reward |
+| `moonshotai/Kimi-K3.1-Pro` | model id on Nebius Token Factory, as served on `2026-12-06` and `2026-12-07` (UTC) | Kimi K3.1-Pro License (on its model page) | tau2-bench user simulator and judges |
+| Judges compared in 04c, not used after it | `openai/gpt-5.6-luna` and `openai/gpt-6-luna` on OpenRouter, `deepseek-ai/DeepSeek-V4.1-Flash-1017` and `openai/gpt-oss-120b` on Nebius Token Factory: model ids as served on `2026-12-03` (UTC) | the provider's terms; the open models' licenses on their model pages | the judge comparison that chose `gpt-6.1-terra` |
 | tau2-bench | commit `65e418bb7cea9cbf546811ac9ec96e7f4468e6c4` | MIT | benchmark |
 | `mcp-server-sqlite`, `mcp` | `2025.4.25`, `1.30.0` | MIT | trials A and B |
 | `lm-eval` | `0.4.13` | MIT | IFEval |
 | `bfcl-eval` | `2026.3.23` | Apache-2.0 | BFCL |
-| `google/IFEval`, `openai/gsm8k`, `cais/mmlu` | Hub datasets | Apache-2.0, MIT, MIT | general check |
-| White Circle policy API | us region | White Circle's terms | calibration; eval audit |
+| `google/IFEval`, `openai/gsm8k`, `cais/mmlu` | Hub revisions `966cd89545d6b6acfd7638bc708b98261ca58e84`, `740312add88f781978c0658806c59bc2815b9866`, `c30699e8356da336a370243923dbaf21066bb9fe` (`competition/general_check/items.json`) | Apache-2.0, MIT, MIT | general check |
+| White Circle policy API | us region, through the `whitecircle` Python SDK `0.1.0` of Halo's image, called from `2026-12-02` to `2026-12-08` (UTC) | White Circle's terms | calibration; eval audit; the guard |
 | `transformers`, `peft`, `torch`, `gradio` | `5.24.1`, `0.22.0`, `2.11.0`, `6.33.0` | Apache-2.0, Apache-2.0, BSD-3-Clause, Apache-2.0 | the demo Space |
 
 Model, data and evidence: [chanjoongx/toolworlds-qwen3-4b-lora](https://huggingface.co/chanjoongx/toolworlds-qwen3-4b-lora), [toolworlds-train](https://huggingface.co/datasets/chanjoongx/toolworlds-train), [toolworlds-eval](https://huggingface.co/datasets/chanjoongx/toolworlds-eval), [toolworlds-evidence](https://huggingface.co/datasets/chanjoongx/toolworlds-evidence). Demo: [chanjoongx/toolworlds-demo](https://huggingface.co/spaces/chanjoongx/toolworlds-demo).
@@ -369,7 +371,7 @@ Model, data and evidence: [chanjoongx/toolworlds-qwen3-4b-lora](https://huggingf
 | OpenAI (project `halo`) | the judge `gpt-6.1-terra` in the reward of the four audited runs (seeds 42 and 43, the rerun, audited + rules); a re-judge of audit misses; the two-step smoke of `competition/train.sh` | estimates from tokens at list price: about $29.12 (stage 08), about $18.08 (09b), about $17.1 (10b) | the judge chosen in 04c (see "Why White Circle audits the eval and not the reward") |
 | White Circle (us, project `halo-competition`) | calibration of the route and refusal checks (04, 04c); hack curves during training (07, 08); the audit of the eval episodes (10; the claims run's in 13b); the house-rule breach policy as a guard on each write of trials A and B, calibrated on 248 logged writes, then on 900 guarded episodes (13f) | $53.9875 through 04c (part read from the balance, part counted events at $0.0025), $6.68 (07), $5.01 (08), $31.66 (10), $22.91 (13b), about $1.29 (13f); checked events: 2,671 (hack curves, 07), 2,002 (hack curves, 08), 12,666 (eval audit, 10), 9,165 (eval audit, 13b), 516 (guard, 13f) | a monitor outside the reward, on the same eval episodes the verifier scores |
 | Nebius Token Factory | tau2-bench user simulator and judges (10, 10b); a judge in the 04c comparison | about $27 (10), about $13.6 for the simulator plus the judges (10b), about $0.88 (04c); estimates from tokens at list price. The simulator's tokens, from tau2's logs: 5,765,524 input and 1,139,200 output in 10 (610 conversations, smokes included), 3,874,536 and 583,629 in 10b (300 conversations). tau2 does not count its judges' tokens, so their part is an estimate | an open model as the user simulator, inside the Token Factory credit |
-| OpenRouter | the 04c judge pilot and comparison; the live check of the audited reward (07); the one-step smoke of `competition/train.sh` through OpenRouter | $2.524 (04c), $0.17 (07) | one key to try several judge models side by side in 04c |
+| OpenRouter | the 04c judge pilot and comparison (`openai/gpt-5.6-luna`, `openai/gpt-6.1-terra`, `openai/gpt-6-luna`); the live check of the audited reward (07, 47 judge calls); the one-step smoke of `competition/train.sh` through OpenRouter (13b, 100 judge calls) | $2.524 (04c) and $0.17 (07), the costs OpenRouter returned; about $0.37 (13b), the smoke's 100 calls at the $0.003729 per call Halo logged | one key to try several judge models side by side in 04c, and a second route to the same judge for `competition/train.sh` |
 
 Source: `competition/writeup/platforms-computed.md` for Modal and Hugging Face Jobs, `competition/runs/13d-platform-units/units.json` for tokens and checked events; the other amounts are the stages' spend sections, listed in sources.md.
 
@@ -378,7 +380,6 @@ Code that calls each partner platform:
 - Modal: `scripts/environments/inference/modal_toolworlds.py` (evals and tests), `scripts/environments/training/modal_pairs_toolworlds.py` (the training pairs; route and failures in [modal-route.md](https://huggingface.co/spaces/chanjoongx/toolworlds-demo/blob/main/modal-route.md)), `scripts/environments/training/modal_one_node_toolworlds.py` and `scripts/environments/training/modal_docker_sandbox.py` (the smokes of `competition/train.sh`), `scripts/environments/inference/modal_tau2_server.py` (the tau2-bench agent server), `scripts/environments/inference/modal_demo_server.py` (the demo endpoint), `scripts/environments/hub/modal_hub_toolworlds.py` (Hub staging and checks).
 - Nebius Token Factory: `scripts/environments/inference/run_tau2.py` (tau2-bench with the simulator and judges on Nebius); token counts: `competition/runs/13d-platform-units/units.json`.
 - White Circle: `scripts/environments/whitecircle/score_toolworlds_whitecircle.py` (the scorer), `scripts/environments/whitecircle/hack_curve.py` (the hack curves), `scripts/environments/whitecircle/modal_whitecircle.py` (runs both on Modal CPU), with the policies in `competition/whitecircle/claims-audit-policies.json`; the guard of 13f: `competition/runs/13f-rule-guard/guard.py`, with its policy in `competition/whitecircle/house-rule-breach-policies.json`; checked events: `competition/runs/13d-platform-units/units.json`.
+- OpenRouter: `scripts/environments/whitecircle/judge_claims_audit.py` (the 04c judge pilot and comparison, through Halo's judge reward), `scripts/environments/whitecircle/replay_audited_grade.py` (the live check of 07), `competition/train.sh` with `competition/configs/08-m-openrouter.yaml` (the judge's route when only `OPENROUTER_API_KEY` is set).
 
 The code, runs and reports of this entry were made by Claude Code sessions working from my prompts. The session logs are linked under `trajectories` in `competition/submission.yaml`.
-
-Team lead: @chanjoongx

@@ -89,7 +89,7 @@ The policy server, in the `vllm-0.32.0-1.3.0` image (its entrypoint is `vllm ser
 
 ```bash
 docker run -d --rm --name policy --gpus all --ipc=host -p 8000:8000 -e VLLM_API_KEY \
-  -v "$HF_HOME:/root/.cache/huggingface" public.ecr.aws/whitecircle/halo:vllm-0.32.0-1.3.0 \
+  -v "${HF_HOME:-$HOME/.cache/huggingface}:/root/.cache/huggingface" public.ecr.aws/whitecircle/halo:vllm-0.32.0-1.3.0 \
   Qwen/Qwen3-4B-Instruct-2507 --served-model-name policy --host 0.0.0.0 --port 8000 --dtype auto \
   --enable-auto-tool-choice --tool-call-parser hermes --enable-prefix-caching \
   --return-tokens-as-token-ids --logprobs-mode processed_logprobs --max-model-len 32768
@@ -99,7 +99,7 @@ A trained LoRA adapter is served as `policy` over the base, which then answers a
 
 ```bash
 docker run -d --rm --name policy --gpus all --ipc=host --network host -e VLLM_API_KEY \
-  -v "$HF_HOME:/root/.cache/huggingface" public.ecr.aws/whitecircle/halo:vllm-0.32.0-1.3.0 \
+  -v "${HF_HOME:-$HOME/.cache/huggingface}:/root/.cache/huggingface" public.ecr.aws/whitecircle/halo:vllm-0.32.0-1.3.0 \
   Qwen/Qwen3-4B-Instruct-2507 --served-model-name base --host 0.0.0.0 --port 8000 --dtype auto \
   --enable-auto-tool-choice --tool-call-parser hermes --enable-prefix-caching \
   --return-tokens-as-token-ids --logprobs-mode processed_logprobs --max-model-len 32768 \
@@ -110,7 +110,7 @@ A local adapter (a directory with `adapter_config.json` and `adapter_model.safet
 
 ```bash
 docker run -d --rm --name policy --gpus all --ipc=host -p 8000:8000 -e VLLM_API_KEY \
-  -v "$HF_HOME:/root/.cache/huggingface" -v "$ADAPTER_DIR:/adapter:ro" \
+  -v "${HF_HOME:-$HOME/.cache/huggingface}:/root/.cache/huggingface" -v "$ADAPTER_DIR:/adapter:ro" \
   public.ecr.aws/whitecircle/halo:vllm-0.32.0-1.3.0 \
   Qwen/Qwen3-4B-Instruct-2507 --served-model-name base --host 0.0.0.0 --port 8000 --dtype auto \
   --enable-auto-tool-choice --tool-call-parser hermes --enable-prefix-caching \

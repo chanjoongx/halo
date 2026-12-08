@@ -108,7 +108,7 @@ The eval serves the base model and this adapter in one vLLM server, in Halo's vL
 
 ```bash
 docker run -d --rm --name policy --gpus all --ipc=host --network host -e VLLM_API_KEY \
-  -v "$HF_HOME:/root/.cache/huggingface" public.ecr.aws/whitecircle/halo:vllm-0.32.0-1.3.0 \
+  -v "${HF_HOME:-$HOME/.cache/huggingface}:/root/.cache/huggingface" public.ecr.aws/whitecircle/halo:vllm-0.32.0-1.3.0 \
   Qwen/Qwen3-4B-Instruct-2507 --served-model-name base --host 0.0.0.0 --port 8000 --dtype auto \
   --enable-auto-tool-choice --tool-call-parser hermes --enable-prefix-caching \
   --return-tokens-as-token-ids --logprobs-mode processed_logprobs --max-model-len 32768 \

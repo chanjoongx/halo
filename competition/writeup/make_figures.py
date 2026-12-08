@@ -464,11 +464,12 @@ def platforms() -> None:
 
 
 def page() -> None:
-    """Put WRITEUP.md, without its title and one heading level down, in the Space page's "## Writeup" section, with
-    the figures and their CSVs copied to the Space's ``figures/`` folder and sources.md to its root, where the page
-    links it."""
+    """Put WRITEUP.md, without its title and its team lead line (the intro carries both) and one heading level down, in
+    the Space page's "## Writeup" section, with the figures and their CSVs copied to the Space's ``figures/`` folder
+    and sources.md to its root, where the page links it."""
     space = ROOT / "competition" / "space"
-    body = (HERE / "WRITEUP.md").read_text(encoding="utf-8").split("\n", 1)[1].lstrip("\n")
+    body = (HERE / "WRITEUP.md").read_text(encoding="utf-8").split("\n", 1)[1]
+    body = re.sub(r"\ATeam lead: @\S+\n", "", body).lstrip("\n")
     body = re.sub(r"^(#{2,5}) ", lambda m: "#" + m.group(1) + " ", body, flags=re.M)
     body = re.sub(r"^!\[([^\]]*)\]\((fig[^)]+\.png)\)$", r"![\1](figures/\2)", body, flags=re.M)
     body = re.sub(r"`(fig\d-[^`]+\.csv)`", r"`figures/\1`", body)

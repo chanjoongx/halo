@@ -265,3 +265,20 @@ Hours 09 and 10 UTC: no container of this stage ran. The demo endpoint sat at ze
 | OpenAI, OpenRouter, Nebius, White Circle | $0 | $0 | Not called |
 
 **Modal credit left**: $230 minus $196.61 billed since 12-01 (through hour 12 UTC of 12-07) = **$33.39**, or about **$33.35** after the hour 13 estimate. Report 11's estimate for hour 08 ($0.31) came in at $0.272.
+
+## `13b-night.md` (sha256 1eb2f58daeb981a5)
+
+### Cost per platform
+
+| Platform | Line tonight | Spent | How it was measured |
+|---|---|---|---|
+| Modal (workspace `chanjoongx-halo`) | $11 | **$10.91** | `MODAL_PROFILE=halo TZ=KST-9 modal billing report --start 2026-12-07 -r h --json`, apps of stage 13b from 15:51 UTC (run log `stage: 13b`, the pre-flight and probe apps, and the demo endpoint): 15:00 UTC $0.030, 16:00 $4.843, 17:00 $1.498, 18:00 $1.278, 19:00 $2.981, 20:00 $0.278, total $10.908; the final pre-flight (about $0.003) falls in the 21:00 hour, not yet billed |
+| OpenAI (project `halo`) | $2 | about $0.72 (estimate) | the two-step smoke sent 0.8359 and 0.6641 of 128 claims, 192 judge calls; Halo logs no cost on OpenAI's own route, so the calls are priced at $0.003729 each, the `judge/audit/cost_usd` Halo logged for the same model through OpenRouter. The exact figure is on the usage page of project `halo` |
+| OpenRouter | $1 | about $0.37 | the one-step smoke: 100 judge calls at the logged $0.003729 |
+| White Circle | $25 | $22.91 | 9,165 checked events from the usage endpoint (`usage-3-after-w1-s2.json`) at $0.0025 each; the endpoint's `cost_micros` reads 0 |
+| Hugging Face | $0 | $0 | no Jobs; the Space was republished privately on the same ZeroGPU hardware |
+| Nebius | $0 | $0 | not used |
+
+Modal by app, largest first: the final test run `ap-KsBfcRQ8kl2HbfcI9VXdwn` $3.248, the OpenAI smoke `ap-JryJrSGrAIL0uw9jsjZEeH` $2.333, the OpenRouter smoke `ap-WkGj5dJnSWavdJ5jHxuMkS` $1.655, the failed one-node try `ap-Mg7zsKLozlvzTDhglWz7WR` $1.267, test run 2 `ap-cNMqHleyR8tXYkR0uLHt4b` $1.059, test run 1 `ap-sO4IrDoxszYQ8xBMjkUegj` $0.654, the H200 eval `ap-f9npwgeV2yfQQg0N9qvaSQ` $0.470, the demo endpoint $0.111, the White Circle scoring container $0.084, every other app under $0.01. The spend came close to the line because the CPU test containers cost more than planned (about $0.66 an hour each by a rough count of container minutes in the 19:00 UTC hour) and preemption restarted four groups; at 05:00 KST the spend read $10.63, and the two groups still running were stopped from inside (Part 9).
+
+**Modal credit left:** December's billing is $209.31 ($137.70 for December 1 to 6 from the committed export `competition/writeup/modal-billing-20261201-20261207.json`, $71.61 from December 7 00:00 UTC through the 20:00 UTC hour from the live report), so about **$20.69 of the $230** is left if the credit covers all of December's billing; the dashboard shows the balance itself.
