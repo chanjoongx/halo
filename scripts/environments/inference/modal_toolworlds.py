@@ -490,21 +490,28 @@ def _run_id(kind: str, started: datetime.datetime, stage: str) -> str:
 
 
 @app.local_entrypoint()
-def tests(stage: str, steps: str = "") -> None:
-    """Run ``TEST_COMMANDS``, or only the comma-separated indices in ``steps``, one container each. ``stage`` has no
-    default, so a run id never carries an earlier stage's label."""
+def tests(stage: str, steps: str = "", files: str = "") -> None:
+    """Run ``TEST_COMMANDS``, or only the comma-separated indices in ``steps``, one container each; or, with ``files``
+    (space-separated test paths), the CPU tier's pytest command on those files alone, in one container, logged as
+    ``stepfiles.log``. ``stage`` has no default, so a run id never carries an earlier stage's label."""
     if _uncovered_cpu_tests():
         raise SystemExit(f"CPU_TIER_GROUPS leaves out {_uncovered_cpu_tests()[:5]}: add them to a group")
     _refuse_a_second_live_app()
     started = datetime.datetime.now(datetime.UTC)
     run_id = _run_id("tests", started, stage)
-    indices = [int(step) for step in steps.split(",")] if steps else list(range(len(TEST_COMMANDS)))
-    results = list(run_test.map([TEST_COMMANDS[index] for index in indices]))
+    if files:
+        indices, commands = ["files"], [f"python -m pytest -p no:cacheprovider -q -m cpu -rfE {_XDIST} {files}"]
+    else:
+        indices = [int(step) for step in steps.split(",")] if steps else list(range(len(TEST_COMMANDS)))
+        commands = [TEST_COMMANDS[index] for index in indices]
+    results = list(run_test.map(commands))
     for index, result in zip(indices, results, strict=True):
         _write(run_id, f"step{index}.log", f"$ {result['command']}\n{result['output']}\nexit {result['returncode']}\n")
         print(f"[{result['returncode']}] {result['seconds']:>7} s  {result['command']}")
         print("\n".join(result["output"].strip().splitlines()[-3:]))
     extra = {"run_id": run_id, "gpu": None, "image": HALO_IMAGE, "seed": None, "steps": indices}
+    if files:
+        extra["files"] = files.split()
     _record("tests", started, extra, stage)
 
 
