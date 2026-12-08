@@ -1,0 +1,34 @@
+{
+ "base_commit": "db5cca3f2f529557a50dc9c76d116469dfbbdb32",
+ "rev": "76c46a21c82a778d09e9e4d4ed64204466d64759",
+ "changed_at_head": {
+  "files": 1342,
+  "bytes": 167437013,
+  "largest": {
+   "path": "competition/runs/08-m-s43-20261204T165119Z/job.log",
+   "bytes": 3965411
+  },
+  "over_10_mb": []
+ },
+ "new_blobs": {
+  "count": 2132,
+  "bytes": 291699290,
+  "largest": {
+   "path": "competition/runs/08-m-s43-20261204T165119Z/job.log",
+   "bytes": 3965411
+  },
+  "over_10_mb": []
+ },
+ "pack": {
+  "bytes": 21489786
+ },
+ "under_competition_runs": {
+  "bytes": 281986574,
+  "share": 0.967
+ },
+ "mb": {
+  "changed_at_head": 167.4,
+  "new_blobs": 291.7,
+  "pack": 21.5
+ }
+}
