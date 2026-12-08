@@ -1,0 +1,23 @@
+{
+ "sandbox_id": "sb-kQRtXW2Y4x54G5Dx0hxjWc",
+ "error": null,
+ "exec_returncode": 0,
+ "steps": {
+  "sandbox": 0,
+  "driver-files": 0,
+  "dockerd": 0,
+  "dockerd-no-iptables": 0,
+  "hello": 125,
+  "pull-cuda": 0,
+  "gpu-runtime": 125,
+  "gpu-runtime-cuda": 125,
+  "gpu-cdi": 125,
+  "gpu-by-hand": 125,
+  "net-host": 0,
+  "net-host-reverse": 0,
+  "ipc-host": 0,
+  "net-bridge": 0,
+  "dockerd-log": 0
+ },
+ "seconds": 84.7
+}
