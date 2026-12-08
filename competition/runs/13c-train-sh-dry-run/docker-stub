@@ -1,0 +1,39 @@
+#!/usr/bin/env bash
+# Stub docker for the dry run, recording every call. "pull" answers at once. "run -d" reads the server's command the way
+# the vLLM image's ENTRYPOINT ["vllm", "serve"] does: a first word after the image that is not the model makes the
+# container exit at once with vLLM's argparse error, as it would; otherwise the fake server starts. "run" without -d plays
+# the trainer for STUB_TRAINER_SECONDS and exits STUB_TRAINER_EXIT. "stop" ends the server (cid123) or the trainer.
+echo "docker $*" >> "$STUB_DIR/calls.log"
+case "$1" in
+  pull) echo "$2" ;;
+  run)
+    image="" after=() prev="" out=""
+    for a in "$@"; do
+      [ -n "$image" ] && after+=("$a")
+      case "$a" in public.ecr.aws/whitecircle/halo:*) [ -z "$image" ] && image=$a ;; esac
+      [ "$prev" = --trainer ] && out=$a
+      prev=$a
+    done
+    if [[ " $* " == *" -d "* ]]; then
+      case "${after[0]}" in
+        Qwen/*) python "$STUB_DIR/fake_server.py" "$PORT" "${STUB_SERVER_DELAY:-4}" >"$STUB_DIR/server.out" 2>&1 & ;;
+        *) echo "vllm: error: unrecognized arguments: ${after[*]:1}" >"$STUB_DIR/server.out"; (exit 2) & ;;
+      esac
+      echo $! > "$STUB_DIR/server.pid"; echo "cid123"
+    else
+      echo $$ > "$STUB_DIR/trainer.pid"
+      mkdir -p "$out/train/checkpoint-1"; echo "trainer args: ${*: -4}"
+      trap 'kill "$sleeper" 2>/dev/null; exit 143' TERM
+      sleep "${STUB_TRAINER_SECONDS:-0}" & sleeper=$!
+      wait "$sleeper"
+      exit "${STUB_TRAINER_EXIT:-0}"
+    fi ;;
+  logs) cat "$STUB_DIR/server.out" 2>/dev/null; while kill -0 "$(cat "$STUB_DIR/server.pid")" 2>/dev/null; do sleep 1; done ;;
+  inspect) kill -0 "$(cat "$STUB_DIR/server.pid")" 2>/dev/null && echo true || echo false ;;
+  stop)
+    case "${@: -1}" in
+      cid123) kill "$(cat "$STUB_DIR/server.pid")" 2>/dev/null ;;
+      toolworlds-trainer-*) kill "$(cat "$STUB_DIR/trainer.pid")" 2>/dev/null ;;
+    esac
+    echo "${@: -1}" ;;
+esac

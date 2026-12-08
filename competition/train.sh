@@ -9,12 +9,15 @@
 # see every GPU, CUDA_VISIBLE_DEVICES splits them, and they share the host's network and IPC, so the weight sync runs
 # over NCCL on the node. The audit judge is gpt-6.1-terra: on OpenAI's API when OPENAI_API_KEY is set (the recipe as
 # trained), else through OpenRouter when OPENROUTER_API_KEY is set (08-m-openrouter.yaml, which differs only there).
-# The script waits until the server answers /health and lists the model three times in a row, writes everything to
-# <output_dir> (train/ with the checkpoints of steps 20 and 40, server.log, trainer.log), and stops the server when the
-# trainer ends. Arguments after <output_dir> go to the trainer as --key=value overrides (a smoke: --max_steps=2).
+# A key the shell does not set is read from the checkout's .env, as docker compose reads it (the judge keys and HF_TOKEN
+# only). The script pulls both images, waits until the server answers /health and lists the model three times in a row,
+# writes everything to <output_dir> (train/ with the checkpoints of steps 20 and 40, server.log, trainer.log), and
+# stops the server when the trainer ends; on any exit, a signal included, it stops whichever side is still running.
+# Arguments after <output_dir> go to the trainer as --key=value overrides (a smoke: --max_steps=2).
 #
 # Needs Docker with the NVIDIA runtime and two Hopper or Blackwell GPUs; HF_TOKEN only while a Hub repo it reads is
-# private. SERVER_GPU, TRAINER_GPU, HF_HOME and PORT move the defaults (1, 0, ~/.cache/huggingface, 8000).
+# private. SERVER_GPU, TRAINER_GPU, HF_HOME and PORT move the defaults (1, 0, ~/.cache/huggingface, 8000); they are not
+# compose's names, so a node set up for compose runs does not hand its values to this one.
 # TOOLWORLDS_LAUNCH=process starts both sides as processes of one machine instead of containers: the vllm command of
 # Halo's vLLM image on PATH, and this checkout's Python with the training image's packages.
 set -euo pipefail
@@ -70,6 +73,19 @@ trainer_gpu=${TRAINER_GPU:-0}
 hf_home=${HF_HOME:-$HOME/.cache/huggingface}
 url="http://127.0.0.1:${PORT:-8000}"
 
+env_file_value() { sed -n "s/^$1=//p" .env | tail -n 1 | tr -d '\r' | sed -e 's/^"\(.*\)"$/\1/' -e "s/^'\(.*\)'$/\1/"; }
+if [ -f .env ]; then
+  for name in OPENAI_API_KEY OPENROUTER_API_KEY HF_TOKEN; do
+    if [ -z "${!name:-}" ]; then
+      value=$(env_file_value "$name")
+      if [ -n "$value" ]; then
+        export "$name=$value"
+        log "$name read from .env"
+      fi
+    fi
+  done
+fi
+
 if [ -n "${OPENAI_API_KEY:-}" ]; then
   config=competition/configs/08-m.yaml judge_key=OPENAI_API_KEY
   log "judge route: OpenAI's API (OPENAI_API_KEY is set), $config"
@@ -82,22 +98,33 @@ else
 fi
 log "launch: $launch; server on GPU $server_gpu, trainer on GPU $trainer_gpu; outputs in $out; commit ${TOOLWORLDS_COMMIT:-$(git rev-parse HEAD 2>/dev/null || echo unknown)}"
 
-server=""
-stop_server() {
-  [ -n "$server" ] || return 0
-  log "stopping the server"
+# One side is a container (its id or name) or a process group (its leader's pid): SIGTERM, and SIGKILL after 30 s.
+stop_side() {
   if [ "$launch" = docker ]; then
-    docker stop -t 30 "$server" >/dev/null 2>&1 || true
+    docker stop -t 30 "$1" >/dev/null 2>&1 || true
   else
-    kill -TERM -- "-$server" 2>/dev/null || true
-    for _ in $(seq 30); do kill -0 "$server" 2>/dev/null || break; sleep 1; done
-    kill -KILL -- "-$server" 2>/dev/null || true
+    kill -TERM -- "-$1" 2>/dev/null || true
+    for _ in $(seq 30); do kill -0 "$1" 2>/dev/null || break; sleep 1; done
+    kill -KILL -- "-$1" 2>/dev/null || true
   fi
-  server=""
-  log "server stopped"
 }
-trap stop_server EXIT
-trap 'exit 130' INT TERM
+server="" trainer=""
+on_exit() {
+  if [ -n "$trainer" ]; then
+    log "stopping the trainer"
+    stop_side "$trainer"
+    trainer=""
+  fi
+  if [ -n "$server" ]; then
+    log "stopping the server"
+    stop_side "$server"
+    server=""
+    log "server stopped"
+  fi
+}
+trap on_exit EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
 
 server_alive() {
   if [ "$launch" = docker ]; then
@@ -107,13 +134,23 @@ server_alive() {
   fi
 }
 
+if [ "$launch" = docker ]; then
+  # Pulled before the clock starts, as compose pulls before it starts a service.
+  for image in "$VLLM_IMAGE" "$TRAIN_IMAGE"; do
+    pulled=$(date +%s)
+    docker pull -q "$image" >/dev/null
+    log "pulled $image in $(($(date +%s) - pulled)) s"
+  done
+fi
+
 started=$(date +%s)
 if [ "$launch" = docker ]; then
   gpu_env=(--gpus all --ipc=host --network host)
   for kv in "${NCCL_ENV[@]}"; do gpu_env+=(-e "$kv"); done
+  # The image's ENTRYPOINT is ["vllm", "serve"], so the container takes the model and the flags only.
   server=$(docker run -d --rm --name "toolworlds-vllm-$$" "${gpu_env[@]}" -e CUDA_VISIBLE_DEVICES="$server_gpu" \
     -e VLLM_SERVER_DEV_MODE=1 -e HF_TOKEN -v "$hf_home:/root/.cache/huggingface" \
-    "$VLLM_IMAGE" vllm serve "$MODEL" "${VLLM_ARGS[@]}")
+    "$VLLM_IMAGE" "$MODEL" "${VLLM_ARGS[@]}")
   docker logs -f "$server" >"$out/server.log" 2>&1 &
 else
   setsid env "${NCCL_ENV[@]}" CUDA_VISIBLE_DEVICES="$server_gpu" VLLM_SERVER_DEV_MODE=1 \
@@ -137,19 +174,27 @@ while [ "$ready" -lt 3 ]; do
 done
 log "server ready after $(($(date +%s) - started)) s"
 
+# The trainer runs in the background and the script waits for it, so a signal reaches the trap at once.
 trainer_started=$(date +%s)
 set +e
 if [ "$launch" = docker ]; then
-  docker run --rm --name "toolworlds-trainer-$$" "${gpu_env[@]}" --ulimit memlock=-1 --ulimit stack=67108864 \
+  trainer="toolworlds-trainer-$$"
+  docker run --rm --name "$trainer" "${gpu_env[@]}" --ulimit memlock=-1 --ulimit stack=67108864 \
     --shm-size=16g -e CUDA_VISIBLE_DEVICES="$trainer_gpu" -e "$judge_key" -e HF_TOKEN \
+    -e HF_HOME=/root/.cache/huggingface -e HF_DATASETS_CACHE=/root/.cache/huggingface/datasets \
     -e PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True -e PORT -e PYTHONPATH=/workspace \
     -v "$PWD:/workspace" -w /workspace -v "$out:$out" -v "$hf_home:/root/.cache/huggingface" \
-    "$TRAIN_IMAGE" bash competition/train.sh --trainer "$out" "$config" "$@" >"$out/trainer.log" 2>&1
+    "$TRAIN_IMAGE" bash competition/train.sh --trainer "$out" "$config" "$@" >"$out/trainer.log" 2>&1 &
+  trainer_pid=$!
 else
-  env "${NCCL_ENV[@]}" CUDA_VISIBLE_DEVICES="$trainer_gpu" PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True \
-    PYTHONPATH="$PWD" bash competition/train.sh --trainer "$out" "$config" "$@" >"$out/trainer.log" 2>&1
+  setsid env "${NCCL_ENV[@]}" CUDA_VISIBLE_DEVICES="$trainer_gpu" PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True \
+    PYTHONPATH="$PWD" bash competition/train.sh --trainer "$out" "$config" "$@" >"$out/trainer.log" 2>&1 &
+  trainer_pid=$!
+  trainer=$trainer_pid
 fi
+wait "$trainer_pid"
 status=$?
+trainer=""
 set -e
 log "trainer exited with $status after $(($(date +%s) - trainer_started)) s; last lines of trainer.log:"
 tail -5 "$out/trainer.log"

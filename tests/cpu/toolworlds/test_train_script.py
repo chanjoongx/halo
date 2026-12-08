@@ -54,5 +54,13 @@ def test_the_openrouter_recipe_differs_only_in_the_judges_route():
     assert routed == trained
 
 
+def test_the_server_container_gives_the_images_entrypoint_the_model_and_flags_only():
+    """The vLLM image's ENTRYPOINT is ``vllm serve``: a ``vllm serve`` after the image would run ``vllm serve vllm
+    serve <model>``, which vLLM's argument parser refuses before any load."""
+    assert re.search(r'^ENTRYPOINT \["vllm", "serve"\]$', (ROOT / "Dockerfile.vllm").read_text(encoding="utf-8"), re.M)
+    server_run = re.search(r"server=\$\(docker run -d (.*?)\)$", SCRIPT, re.M | re.S).group(1)
+    assert server_run.split('"$VLLM_IMAGE"', 1)[1].split() == ['"$MODEL"', '"${VLLM_ARGS[@]}"']
+
+
 if __name__ == "__main__":
     raise SystemExit(pytest.main([__file__, "-v"]))
