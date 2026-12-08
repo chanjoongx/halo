@@ -1,5 +1,5 @@
 {
- "folder": "/mnt/halo/hub/staged/space-s14",
+ "folder": "/mnt/halo/hub/staged/space-s15",
  "files": {
   "BASE_REVISION": {
    "bytes": 41,
@@ -11,7 +11,7 @@
   },
   "TOOLWORLDS_COMMIT": {
    "bytes": 41,
-   "sha256": "93c2ae04065b069cfc06a0a581203ace62741cf27677a0f24c8a10a764ebec29"
+   "sha256": "8d731e2a6fe8eb06b92976a9a76554b1fcc09cca8e7978e380fab5ec5ea3a88d"
   },
   "adapter/adapter_config.json": {
    "bytes": 1245,
@@ -38,8 +38,8 @@
    "sha256": "21f15ca994e54c0aa1b70894e2b890525ff3007c809733205467f6721b4158b4"
   },
   "details.md": {
-   "bytes": 9387,
-   "sha256": "1e2488acc25ae10c56e86e645ebb0a45c81ca16e682c5e0cb752572b1a966cd8"
+   "bytes": 14966,
+   "sha256": "a5fc684bd838b991488aa1d0bfedd79ea8966fcdfb99d9242605b38a45592f9f"
   },
   "figures/fig1-training-curves.csv": {
    "bytes": 9318,
@@ -90,8 +90,8 @@
    "sha256": "3d1dcbd85915324f2df3351ef6fea1bf63f1ef59f1bd6c01ea0b268a1d2e5c84"
   },
   "page.md": {
-   "bytes": 38024,
-   "sha256": "41f82e967e29747f105c1db9edcdde0892004598fff84e90c7c983fe72dc2b05"
+   "bytes": 40189,
+   "sha256": "b3db05b276caced296e6bd2e96ad995cc549985fa42f747270146c8bdc46a5c7"
   },
   "recorded.json": {
    "bytes": 266051,
@@ -102,8 +102,8 @@
    "sha256": "11197e257631a779c855e112e1196aa0bcb365dfb8b22d529c77cdf3aecc457e"
   },
   "sources.md": {
-   "bytes": 20124,
-   "sha256": "5e643423c5f5f1cd9708e706c92fb40bbcfbdd529314fce3775a38b422c089eb"
+   "bytes": 22980,
+   "sha256": "1fd4ffd83d2b8d852bfaf64fc6e515f4d31c13b47d8690aed94988f96db33204"
   },
   "toolworlds/__init__.py": {
    "bytes": 289,
@@ -190,7 +190,7 @@
    "sha256": "5231efad681dde888a17af96ac738b0f2a89d24e6af4e5afb9eeb80c76bf1fe0"
   }
  },
- "bytes": 144625622,
+ "bytes": 144636222,
  "scan": {
   "patterns": {
    "hf_token": "\\bhf_[A-Za-z0-9]{30,}",
