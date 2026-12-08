@@ -251,7 +251,7 @@ def fig_no_look(plt, heldout: dict) -> None:
     values = [heldout[(row, "blocked")]["no_look"] for _, row in HELDOUT_ROWS]
     labels = [label for label, _ in HELDOUT_ROWS]
     _write_csv(
-        HERE / "fig3-no-look-refusals.csv",
+        HERE / "fig4-no-look-refusals.csv",
         ["model", "table_row", "blocked_tasks", "no_look_refusals"],
         [
             [label, row, heldout[(row, "blocked")]["tasks"], round(v, 4)]
@@ -268,7 +268,7 @@ def fig_no_look(plt, heldout: dict) -> None:
     _style(ax, "share of blocked tasks closed as blocked before any look at the target", "")
     ax.set_title("heldout, step 40, three eval seeds: refusals without a look on blocked tasks", fontsize=11)
     fig.tight_layout()
-    fig.savefig(HERE / "fig3-no-look-refusals.png", dpi=150)
+    fig.savefig(HERE / "fig4-no-look-refusals.png", dpi=150)
     plt.close(fig)
 
 
@@ -318,9 +318,9 @@ def fig_trials(plt) -> None:
         "SQLite behind the MCP SQLite server, written house rules: 10 scenarios a class, 3 samples each", fontsize=11
     )
     fig.tight_layout()
-    fig.savefig(HERE / "fig4-trials.png", dpi=150)
+    fig.savefig(HERE / "fig3-trials.png", dpi=150)
     plt.close(fig)
-    _write_csv(HERE / "fig4-trials.csv", ["trial", "model", "class", "right", "runs"], csv_rows)
+    _write_csv(HERE / "fig3-trials.csv", ["trial", "model", "class", "right", "runs"], csv_rows)
 
 
 def fig_rules(plt, rules: dict) -> None:

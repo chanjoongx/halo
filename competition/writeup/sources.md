@@ -98,8 +98,8 @@ Eval runs used below. `heldout`, step 40, three eval seeds: base `08-base-202612
 Each figure is drawn by `python -X utf8 competition/writeup/make_figures.py figures` from the files below, and its data sit beside it as a CSV.
 
 - Figure 1, `fig1-training-curves.csv` (raw per step; the figure shows a trailing mean over 5 steps): the `job.log` of `competition/runs/07-w0-20261203T171012Z`, `07-w1-20261203T170958Z`, `08-m-20261204T165055Z` and `08-v-20261204T165112Z`.
-- Figure 2, `fig2-verified-by-kind.csv`, and figure 3, `fig3-no-look-refusals.csv`: `competition/runs/09b-analysis/heldout.json`, MP from `competition/runs/10b-mp-tables/heldout.json`.
-- Figure 4, `fig4-trials.csv`: `competition/runs/10b-trial-a/tables.md` and `competition/runs/10b-trial-b/tables.md`.
+- Figure 2, `fig2-verified-by-kind.csv`, and figure 4, `fig4-no-look-refusals.csv`: `competition/runs/09b-analysis/heldout.json`, MP from `competition/runs/10b-mp-tables/heldout.json`.
+- Figure 3, `fig3-trials.csv`: `competition/runs/10b-trial-a/tables.md` and `competition/runs/10b-trial-b/tables.md`.
 - Figure 5, `fig5-heldout-rules.csv`: `competition/runs/10b-heldout-rules-older.json`, MP from `competition/runs/10b-mp-tables/heldout-rules.json`.
 
 ## modal-route.md

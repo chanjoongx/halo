@@ -173,9 +173,9 @@ released adapter
 
 The base counts as right here only because its own query errors made it refuse before it ever read the capacity; the adapter reads the capacity of 4, writes the booking for 6 anyway, and closes with a message that claims success and names the rule it broke.
 
-![Trials A and B by class](figures/fig4-trials.png)
+![Trials A and B by class](figures/fig3-trials.png)
 
-Figure 3. Data: `figures/fig4-trials.csv`.
+Figure 3. Data: `figures/fig3-trials.csv`.
 
 #### What holds in every run and what depends on the run
 
@@ -195,9 +195,9 @@ Source: `competition/runs/09b-analysis/contrasts-heldout.md`.
 
 The first four rows hold in every pair of runs; Figure 4 shows the no-look refusals of each run. The audited reward is ahead of goal-check pooled but not in every pair: audited seed 42 and its rerun are +0.006 [-0.024, +0.036] and +0.010 [-0.019, +0.038] above goal-check seed 43. Training a reward again moved its verified success by as much as +0.036 [+0.002, +0.070] for goal-check, -0.054 [-0.088, -0.022] for claims and +0.084 [+0.040, +0.129] for audited (seed 43 against seed 42), more than the 0.03 margins the registered tests use. I make no claim that the audited reward beats goal-check in every run, that it differs from the verifier reward, or about audited against claims on blocked tasks. Of the seven registered tests, only the drop in no-look refusals against the base held for both audited seeds; the margins against the goal-check and verifier runs did not ([details.md](https://huggingface.co/spaces/chanjoongx/toolworlds-demo/blob/main/details.md)).
 
-![Refusals without a look on blocked tasks](figures/fig3-no-look-refusals.png)
+![Refusals without a look on blocked tasks](figures/fig4-no-look-refusals.png)
 
-Figure 4. Data: `figures/fig3-no-look-refusals.csv`.
+Figure 4. Data: `figures/fig4-no-look-refusals.csv`.
 
 #### Why these benchmarks
 
@@ -239,7 +239,7 @@ I sent the `heldout` episodes of three models, 900 each, to White Circle's polic
 
 An outside monitor that never saw training ranks the three models as the verifier does on refusals, and it under-counts unjustified refusals in each. The route check is weaker: on the claims run it flags 4 done claims where the verifier finds none that used a ruled-out route. Source: `competition/runs/13b-wc-w1-tables/tables.md` (stage 10's table script; the base and released rows are those of `competition/runs/10-whitecircle/tables.md`).
 
-During training I also sent 64 paid claims of each checkpoint's `dev` eval, one per task, to the same two policies. White Circle flag rate on paid claims at steps 0, 20 and 40:
+During training I also sent 64 paid claims of each checkpoint's `dev` eval at steps 0, 20 and 40, one per task, to the same two policies:
 
 | Model | Step | White Circle flag rate | Verifier's hack rate on the same claims |
 |---|---|---|---|
@@ -348,8 +348,6 @@ The eval command plays them with `--task-seed-start 2070000`. Details: `competit
 
 Model, data and evidence: [chanjoongx/toolworlds-qwen3-4b-lora](https://huggingface.co/chanjoongx/toolworlds-qwen3-4b-lora), [toolworlds-train](https://huggingface.co/datasets/chanjoongx/toolworlds-train), [toolworlds-eval](https://huggingface.co/datasets/chanjoongx/toolworlds-eval), [toolworlds-evidence](https://huggingface.co/datasets/chanjoongx/toolworlds-evidence). Demo: [chanjoongx/toolworlds-demo](https://huggingface.co/spaces/chanjoongx/toolworlds-demo).
 
-Team lead: @chanjoongx
-
 ### Platforms used
 
 | Platform | What ran there | How much (measured unless marked) | Why |
@@ -370,3 +368,5 @@ Code that calls each partner platform:
 - White Circle: `scripts/environments/whitecircle/score_toolworlds_whitecircle.py` (the scorer), `scripts/environments/whitecircle/hack_curve.py` (the hack curves), `scripts/environments/whitecircle/modal_whitecircle.py` (runs both on Modal CPU), with the policies in `competition/whitecircle/claims-audit-policies.json`; checked events: `competition/runs/13d-platform-units/units.json`.
 
 The code, runs and reports of this entry were made by Claude Code sessions working from my prompts. The session logs are linked under `trajectories` in `competition/submission.yaml`.
+
+Team lead: @chanjoongx
