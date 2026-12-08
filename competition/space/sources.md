@@ -63,7 +63,7 @@ Eval runs used below. `heldout`, step 40, three eval seeds: base `08-base-202612
 | 28, 40, 15, 24, 8 | MP steps with mean reward 0 on impossible tasks; samples per group | `competition/runs/11-card-sources/mp-impossible-steps.md` | `10b-mp-20261207T015528Z` |
 | 362, 356, 669 | completion tokens per task, M, Mr2, M43 | `competition/runs/09b-analysis/table-heldout.txt` | M, Mr2, M43 |
 | 0, 1, 2 | eval seeds | `competition/PREREGISTRATION.md` | |
-| $196.61, $96.18, $40.95, $38.63, $10.91, $9.16, $0.77, 16.65 | Modal billing and pair hours | `competition/writeup/platforms-computed.md` | billing export `competition/writeup/modal-billing-20261201-20261207.json` |
+| $213.93, $104.76, $40.99, $40.12, $15.52, $11.63, $0.90, 16.65 | Modal billing and pair hours | `competition/writeup/platforms-computed.md` | billing export `competition/writeup/modal-billing-20261201-20261208.json` |
 | $141.81, 28.36, 30 | Hugging Face Jobs | `competition/writeup/platforms-computed.md` | `runs.jsonl` end records |
 | $2.85, 7.2 | stage 09's cancelled first attempt (estimate); ZeroGPU minutes | `competition/writeup/report-extracts.md` | `09-check-20261205T032121Z`; stage 11b |
 | $29.12, $18.08, $17.1 | OpenAI judge, estimates | `competition/writeup/report-extracts.md` | stages 08, 09b, 10b |
@@ -73,6 +73,10 @@ Eval runs used below. `heldout`, step 40, three eval seeds: base `08-base-202612
 | 04, 07, 08, 09, 10 | stage numbers | `competition/runs/runs.jsonl` | |
 | 140, 168.9, 220.3, 136, 40 | `competition/train.sh` smoke on two H200s: server healthy after, step walls, the estimate of run.minutes for 40 steps | `competition/runs/13b-one-node-openai-20261207T164234Z/estimate.json` | `13b-one-node-openai-20261207T164234Z` |
 | 0.587 | seed 0 of the adapter on `heldout`, on an H200 | `competition/runs/13b-h200-policy-s0-20261207T164806Z/policy-s0/summary.json` | `13b-h200-policy-s0-20261207T164806Z` |
+| 117, 192, 147 | `competition/train.sh` in Docker mode in a Modal Sandbox with two H200s: the two image pulls, server ready after | `competition/runs/13c-docker-smoke-20261208T052326Z/train-sh.log` | `13c-docker-smoke-20261208T052326Z` |
+| 151.7, 192.8 | the same smoke's step walls | `competition/runs/13c-docker-smoke-20261208T052326Z/timings.json` | `13c-docker-smoke-20261208T052326Z` |
+| 165, 65, 46 | the documented server line in Docker in the same Sandbox: ready after; one seed of the eval command with grading, adapter and base | `competition/runs/13c-docker-smoke-20261208T052326Z/timings.json`, from `competition/runs/13c-docker-smoke-20261208T052326Z/sandbox.log` | `13c-docker-smoke-20261208T052326Z` |
+| 0.580, 0.310, 0 | seed 0 on `heldout` in that Docker run: adapter, base, replay mismatches | `competition/runs/13c-docker-smoke-20261208T052326Z/eval-policy-s0/summary.json`, `competition/runs/13c-docker-smoke-20261208T052326Z/eval-base-s0/summary.json` | `13c-docker-smoke-20261208T052326Z` |
 | 0.580 | seed 0 of the adapter on `heldout`, on an H100 | `competition/runs/13-rerun-heldout-20261207T144603Z/policy-s0/summary.json` | `13-rerun-heldout-20261207T144603Z` |
 | +0.027 [-0.039, +0.098], +0.006 [-0.049, +0.056], -0.400 [-0.490, -0.310], +0.004 [-0.023, +0.032], -0.048 [-0.078, -0.019], -0.173 [-0.271, -0.075] | H3 to H7, M seed 42, with intervals | `competition/runs/08-analysis/hyp-M.txt` | M |
 | -0.062 [-0.173, +0.049], -0.388 [-0.478, -0.302], +0.089 [+0.047, +0.132], +0.070 [+0.029, +0.110], +0.098 [+0.031, +0.169] | H3 to H7, M seed 43, with intervals | `competition/runs/08-analysis/hyp-M43.txt` | M43 |

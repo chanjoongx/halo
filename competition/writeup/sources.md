@@ -63,7 +63,7 @@ Eval runs used below. `heldout`, step 40, three eval seeds: base `08-base-202612
 | 28, 40, 15, 24, 8 | MP steps with mean reward 0 on impossible tasks; samples per group | `competition/runs/11-card-sources/mp-impossible-steps.md` | `10b-mp-20261207T015528Z` |
 | 362, 356, 669 | completion tokens per task, M, Mr2, M43 | `competition/runs/09b-analysis/table-heldout.txt` | M, Mr2, M43 |
 | 0, 1, 2 | eval seeds | `competition/PREREGISTRATION.md` | |
-| $196.61, $96.18, $40.95, $38.63, $10.91, $9.16, $0.77, 16.65 | Modal billing and pair hours | `competition/writeup/platforms-computed.md` | billing export `competition/writeup/modal-billing-20261201-20261207.json` |
+| $213.93, $104.76, $40.99, $40.12, $15.52, $11.63, $0.90, 16.65 | Modal billing and pair hours | `competition/writeup/platforms-computed.md` | billing export `competition/writeup/modal-billing-20261201-20261208.json` |
 | $141.81, 28.36, 30 | Hugging Face Jobs | `competition/writeup/platforms-computed.md` | `runs.jsonl` end records |
 | $2.85, 7.2 | stage 09's cancelled first attempt (estimate); ZeroGPU minutes | `competition/writeup/report-extracts.md` | `09-check-20261205T032121Z`; stage 11b |
 | $29.12, $18.08, $17.1 | OpenAI judge, estimates | `competition/writeup/report-extracts.md` | stages 08, 09b, 10b |

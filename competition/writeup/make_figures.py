@@ -24,7 +24,7 @@ from scripts.environments.training.step_table_toolworlds import _lines, step_row
 
 HERE = Path(__file__).parent
 RUNS = ROOT / "competition" / "runs"
-BILLING = HERE / "modal-billing-20261201-20261207.json"
+BILLING = HERE / "modal-billing-20261201-20261208.json"
 # Where the Space serves its own files: the page's links to sources.md and modal-route.md point there.
 SPACE_FILES = "https://huggingface.co/spaces/chanjoongx/toolworlds-demo/blob/main"
 # The pages the writeup links, served from the Space's root, and the pages whose numbers sources.md must list.
