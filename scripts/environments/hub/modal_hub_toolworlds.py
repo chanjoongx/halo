@@ -343,7 +343,8 @@ def check_space(
     """With ``restart``, restart the Space and time it until it runs again; else wait until it runs. Then open every
     recorded task through its API as a visitor does, group first (``recorded_expected``: group, then task key, then
     the verified success of base and released), and play ``live_runs`` ([skin, kind, offset] each) one after another,
-    timing each run and its first answer (the first update that shows a model turn)."""
+    timing each run and its first answer (the first update that shows a model turn). ``page`` lists the tabs, the
+    first line of the page and the number of images, read from the Space's Gradio config."""
     api = HfApi()
     _own_private_space(api, repo_id)
     began = time.monotonic()
@@ -357,6 +358,13 @@ def check_space(
         return {"space_stage": stage, "waited_s": wake_s}
     client = Client(repo_id, token=os.environ["HF_TOKEN"], verbose=False)
     sha = api.space_info(repo_id).sha
+    components = client.config["components"]
+    first_text = next((c["props"].get("value") or "" for c in components if c.get("type") == "markdown"), "")
+    page = {
+        "tabs": [c["props"].get("label") for c in components if c.get("type") in ("tab", "tabitem")],
+        "first_markdown_line": first_text.splitlines()[0] if first_text else "",
+        "images": sum(c.get("type") == "image" for c in components),
+    }
     recorded = {"tasks": 0, "matching": 0, "empty_transcripts": 0, "mismatches": []}
     for group, tasks in recorded_expected.items():
         client.predict(group, api_name="/pick_group")
@@ -396,6 +404,7 @@ def check_space(
         "space_stage": "RUNNING",
         "wake_s": wake_s if restart else None,
         "space_sha": sha,
+        "page": page,
         "recorded": recorded,
         "live": live,
     }
