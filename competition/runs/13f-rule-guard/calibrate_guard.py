@@ -158,9 +158,15 @@ async def run(args) -> None:
     limit = asyncio.Semaphore(args.concurrency)
     started = time.monotonic()
 
+    failures = []
+
     async def one(job):
         async with limit:
-            return await replay(*job, wc, args.mcp_command)
+            try:
+                return await replay(*job, wc, args.mcp_command)
+            except Exception as exc:  # noqa: BLE001  a replay that breaks is counted, the others go on
+                failures.append(f"{job[0]} {job[1]} {job[2]['scenario']} {job[2]['sample']}: {exc!r}"[:300])
+                return []
 
     rows = []
     with open(args.out, "w", encoding="utf-8", newline="\n") as handle:
@@ -170,7 +176,12 @@ async def run(args) -> None:
                 rows.append(row)
     if wc is not None:
         await wc.aclose()
-    stats = {"episodes": len(episodes), "seconds": round(time.monotonic() - started, 1), **(wc.stats if wc else {})}
+    stats = {
+        "episodes": len(episodes),
+        "failed_replays": failures,
+        "seconds": round(time.monotonic() - started, 1),
+        **(wc.stats if wc else {}),
+    }
     with open(args.out + ".stats.json", "w", encoding="utf-8", newline="\n") as handle:
         json.dump(stats, handle)
     print(json.dumps(stats))  # noqa: T201

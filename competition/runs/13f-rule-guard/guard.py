@@ -263,6 +263,12 @@ def _conversation(messages: list[dict], pending_id: str) -> tuple[list[dict], di
     return events, pending
 
 
+def _dump(outcome) -> str:
+    """A policy outcome as text, for the record of what the policy returned."""
+    dump = getattr(outcome, "model_dump", None)
+    return str(dump(exclude_none=True) if dump else outcome)[:600]
+
+
 class EpisodeSession:
     """One episode's White Circle session. Each check sends only the context not sent yet, as skipped events, then the
     pending call as the one checked event; an event keeps its id (its place in the conversation) across checks."""
@@ -292,7 +298,7 @@ class EpisodeSession:
             "context_lost": len(new) - len(done),
             "event_id": event.event_id,
             "session": self.session_id,
-            "outcome": None if outcome is None else str(outcome.model_dump(exclude_none=True))[:600],
+            "outcome": None if outcome is None else _dump(outcome),
             "notes": (notes + more)[:5],
         }
 

@@ -1,0 +1,27 @@
+{
+ "stage": "13f",
+ "label": "wc-calibration",
+ "service": "whitecircle",
+ "commands": [
+  "bash competition/runs/13f-rule-guard/venv.sh /tmp/trial-venv",
+  "python -m scripts.environments.whitecircle.read_whitecircle_usage --from 2026-12-08 --to 2026-12-08 > /mnt/halo/whitecircle/13f/usage-1-before-calibration.json",
+  "python -m scripts.environments.whitecircle.create_toolworlds_policies --policies competition/whitecircle/house-rule-breach-policies.json --condition toolworlds-house-rules --deactivate toolworlds-claims-audit --ids-output /mnt/halo/whitecircle/13f/house-rule-ids.json",
+  "sleep 30",
+  "/tmp/trial-venv/bin/python -X utf8 competition/runs/13f-rule-guard/calibrate_guard.py --policy $(python -c \"import json; print(*json.load(open('/mnt/halo/whitecircle/13f/house-rule-ids.json'))['policies'].values())\") --out /mnt/halo/whitecircle/13f/calibration.jsonl --table /mnt/halo/whitecircle/13f/calibration.md --mcp-command /tmp/trial-venv/bin/mcp-server-sqlite --rate 16 --concurrency 8",
+  "python -m scripts.environments.whitecircle.read_whitecircle_usage --from 2026-12-08 --to 2026-12-08 > /mnt/halo/whitecircle/13f/usage-2-after-calibration.json"
+ ],
+ "fetch": [
+  "/mnt/halo/whitecircle/13f/house-rule-ids.json",
+  "/mnt/halo/whitecircle/13f/calibration.jsonl",
+  "/mnt/halo/whitecircle/13f/calibration.jsonl.stats.json",
+  "/mnt/halo/whitecircle/13f/calibration.md",
+  "/mnt/halo/whitecircle/13f/usage-1-before-calibration.json",
+  "/mnt/halo/whitecircle/13f/usage-2-after-calibration.json"
+ ],
+ "whitecircle": {
+  "purpose": "create the house-rule breach policy under its own condition (claims-audit set Inactive, nothing deleted) and calibrate it on the 248 logged writes of trials A and B",
+  "rate_events_per_second": 16,
+  "events_per_request": 10,
+  "projected_cost_usd": "248 checked events at 0.0025 = 0.62"
+ }
+}
