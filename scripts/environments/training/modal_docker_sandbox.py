@@ -25,6 +25,13 @@ cost bound at the timeout and refuses to start above ``--max-bound-usd``:
     TOOLWORLDS_ENV_FILE=<main checkout>/.env TOOLWORLDS_JUDGE_KEY=OPENAI_API_KEY=OPENAI_API_KEY_JOBS \\
       MODAL_PROFILE=halo TZ=KST-9 PYTHONUTF8=1 MSYS_NO_PATHCONV=1 modal run --detach \\
       -m scripts.environments.training.modal_docker_sandbox::full --stage 13e --timeout 9600 --max-bound-usd 39.5
+
+When that client goes away before the run ends, ``collect`` writes its records afterwards from the Volume and from the
+Sandbox's stdout read again with ``Sandbox.from_id(...).stdout``:
+
+    MODAL_PROFILE=halo TZ=KST-9 PYTHONUTF8=1 MSYS_NO_PATHCONV=1 modal run \\
+      -m scripts.environments.training.modal_docker_sandbox::collect --run-id <run id> --sandbox-log <file> \\
+      --ended-utc <ISO time>
 """
 
 import datetime
@@ -351,6 +358,29 @@ def _bound_usd(gpu: str, cpu_limit: float, memory_limit_mib: int, timeout: int) 
     }
 
 
+def _finish_full(run_id: str, output: str, line: dict) -> list[str]:
+    """The files of ``FULL_FILES`` from the Volume and ``output`` as ``sandbox.log`` into ``competition/runs/<run id>/``,
+    and ``line`` appended to the run log; returns the files found."""
+    files = {}
+    for name in FULL_FILES:
+        try:
+            files[name] = b"".join(volume.read_file(f"runs/{run_id}/{name}")).decode("utf-8", "replace")
+        except Exception:  # noqa: BLE001, S112 - a file the run did not reach is left out
+            continue
+    folder = os.path.join("competition", "runs", run_id)
+    os.makedirs(folder, exist_ok=True)
+    with open(os.path.join(folder, "sandbox.log"), "w", encoding="utf-8", newline="\n") as handle:
+        handle.write(_keep(output))
+    for name, text in files.items():
+        path = os.path.join(folder, *name.split("/"))
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path, "w", encoding="utf-8", newline="\n") as handle:
+            handle.write(_keep(text))
+    with open(RUN_LOG, "a", encoding="utf-8", newline="\n") as handle:
+        handle.write(json.dumps(line) + "\n")
+    return sorted(files)
+
+
 @app.local_entrypoint()
 def full(
     stage: str,
@@ -375,7 +405,6 @@ def full(
     print(f"run {run_id}, app {app.app_id}", flush=True)
     cpu, memory = (4.0, cpu_limit), (32768, memory_limit_mib)
     record = {"sandbox_id": None, "error": None, "sandbox_returncode": None, "output": ""}
-    files = {}
     sandbox = None
     began = time.monotonic()
     unpack = f"mkdir -p /workspace && tar -xzf {CHECKOUT_ARCHIVE} -C /workspace && exec bash {FULL} 2>&1"
@@ -420,22 +449,6 @@ def full(
             sandbox.terminate()
     seconds = round(time.monotonic() - began, 1)
     ended = datetime.datetime.now(datetime.UTC)
-    for name in FULL_FILES:
-        try:
-            files[name] = b"".join(volume.read_file(f"runs/{run_id}/{name}")).decode("utf-8", "replace")
-        except Exception:  # noqa: BLE001, S112 - a file the run did not reach is left out
-            continue
-    folder = os.path.join("competition", "runs", run_id)
-    os.makedirs(folder, exist_ok=True)
-    with open(os.path.join(folder, "sandbox.log"), "w", encoding="utf-8", newline="\n") as handle:
-        handle.write(record["output"] or f"no output: {record['error']}\n")
-    for name, text in files.items():
-        path = os.path.join(folder, *name.split("/"))
-        os.makedirs(os.path.dirname(path), exist_ok=True)
-        with open(path, "w", encoding="utf-8", newline="\n") as handle:
-            handle.write(_keep(text))
-    summary = {k: record[k] for k in ("sandbox_id", "error", "sandbox_returncode")}
-    summary |= {"seconds": seconds, "files": sorted(files)}
     line = {
         "run_id": run_id,
         "stage": stage,
@@ -466,6 +479,38 @@ def full(
         "wall_seconds": round((ended - started).total_seconds(), 1),
         "cost_usd": None,
     }
-    with open(RUN_LOG, "a", encoding="utf-8", newline="\n") as handle:
-        handle.write(json.dumps(line) + "\n")
+    output = record["output"] or f"no output: {record['error']}\n"
+    summary = {k: record[k] for k in ("sandbox_id", "error", "sandbox_returncode")}
+    summary |= {"seconds": seconds, "files": _finish_full(run_id, output, line)}
     print(json.dumps(summary, indent=1))
+
+
+@app.local_entrypoint()
+def collect(run_id: str, sandbox_log: str, ended_utc: str) -> None:
+    """``full``'s last steps for a run whose launching client went away: the files from the Volume, ``sandbox.log``
+    from ``--sandbox-log`` (the Sandbox's stdout, read again from ``Sandbox.from_id``), and the run log's end line,
+    built from the launch line with the Sandbox's return code and ``--ended-utc``. Refuses a Sandbox still running."""
+    with open(RUN_LOG, encoding="utf-8") as handle:
+        entries = [json.loads(text) for text in handle if f'"{run_id}"' in text]
+    launch = next(entry for entry in entries if entry.get("status") == "launched")
+    returncode = modal.Sandbox.from_id(launch["sandbox_id"]).poll()
+    if returncode is None:
+        raise SystemExit(f"sandbox {launch['sandbox_id']} is still running: collect after it ends")
+    started = datetime.datetime.fromisoformat(launch["started_utc"])
+    ended = datetime.datetime.fromisoformat(ended_utc)
+    line = {k: v for k, v in launch.items() if k not in ("status", "watch", "note")} | {
+        "seed": 42,
+        "trainer_args": "",
+        "judge_key": "OPENAI_API_KEY",
+        "error": None,
+        "sandbox_returncode": returncode,
+        "outputs": f"Volume halo-toolworlds runs/{run_id}",
+        "ended_utc": ended.isoformat(timespec="seconds"),
+        "wall_seconds": round((ended - started).total_seconds(), 1),
+        "cost_usd": None,
+        "note": "end line written by collect: the launching client was lost before the run ended; "
+        + "sandbox.log is the Sandbox's stdout read again from Sandbox.from_id",
+    }
+    with open(sandbox_log, encoding="utf-8") as handle:
+        output = handle.read()
+    print(json.dumps({"sandbox_returncode": returncode, "files": _finish_full(run_id, output, line)}, indent=1))
