@@ -1,0 +1,23 @@
+{
+ "sandbox_id": "sb-01M9A0N6DHKKDGSC06J8SH6HYR",
+ "error": null,
+ "exec_returncode": -1,
+ "sandbox_returncode": null,
+ "steps": {
+  "sandbox": 127,
+  "toolkit": 0,
+  "dockerd": 1,
+  "dockerd-no-iptables": 0,
+  "hello": 0,
+  "net-bridge": 125,
+  "net-host": 0,
+  "net-host-reverse": 0,
+  "ipc-host": 0,
+  "memory-before": 0,
+  "pull-vllm": 0,
+  "vllm-13b-command": 1,
+  "vllm-13c-command": 1,
+  "memory-after-vllm": 0
+ },
+ "seconds": 664.4
+}

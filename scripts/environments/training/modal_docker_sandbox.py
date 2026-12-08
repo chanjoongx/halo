@@ -7,6 +7,16 @@ always gets a timeout and is terminated when the probe returns or fails.
       -m scripts.environments.training.modal_docker_sandbox::probe --stage 13c --runtime vm --gpu L4
 
 The output goes to ``competition/runs/<run id>/probe.log`` with ``result.json``, and the run log gets a line.
+
+``smoke`` (Parts 3 and 4) runs ``docker_sandbox_smoke.sh`` in one gVisor Sandbox with Docker and two GPUs, from the
+pushed commit packed as the other Modal launchers pack it, with the keys as Modal secrets only:
+
+    TOOLWORLDS_ENV_FILE=<main checkout>/.env TOOLWORLDS_JUDGE_KEY=OPENAI_API_KEY=OPENAI_API_KEY_JOBS \\
+      MODAL_PROFILE=halo TZ=KST-9 PYTHONUTF8=1 MSYS_NO_PATHCONV=1 modal run \\
+      -m scripts.environments.training.modal_docker_sandbox::smoke --stage 13c --gpu H200:2 --timeout 2100
+
+Its outputs are copied to the Volume under ``runs/<run id>`` as it goes; the logs and summaries come back into
+``competition/runs/<run id>/``.
 """
 
 import datetime
@@ -17,10 +27,22 @@ import time
 
 import modal
 
-from scripts.environments.inference.modal_toolworlds import COMMIT, RUN_LOG
+from scripts.environments.inference.modal_toolworlds import (
+    _ARCHIVE,
+    CHECKOUT_ARCHIVE,
+    COMMIT,
+    MOUNT,
+    RUN_LOG,
+    _env_file_value,
+    hf_secret,
+    volume,
+)
 from scripts.environments.training.hf_jobs_toolworlds import TRAINER_IMAGE, VLLM_IMAGE
 
 PROBE = "/opt/toolworlds/docker_sandbox_probe.sh"
+SMOKE = "/opt/toolworlds/docker_sandbox_smoke.sh"
+# A log above this size keeps its first and last lines only in the repo (the whole file stays on the Volume).
+KEEP_BYTES = 4_000_000
 # Requested and capped, so the bound of a Sandbox at its timeout is known before it starts (CPU and memory bill on the
 # larger of request and use).
 CPU = (2.0, 4.0)
@@ -41,6 +63,11 @@ image = (
     )
     .add_local_file(os.path.join("scripts", "environments", "training", "docker_sandbox_probe.sh"), PROBE)
 )
+smoke_image = image.add_local_file(
+    os.path.join("scripts", "environments", "training", "docker_sandbox_smoke.sh"), SMOKE
+)
+if _ARCHIVE is not None:
+    smoke_image = smoke_image.add_local_file(_ARCHIVE, CHECKOUT_ARCHIVE)
 
 
 @app.local_entrypoint()
@@ -135,6 +162,136 @@ def probe(
         "timeout_seconds": timeout,
         "error": record["error"],
         "steps": steps,
+        "started_utc": started.isoformat(timespec="seconds"),
+        "ended_utc": ended.isoformat(timespec="seconds"),
+        "wall_seconds": round((ended - started).total_seconds(), 1),
+        "cost_usd": None,
+    }
+    with open(RUN_LOG, "a", encoding="utf-8", newline="\n") as handle:
+        handle.write(json.dumps(line) + "\n")
+    print(json.dumps(summary, indent=1))
+
+
+# The files ``smoke`` brings back from the Sandbox, by their path under its output folder.
+SMOKE_FILES = (
+    "train-sh.log",
+    "outputs.txt",
+    "containers-after-train.txt",
+    "smoke/server.log",
+    "smoke/trainer.log",
+    "vllm-13b-command.log",
+    "eval-command.txt",
+    "eval-server.log",
+    "eval-policy-s0.log",
+    "eval-policy-s0/summary.json",
+    "eval-policy-s0/table.txt",
+    "eval-base-s0.log",
+    "eval-base-s0/summary.json",
+    "eval-base-s0/table.txt",
+)
+
+
+def _keep(text: str) -> str:
+    if len(text.encode("utf-8")) <= KEEP_BYTES:
+        return text
+    lines = text.splitlines()
+    return "\n".join([*lines[:2000], f"[{len(lines) - 4000} lines left out here]", *lines[-2000:]]) + "\n"
+
+
+@app.local_entrypoint()
+def smoke(stage: str, gpu: str = "H200:2", timeout: int = 2100, memory_limit_mib: int = 147456) -> None:
+    """Parts 3 and 4 of stage 13c in one Sandbox: ``--gpu`` two GPUs, ``--timeout`` in seconds, ``--memory-limit-mib``
+    caps the memory (under gVisor, Docker's images count as memory)."""
+    judge_name, _, judge_env = os.environ.get("TOOLWORLDS_JUDGE_KEY", "").partition("=")
+    if not (judge_name and judge_env):
+        raise SystemExit("set TOOLWORLDS_JUDGE_KEY=NAME=ENV_NAME, such as OPENAI_API_KEY=OPENAI_API_KEY_JOBS")
+    judge_secret = modal.Secret.from_dict({judge_name: _env_file_value(judge_env)})
+    started = datetime.datetime.now(datetime.UTC)
+    run_id = f"{stage}-docker-smoke-{started:%Y%m%dT%H%M%SZ}"
+    print(f"run {run_id}, app {app.app_id}", flush=True)
+    cpu, memory = (4.0, 12.0), (32768, memory_limit_mib)
+    record = {"sandbox_id": None, "error": None, "exec_returncode": None, "sandbox_returncode": None, "output": ""}
+    files = {}
+    sandbox = None
+    began = time.monotonic()
+    try:
+        sandbox = modal.Sandbox.create(
+            "sleep",
+            "infinity",
+            app=app,
+            image=smoke_image,
+            gpu=gpu,
+            cpu=cpu,
+            memory=memory,
+            timeout=timeout,
+            runtime="gvisor",
+            experimental_options={"enable_docker": True},
+            secrets=[hf_secret, judge_secret],
+            volumes={MOUNT: volume},
+        )
+        record["sandbox_id"] = sandbox.object_id
+        env = {
+            "OUT": "/root/out",
+            "KEEP": f"{MOUNT}/runs/{run_id}",
+            "TOOLWORLDS_COMMIT": COMMIT,
+            "SMOKE_DEADLINE": str(int(time.time()) + timeout - 90),
+        }
+        process = sandbox.exec("bash", SMOKE, env=env, timeout=timeout - 60)
+        lines = []
+        try:
+            for text in process.stdout:
+                lines.append(text)
+                print(text, end="", flush=True)
+            record["exec_returncode"] = process.wait()
+        finally:
+            record["output"] = "".join(lines)
+        for name in SMOKE_FILES:
+            reader = sandbox.exec("cat", f"/root/out/{name}")
+            text = reader.stdout.read()
+            if reader.wait() == 0:
+                files[name] = text
+    except Exception as exc:  # noqa: BLE001 - a failed Sandbox is a result of the smoke, kept as such
+        record["error"] = f"{type(exc).__name__}: {exc}"
+    finally:
+        if sandbox is not None:
+            record["sandbox_returncode"] = sandbox.poll()
+            sandbox.terminate()
+    seconds = round(time.monotonic() - began, 1)
+    ended = datetime.datetime.now(datetime.UTC)
+    folder = os.path.join("competition", "runs", run_id)
+    os.makedirs(folder, exist_ok=True)
+    with open(os.path.join(folder, "sandbox.log"), "w", encoding="utf-8", newline="\n") as handle:
+        handle.write(record["output"] or f"no output: {record['error']}\n")
+    for name, text in files.items():
+        path = os.path.join(folder, *name.split("/"))
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path, "w", encoding="utf-8", newline="\n") as handle:
+            handle.write(_keep(text))
+    summary = {k: record[k] for k in ("sandbox_id", "error", "exec_returncode", "sandbox_returncode")}
+    summary |= {"seconds": seconds, "files": sorted(files)}
+    line = {
+        "run_id": run_id,
+        "stage": stage,
+        "kind": "docker-sandbox-smoke",
+        "commit": COMMIT,
+        "command": "MODAL_PROFILE=halo TZ=KST-9 PYTHONUTF8=1 MSYS_NO_PATHCONV=1 "
+        + f"TOOLWORLDS_JUDGE_KEY={judge_name}=<.env name> modal "
+        + " ".join(sys.argv[1:]),
+        "platform": "modal",
+        "workspace": "chanjoongx-halo",
+        "app_id": app.app_id,
+        "sandbox_id": record["sandbox_id"],
+        "runtime": "gvisor",
+        "enable_docker": True,
+        "gpu_request": gpu,
+        "cpu": list(cpu),
+        "memory_mib": list(memory),
+        "timeout_seconds": timeout,
+        "seed": 42,
+        "trainer_args": "--max_steps=2 --save_steps=1",
+        "judge_key": judge_name,
+        "error": record["error"],
+        "outputs": f"Volume halo-toolworlds runs/{run_id}",
         "started_utc": started.isoformat(timespec="seconds"),
         "ended_utc": ended.isoformat(timespec="seconds"),
         "wall_seconds": round((ended - started).total_seconds(), 1),
