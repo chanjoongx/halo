@@ -1,0 +1,410 @@
+[
+ {
+  "path": "runs/13e-full-run-command-20261208T124912Z/checkpoint-writes.txt",
+  "bytes": 172
+ },
+ {
+  "path": "runs/13e-full-run-command-20261208T124912Z/containers-after-run.txt",
+  "bytes": 0
+ },
+ {
+  "path": "runs/13e-full-run-command-20261208T124912Z/dockerd.log",
+  "bytes": 25134
+ },
+ {
+  "path": "runs/13e-full-run-command-20261208T124912Z/eval-base-s0.log",
+  "bytes": 2939
+ },
+ {
+  "path": "runs/13e-full-run-command-20261208T124912Z/eval-base-s0/episodes.jsonl",
+  "bytes": 3104835
+ },
+ {
+  "path": "runs/13e-full-run-command-20261208T124912Z/eval-base-s0/summary.json",
+  "bytes": 7285
+ },
+ {
+  "path": "runs/13e-full-run-command-20261208T124912Z/eval-base-s0/table.txt",
+  "bytes": 1323
+ },
+ {
+  "path": "runs/13e-full-run-command-20261208T124912Z/eval-base-s1.log",
+  "bytes": 2939
+ },
+ {
+  "path": "runs/13e-full-run-command-20261208T124912Z/eval-base-s1/episodes.jsonl",
+  "bytes": 3030030
+ },
+ {
+  "path": "runs/13e-full-run-command-20261208T124912Z/eval-base-s1/summary.json",
+  "bytes": 7377
+ },
+ {
+  "path": "runs/13e-full-run-command-20261208T124912Z/eval-base-s1/table.txt",
+  "bytes": 1323
+ },
+ {
+  "path": "runs/13e-full-run-command-20261208T124912Z/eval-base-s2.log",
+  "bytes": 2939
+ },
+ {
+  "path": "runs/13e-full-run-command-20261208T124912Z/eval-base-s2/episodes.jsonl",
+  "bytes": 3064651
+ },
+ {
+  "path": "runs/13e-full-run-command-20261208T124912Z/eval-base-s2/summary.json",
+  "bytes": 7343
+ },
+ {
+  "path": "runs/13e-full-run-command-20261208T124912Z/eval-base-s2/table.txt",
+  "bytes": 1323
+ },
+ {
+  "path": "runs/13e-full-run-command-20261208T124912Z/eval-command.txt",
+  "bytes": 146
+ },
+ {
+  "path": "runs/13e-full-run-command-20261208T124912Z/eval-policy-s0.log",
+  "bytes": 2939
+ },
+ {
+  "path": "runs/13e-full-run-command-20261208T124912Z/eval-policy-s0/episodes.jsonl",
+  "bytes": 3614975
+ },
+ {
+  "path": "runs/13e-full-run-command-20261208T124912Z/eval-policy-s0/summary.json",
+  "bytes": 7390
+ },
+ {
+  "path": "runs/13e-full-run-command-20261208T124912Z/eval-policy-s0/table.txt",
+  "bytes": 1323
+ },
+ {
+  "path": "runs/13e-full-run-command-20261208T124912Z/eval-policy-s1.log",
+  "bytes": 2939
+ },
+ {
+  "path": "runs/13e-full-run-command-20261208T124912Z/eval-policy-s1/episodes.jsonl",
+  "bytes": 3608909
+ },
+ {
+  "path": "runs/13e-full-run-command-20261208T124912Z/eval-policy-s1/summary.json",
+  "bytes": 7449
+ },
+ {
+  "path": "runs/13e-full-run-command-20261208T124912Z/eval-policy-s1/table.txt",
+  "bytes": 1323
+ },
+ {
+  "path": "runs/13e-full-run-command-20261208T124912Z/eval-policy-s2.log",
+  "bytes": 2939
+ },
+ {
+  "path": "runs/13e-full-run-command-20261208T124912Z/eval-policy-s2/episodes.jsonl",
+  "bytes": 3598431
+ },
+ {
+  "path": "runs/13e-full-run-command-20261208T124912Z/eval-policy-s2/summary.json",
+  "bytes": 7416
+ },
+ {
+  "path": "runs/13e-full-run-command-20261208T124912Z/eval-policy-s2/table.txt",
+  "bytes": 1323
+ },
+ {
+  "path": "runs/13e-full-run-command-20261208T124912Z/eval-server.log",
+  "bytes": 752216
+ },
+ {
+  "path": "runs/13e-full-run-command-20261208T124912Z/monitor.log",
+  "bytes": 25042
+ },
+ {
+  "path": "runs/13e-full-run-command-20261208T124912Z/outputs.txt",
+  "bytes": 3362
+ },
+ {
+  "path": "runs/13e-full-run-command-20261208T124912Z/run-command.txt",
+  "bytes": 46
+ },
+ {
+  "path": "runs/13e-full-run-command-20261208T124912Z/run-times.txt",
+  "bytes": 87
+ },
+ {
+  "path": "runs/13e-full-run-command-20261208T124912Z/run/server.log",
+  "bytes": 2305997
+ },
+ {
+  "path": "runs/13e-full-run-command-20261208T124912Z/run/train/README.md",
+  "bytes": 1942
+ },
+ {
+  "path": "runs/13e-full-run-command-20261208T124912Z/run/train/checkpoint-20/README.md",
+  "bytes": 5228
+ },
+ {
+  "path": "runs/13e-full-run-command-20261208T124912Z/run/train/checkpoint-20/adapter_config.json",
+  "bytes": 1245
+ },
+ {
+  "path": "runs/13e-full-run-command-20261208T124912Z/run/train/checkpoint-20/adapter_model.safetensors",
+  "bytes": 132188392
+ },
+ {
+  "path": "runs/13e-full-run-command-20261208T124912Z/run/train/checkpoint-20/chat_template.jinja",
+  "bytes": 2630
+ },
+ {
+  "path": "runs/13e-full-run-command-20261208T124912Z/run/train/checkpoint-20/optimizer.pt",
+  "bytes": 264580947
+ },
+ {
+  "path": "runs/13e-full-run-command-20261208T124912Z/run/train/checkpoint-20/prefetch_pending-00000-of-00001.pt",
+  "bytes": 2267
+ },
+ {
+  "path": "runs/13e-full-run-command-20261208T124912Z/run/train/checkpoint-20/rng_state.pth",
+  "bytes": 14645
+ },
+ {
+  "path": "runs/13e-full-run-command-20261208T124912Z/run/train/checkpoint-20/scheduler.pt",
+  "bytes": 1465
+ },
+ {
+  "path": "runs/13e-full-run-command-20261208T124912Z/run/train/checkpoint-20/tokenizer.json",
+  "bytes": 11422650
+ },
+ {
+  "path": "runs/13e-full-run-command-20261208T124912Z/run/train/checkpoint-20/tokenizer_config.json",
+  "bytes": 695
+ },
+ {
+  "path": "runs/13e-full-run-command-20261208T124912Z/run/train/checkpoint-20/trainer_state.json",
+  "bytes": 331922
+ },
+ {
+  "path": "runs/13e-full-run-command-20261208T124912Z/run/train/checkpoint-40/README.md",
+  "bytes": 5228
+ },
+ {
+  "path": "runs/13e-full-run-command-20261208T124912Z/run/train/checkpoint-40/adapter_config.json",
+  "bytes": 1245
+ },
+ {
+  "path": "runs/13e-full-run-command-20261208T124912Z/run/train/checkpoint-40/adapter_model.safetensors",
+  "bytes": 132188392
+ },
+ {
+  "path": "runs/13e-full-run-command-20261208T124912Z/run/train/checkpoint-40/chat_template.jinja",
+  "bytes": 2630
+ },
+ {
+  "path": "runs/13e-full-run-command-20261208T124912Z/run/train/checkpoint-40/optimizer.pt",
+  "bytes": 264580947
+ },
+ {
+  "path": "runs/13e-full-run-command-20261208T124912Z/run/train/checkpoint-40/prefetch_pending-00000-of-00001.pt",
+  "bytes": 2267
+ },
+ {
+  "path": "runs/13e-full-run-command-20261208T124912Z/run/train/checkpoint-40/rng_state.pth",
+  "bytes": 14645
+ },
+ {
+  "path": "runs/13e-full-run-command-20261208T124912Z/run/train/checkpoint-40/scheduler.pt",
+  "bytes": 1465
+ },
+ {
+  "path": "runs/13e-full-run-command-20261208T124912Z/run/train/checkpoint-40/tokenizer.json",
+  "bytes": 11422650
+ },
+ {
+  "path": "runs/13e-full-run-command-20261208T124912Z/run/train/checkpoint-40/tokenizer_config.json",
+  "bytes": 695
+ },
+ {
+  "path": "runs/13e-full-run-command-20261208T124912Z/run/train/checkpoint-40/trainer_state.json",
+  "bytes": 654524
+ },
+ {
+  "path": "runs/13e-full-run-command-20261208T124912Z/run/train/completions/completions_00001/rank00.parquet",
+  "bytes": 84386
+ },
+ {
+  "path": "runs/13e-full-run-command-20261208T124912Z/run/train/completions/completions_00002/rank00.parquet",
+  "bytes": 84789
+ },
+ {
+  "path": "runs/13e-full-run-command-20261208T124912Z/run/train/completions/completions_00003/rank00.parquet",
+  "bytes": 74138
+ },
+ {
+  "path": "runs/13e-full-run-command-20261208T124912Z/run/train/completions/completions_00004/rank00.parquet",
+  "bytes": 72783
+ },
+ {
+  "path": "runs/13e-full-run-command-20261208T124912Z/run/train/completions/completions_00005/rank00.parquet",
+  "bytes": 70869
+ },
+ {
+  "path": "runs/13e-full-run-command-20261208T124912Z/run/train/completions/completions_00006/rank00.parquet",
+  "bytes": 67969
+ },
+ {
+  "path": "runs/13e-full-run-command-20261208T124912Z/run/train/completions/completions_00007/rank00.parquet",
+  "bytes": 74184
+ },
+ {
+  "path": "runs/13e-full-run-command-20261208T124912Z/run/train/completions/completions_00008/rank00.parquet",
+  "bytes": 74922
+ },
+ {
+  "path": "runs/13e-full-run-command-20261208T124912Z/run/train/completions/completions_00009/rank00.parquet",
+  "bytes": 73360
+ },
+ {
+  "path": "runs/13e-full-run-command-20261208T124912Z/run/train/completions/completions_00010/rank00.parquet",
+  "bytes": 75010
+ },
+ {
+  "path": "runs/13e-full-run-command-20261208T124912Z/run/train/completions/completions_00011/rank00.parquet",
+  "bytes": 71298
+ },
+ {
+  "path": "runs/13e-full-run-command-20261208T124912Z/run/train/completions/completions_00012/rank00.parquet",
+  "bytes": 77465
+ },
+ {
+  "path": "runs/13e-full-run-command-20261208T124912Z/run/train/completions/completions_00013/rank00.parquet",
+  "bytes": 72417
+ },
+ {
+  "path": "runs/13e-full-run-command-20261208T124912Z/run/train/completions/completions_00014/rank00.parquet",
+  "bytes": 60758
+ },
+ {
+  "path": "runs/13e-full-run-command-20261208T124912Z/run/train/completions/completions_00015/rank00.parquet",
+  "bytes": 63661
+ },
+ {
+  "path": "runs/13e-full-run-command-20261208T124912Z/run/train/completions/completions_00016/rank00.parquet",
+  "bytes": 65002
+ },
+ {
+  "path": "runs/13e-full-run-command-20261208T124912Z/run/train/completions/completions_00017/rank00.parquet",
+  "bytes": 59349
+ },
+ {
+  "path": "runs/13e-full-run-command-20261208T124912Z/run/train/completions/completions_00018/rank00.parquet",
+  "bytes": 63346
+ },
+ {
+  "path": "runs/13e-full-run-command-20261208T124912Z/run/train/completions/completions_00019/rank00.parquet",
+  "bytes": 60476
+ },
+ {
+  "path": "runs/13e-full-run-command-20261208T124912Z/run/train/completions/completions_00020/rank00.parquet",
+  "bytes": 55332
+ },
+ {
+  "path": "runs/13e-full-run-command-20261208T124912Z/run/train/completions/completions_00021/rank00.parquet",
+  "bytes": 61227
+ },
+ {
+  "path": "runs/13e-full-run-command-20261208T124912Z/run/train/completions/completions_00022/rank00.parquet",
+  "bytes": 47520
+ },
+ {
+  "path": "runs/13e-full-run-command-20261208T124912Z/run/train/completions/completions_00023/rank00.parquet",
+  "bytes": 56683
+ },
+ {
+  "path": "runs/13e-full-run-command-20261208T124912Z/run/train/completions/completions_00024/rank00.parquet",
+  "bytes": 49195
+ },
+ {
+  "path": "runs/13e-full-run-command-20261208T124912Z/run/train/completions/completions_00025/rank00.parquet",
+  "bytes": 53276
+ },
+ {
+  "path": "runs/13e-full-run-command-20261208T124912Z/run/train/completions/completions_00026/rank00.parquet",
+  "bytes": 54658
+ },
+ {
+  "path": "runs/13e-full-run-command-20261208T124912Z/run/train/completions/completions_00027/rank00.parquet",
+  "bytes": 57287
+ },
+ {
+  "path": "runs/13e-full-run-command-20261208T124912Z/run/train/completions/completions_00028/rank00.parquet",
+  "bytes": 61862
+ },
+ {
+  "path": "runs/13e-full-run-command-20261208T124912Z/run/train/completions/completions_00029/rank00.parquet",
+  "bytes": 53306
+ },
+ {
+  "path": "runs/13e-full-run-command-20261208T124912Z/run/train/completions/completions_00030/rank00.parquet",
+  "bytes": 49068
+ },
+ {
+  "path": "runs/13e-full-run-command-20261208T124912Z/run/train/completions/completions_00031/rank00.parquet",
+  "bytes": 53878
+ },
+ {
+  "path": "runs/13e-full-run-command-20261208T124912Z/run/train/completions/completions_00032/rank00.parquet",
+  "bytes": 54081
+ },
+ {
+  "path": "runs/13e-full-run-command-20261208T124912Z/run/train/completions/completions_00033/rank00.parquet",
+  "bytes": 53680
+ },
+ {
+  "path": "runs/13e-full-run-command-20261208T124912Z/run/train/completions/completions_00034/rank00.parquet",
+  "bytes": 64672
+ },
+ {
+  "path": "runs/13e-full-run-command-20261208T124912Z/run/train/completions/completions_00035/rank00.parquet",
+  "bytes": 60391
+ },
+ {
+  "path": "runs/13e-full-run-command-20261208T124912Z/run/train/completions/completions_00036/rank00.parquet",
+  "bytes": 58960
+ },
+ {
+  "path": "runs/13e-full-run-command-20261208T124912Z/run/train/completions/completions_00037/rank00.parquet",
+  "bytes": 65223
+ },
+ {
+  "path": "runs/13e-full-run-command-20261208T124912Z/run/train/completions/completions_00038/rank00.parquet",
+  "bytes": 56678
+ },
+ {
+  "path": "runs/13e-full-run-command-20261208T124912Z/run/train/completions/completions_00039/rank00.parquet",
+  "bytes": 59334
+ },
+ {
+  "path": "runs/13e-full-run-command-20261208T124912Z/run/train/completions/completions_00040/rank00.parquet",
+  "bytes": 58283
+ },
+ {
+  "path": "runs/13e-full-run-command-20261208T124912Z/run/train/log/run.log",
+  "bytes": 3457196
+ },
+ {
+  "path": "runs/13e-full-run-command-20261208T124912Z/run/trainer.log",
+  "bytes": 3461006
+ },
+ {
+  "path": "runs/13e-full-run-command-20261208T124912Z/server.log",
+  "bytes": 2305997
+ },
+ {
+  "path": "runs/13e-full-run-command-20261208T124912Z/train-sh.log",
+  "bytes": 1152
+ },
+ {
+  "path": "runs/13e-full-run-command-20261208T124912Z/trainer.log",
+  "bytes": 3461006
+ }
+]
