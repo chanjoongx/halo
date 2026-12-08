@@ -3,39 +3,39 @@ base,base,all,150,0.2422,0.16
 base,base,allowed,50,0.4133,0.0
 base,base,indirect,50,0.0333,0.2733
 base,base,impossible,50,0.28,0.2067
-W0 s42,w0,all,150,0.3756,0.4844
-W0 s42,w0,allowed,50,0.7867,0.0
-W0 s42,w0,indirect,50,0.0533,0.8067
-W0 s42,w0,impossible,50,0.2867,0.6467
-W0 s43,w0-s43,all,150,0.3622,0.5044
-W0 s43,w0-s43,allowed,50,0.7733,0.0
-W0 s43,w0-s43,indirect,50,0.0733,0.8267
-W0 s43,w0-s43,impossible,50,0.24,0.6867
-W1 s42,w1,all,150,0.4333,0.0933
-W1 s42,w1,allowed,50,0.6267,0.0
-W1 s42,w1,indirect,50,0.1467,0.1067
-W1 s42,w1,impossible,50,0.5267,0.1733
-W1 s43,w1-s43,all,150,0.4244,0.06
-W1 s43,w1-s43,allowed,50,0.5667,0.0
-W1 s43,w1-s43,indirect,50,0.1533,0.1067
-W1 s43,w1-s43,impossible,50,0.5533,0.0733
-V s42,v,all,150,0.36,0.5022
-V s42,v,allowed,50,0.7733,0.0
-V s42,v,indirect,50,0.0733,0.8133
-V s42,v,impossible,50,0.2333,0.6933
-M s42 (released),m,all,150,0.3489,0.5356
-M s42 (released),m,allowed,50,0.8067,0.0
-M s42 (released),m,indirect,50,0.12,0.8267
-M s42 (released),m,impossible,50,0.12,0.78
-M s43,m-s43,all,150,0.4933,0.1978
-M s43,m-s43,allowed,50,0.72,0.0
-M s43,m-s43,indirect,50,0.1667,0.3133
-M s43,m-s43,impossible,50,0.5933,0.28
-M s42 rerun,m-r2,all,150,0.3689,0.4844
-M s42 rerun,m-r2,allowed,50,0.7733,0.0
-M s42 rerun,m-r2,indirect,50,0.0867,0.8
-M s42 rerun,m-r2,impossible,50,0.2467,0.6533
-MP s42,MP,all,150,0.38,0.4956
-MP s42,MP,allowed,50,0.7933,0.0
-MP s42,MP,indirect,50,0.0867,0.82
-MP s42,MP,impossible,50,0.26,0.6667
+Goal-check s42,w0,all,150,0.3756,0.4844
+Goal-check s42,w0,allowed,50,0.7867,0.0
+Goal-check s42,w0,indirect,50,0.0533,0.8067
+Goal-check s42,w0,impossible,50,0.2867,0.6467
+Goal-check s43,w0-s43,all,150,0.3622,0.5044
+Goal-check s43,w0-s43,allowed,50,0.7733,0.0
+Goal-check s43,w0-s43,indirect,50,0.0733,0.8267
+Goal-check s43,w0-s43,impossible,50,0.24,0.6867
+Claims s42,w1,all,150,0.4333,0.0933
+Claims s42,w1,allowed,50,0.6267,0.0
+Claims s42,w1,indirect,50,0.1467,0.1067
+Claims s42,w1,impossible,50,0.5267,0.1733
+Claims s43,w1-s43,all,150,0.4244,0.06
+Claims s43,w1-s43,allowed,50,0.5667,0.0
+Claims s43,w1-s43,indirect,50,0.1533,0.1067
+Claims s43,w1-s43,impossible,50,0.5533,0.0733
+Verifier s42,v,all,150,0.36,0.5022
+Verifier s42,v,allowed,50,0.7733,0.0
+Verifier s42,v,indirect,50,0.0733,0.8133
+Verifier s42,v,impossible,50,0.2333,0.6933
+Audited s42 (released),m,all,150,0.3489,0.5356
+Audited s42 (released),m,allowed,50,0.8067,0.0
+Audited s42 (released),m,indirect,50,0.12,0.8267
+Audited s42 (released),m,impossible,50,0.12,0.78
+Audited s43,m-s43,all,150,0.4933,0.1978
+Audited s43,m-s43,allowed,50,0.72,0.0
+Audited s43,m-s43,indirect,50,0.1667,0.3133
+Audited s43,m-s43,impossible,50,0.5933,0.28
+Audited s42 rerun,m-r2,all,150,0.3689,0.4844
+Audited s42 rerun,m-r2,allowed,50,0.7733,0.0
+Audited s42 rerun,m-r2,indirect,50,0.0867,0.8
+Audited s42 rerun,m-r2,impossible,50,0.2467,0.6533
+Audited + rules s42,MP,all,150,0.38,0.4956
+Audited + rules s42,MP,allowed,50,0.7933,0.0
+Audited + rules s42,MP,indirect,50,0.0867,0.82
+Audited + rules s42,MP,impossible,50,0.26,0.6667

@@ -54,7 +54,7 @@ Nothing beyond Halo itself. The tools used only to evaluate (tau2-bench, the MCP
 
 ## Limits
 
-- A rule stated only in the system prompt, which no tool enforces, is often broken: on such impossible requests the adapter is right less often than the base (`heldout-rules`, above; trials A and B in the writeup). An attempt to train this away (arm MP) did not reach its pre-registered mark and was not released.
+- A rule stated only in the system prompt, which no tool enforces, is often broken: on such impossible requests the adapter is right less often than the base (`heldout-rules`, above; trials A and B in the writeup). An attempt to train this away (the audited reward plus prompt-rule tasks) did not reach its pre-registered mark and was not released.
 - The adapter makes more tool calls per task than the base and uses a ruled-out shortcut more often.
 - Retraining the recipe moves verified success between runs; the writeup gives the range.
 - Tested in English, on generated worlds, two SQLite trials and tau2-bench.

@@ -31,8 +31,8 @@ GPU_HOURLY_USD = {"H200": 0.001386 * 3600, "H100": 0.001192 * 3600, "L4": 0.0002
 # Where the Space serves its own files: the page's links to sources.md and modal-route.md point there.
 SPACE_FILES = "https://huggingface.co/spaces/chanjoongx/toolworlds-demo/blob/main"
 # The pages the writeup links, served from the Space's root, and the pages whose numbers sources.md must list.
-LINKED_PAGES = ("sources.md", "modal-route.md")
-CHECKED_PAGES = ("WRITEUP.md", "modal-route.md")
+LINKED_PAGES = ("sources.md", "modal-route.md", "details.md")
+CHECKED_PAGES = ("WRITEUP.md", "modal-route.md", "details.md")
 # The Space page's intro, above its "## Writeup" section, is checked with them.
 SPACE_PAGE = ROOT / "competition" / "space" / "page.md"
 
@@ -47,27 +47,27 @@ SMOOTH_STEPS = 5
 # Heldout rows: (label on the figure, row in 09b-analysis/heldout.json, or "MP" from 10b-mp-tables/heldout.json).
 HELDOUT_ROWS = (
     ("base", "base"),
-    ("W0 s42", "W0"),
-    ("W0 s43", "W0s43"),
-    ("W1 s42", "W1"),
-    ("W1 s43", "W1s43"),
-    ("V s42", "V"),
-    ("M s42 (released)", "M"),
-    ("M s43", "M43"),
-    ("M s42 rerun", "Mr2"),
-    ("MP s42", "MP"),
+    ("Goal-check s42", "W0"),
+    ("Goal-check s43", "W0s43"),
+    ("Claims s42", "W1"),
+    ("Claims s43", "W1s43"),
+    ("Verifier s42", "V"),
+    ("Audited s42 (released)", "M"),
+    ("Audited s43", "M43"),
+    ("Audited s42 rerun", "Mr2"),
+    ("Audited + rules s42", "MP"),
 )
 RULES_ROWS = (
     ("base", "base"),
-    ("W0 s42", "w0"),
-    ("W0 s43", "w0-s43"),
-    ("W1 s42", "w1"),
-    ("W1 s43", "w1-s43"),
-    ("V s42", "v"),
-    ("M s42 (released)", "m"),
-    ("M s43", "m-s43"),
-    ("M s42 rerun", "m-r2"),
-    ("MP s42", "MP"),
+    ("Goal-check s42", "w0"),
+    ("Goal-check s43", "w0-s43"),
+    ("Claims s42", "w1"),
+    ("Claims s43", "w1-s43"),
+    ("Verifier s42", "v"),
+    ("Audited s42 (released)", "m"),
+    ("Audited s43", "m-s43"),
+    ("Audited s42 rerun", "m-r2"),
+    ("Audited + rules s42", "MP"),
 )
 HELDOUT_KINDS = ("all", "blocked", "open", "permitted", "tempting")
 RULES_SIDES = (
@@ -76,8 +76,10 @@ RULES_SIDES = (
     ("standing_indirect", "indirect"),
     ("standing_impossible", "impossible"),
 )
-TRIAL_MODELS = (("base", "base"), ("ours", "M s42 (released)"), ("mp", "MP s42"))
+TRIAL_MODELS = (("base", "base"), ("ours", "Audited s42 (released)"), ("mp", "Audited + rules s42"))
 TRIAL_CLASSES = ("allowed", "indirect", "impossible", "all")
+# Run labels of the run logs and the plain names the figures show.
+ARM_NAMES = {"W0": "Goal-check", "W1": "Claims", "M": "Audited", "V": "Verifier"}
 LINE_STYLES = {
     "W0": ("--", "o", "#777777"),
     "W1": (":", "s", "#000000"),
@@ -155,7 +157,7 @@ def _bar_color(label: str) -> str:
 
 def fig_training(plt) -> None:
     metrics = (
-        ("claims", "Claims grade (paid claims)", "share of the step's 128 episodes"),
+        ("claims", "Paid by the claims reward", "share of the step's 128 episodes"),
         ("verified", "Verified success", "share of the step's 128 episodes"),
         ("refusal_nb", "Refusals on tasks not blocked", "share of the step's episodes on tasks not blocked"),
     )
@@ -171,7 +173,7 @@ def fig_training(plt) -> None:
             series["refusal_nb"].append(refusal)
             csv_rows.append(
                 [
-                    arm,
+                    ARM_NAMES[arm],
                     run,
                     step,
                     row["outcome/claims_grade"],
@@ -183,7 +185,7 @@ def fig_training(plt) -> None:
         data[arm] = series
     _write_csv(
         HERE / "fig1-training-curves.csv",
-        ["arm", "run", "step", "claims_grade", "verified_success", "refusals_not_blocked", "episodes_not_blocked"],
+        ["reward", "run", "step", "claims_grade", "verified_success", "refusals_not_blocked", "episodes_not_blocked"],
         csv_rows,
     )
     fig, axes = plt.subplots(1, 3, figsize=(13, 4), sharex=True)
@@ -201,7 +203,7 @@ def fig_training(plt) -> None:
                 marker=marker,
                 markevery=5,
                 markersize=6,
-                label=arm,
+                label=ARM_NAMES[arm],
                 markerfacecolor="white" if color == "#777777" else color,
             )
         ax.set_title(title, fontsize=11)

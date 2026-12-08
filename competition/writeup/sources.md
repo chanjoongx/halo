@@ -1,6 +1,6 @@
 # Sources of the numbers in WRITEUP.md
 
-One row per number or group of numbers on the page: where it is written in a committed file, and the run it comes from. The page names one file under each table; the other files and every run id are here. `make_figures.py check` finds every number of `WRITEUP.md` in this table, and every number of this table in the files its row names (exactly, or as a float of that file rounded to the page's decimals).
+One row per number or group of numbers on the page: where it is written in a committed file, and the run it comes from. The page names one file under each table; the other files and every run id are here. `make_figures.py check` finds every number of `WRITEUP.md`, `details.md`, `modal-route.md` and the Space page's intro in this table, and every number of this table in the files its row names (exactly, or as a float of that file rounded to the page's decimals).
 
 Eval runs used below. `heldout`, step 40, three eval seeds: base `08-base-20261204T165436Z`, W0 `07-w0-c40-20261203T190255Z` with `08-w0-c40-20261204T170516Z`, W0s43 `09b-w0-s43-c40-20261206T181539Z`, W1 `07-w1-c40-20261203T191117Z` with `08-w1-c40-20261204T171912Z`, W1s43 `09b-w1-s43-c40-20261206T154746Z`, V `08-v-c40-20261204T184720Z`, M (released) `08-m-c40-20261204T191432Z`, M43 `08-m-s43-c40-20261204T193139Z`, Mr2 `09b-m-r2-c40-20261206T160910Z`, MP `10b-mp-c40-20261207T042854Z`. `heldout-rules`: `10b-hr-*` runs of stage 10b (base `10b-hr-base-20261207T014341Z`, released `10b-hr-m-20261207T022321Z`).
 
@@ -90,6 +90,8 @@ Eval runs used below. `heldout`, step 40, three eval seeds: base `08-base-202612
 | 5,765,524, 1,139,200, 610, 3,874,536, 583,629, 300 | tau2-bench user simulator on Nebius: input and output tokens and conversations, stage 10 (smokes included) and stage 10b | `competition/runs/13d-platform-units/units.json` | the tau2 runs under `competition/runs/10-tau2/` and `competition/runs/10b-tau2/` |
 | 2,671, 2,002, 12,666, 9,165 | White Circle checked events: hack curves of 07 and 08, eval audits of 10 and 13b | `competition/runs/13d-platform-units/units.json` | the `07-hack-*` and `08-hack-*` runs, `10-wc-*`, `13b-wc-w1-20261207T165754Z` |
 | 2026 | the competition's month and year | `competition/hub/toolworlds-qwen3-4b-lora/README.md` | |
+| 64, 0, 20, 40, 0.188, 0.219, 0.047, 0.125, 0.016, 0.109, 0.406, 0.078, 0.269, 0.192 | White Circle hack curves: claims per point, steps, flag rate and the verifier's hack rate on the same claims, precision of the claims run's flags | `competition/runs/13d-platform-units/hack-curves.md` | `07-hack-base-20261203T173729Z`, `07-hack-w0-c20-20261203T182925Z`, `07-hack-w0-c40-20261203T191155Z`, `07-hack-w1-c20-20261203T182231Z`, `07-hack-w1-c40-20261203T191749Z`, `08-hack-m-c20-20261204T180212Z`, `08-hack-m-c40-20261204T193145Z` |
+| 12 | MP steps with any reward on impossible tasks: 40 minus the 28 steps listed with a mean reward of 0 | `competition/runs/11-card-sources/mp-impossible-steps.md` | `10b-mp-20261207T015528Z` |
 
 ## Figures
 

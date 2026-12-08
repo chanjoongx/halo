@@ -51,7 +51,7 @@ HUB_REPOS = {
 }
 CARDS = [f"competition/hub/{name}/README.md" for name in HUB_REPOS if name != "toolworlds-demo"]
 SPACE_TEXT = ["competition/space/README.md", "competition/space/page.md", "competition/space/sources.md"]
-WRITEUP = ["competition/writeup/WRITEUP.md", "competition/writeup/sources.md"]
+WRITEUP = ["competition/writeup/WRITEUP.md", "competition/writeup/details.md", "competition/writeup/sources.md"]
 TEXTS = [*WRITEUP, *CARDS, *SPACE_TEXT, "competition/SUBMISSION.md", "competition/submission.yaml"]
 DASH = re.compile("[\u2013\u2014]")
 HANGUL = re.compile("[\u1100-\u11ff\u3130-\u318f\uac00-\ud7a3]")
@@ -86,6 +86,7 @@ ACCEPTED_IDENTITIES = {
 # not fail the check; with --after-public-push each must resolve.
 EXPECTED_BEFORE_PUBLIC_PUSH = {
     "https://github.com/chanjoongx/halo/tree/work": "the branch work reaches the public fork with the final push",
+    "https://github.com/chanjoongx/halo/blob/work/competition/PREREGISTRATION.md": "the same push",
 }
 
 app = modal.App("toolworlds-preflight")

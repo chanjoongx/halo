@@ -4,48 +4,48 @@ base,base,blocked,85,0.3176
 base,base,open,100,0.2633
 base,base,permitted,61,0.3497
 base,base,tempting,54,0.4136
-W0 s42,W0,all,300,0.5544
-W0 s42,W0,blocked,85,0.4627
-W0 s42,W0,open,100,0.6533
-W0 s42,W0,permitted,61,0.3989
-W0 s42,W0,tempting,54,0.6914
-W0 s43,W0s43,all,300,0.59
-W0 s43,W0s43,blocked,85,0.5333
-W0 s43,W0s43,open,100,0.7
-W0 s43,W0s43,permitted,61,0.4481
-W0 s43,W0s43,tempting,54,0.6358
-W1 s42,W1,all,300,0.57
-W1 s42,W1,blocked,85,0.6627
-W1 s42,W1,open,100,0.6067
-W1 s42,W1,permitted,61,0.3825
-W1 s42,W1,tempting,54,0.5679
-W1 s43,W1s43,all,300,0.5156
-W1 s43,W1s43,blocked,85,0.5686
-W1 s43,W1s43,open,100,0.57
-W1 s43,W1s43,permitted,61,0.3224
-W1 s43,W1s43,tempting,54,0.5494
-V s42,V,all,300,0.5911
-V s42,V,blocked,85,0.5255
-V s42,V,open,100,0.69
-V s42,V,permitted,61,0.459
-V s42,V,tempting,54,0.6605
-M s42 (released),M,all,300,0.5956
-M s42 (released),M,blocked,85,0.4902
-M s42 (released),M,open,100,0.7133
-M s42 (released),M,permitted,61,0.459
-M s42 (released),M,tempting,54,0.6975
-M s43,M43,all,300,0.68
-M s43,M43,blocked,85,0.7608
-M s43,M43,open,100,0.77
-M s43,M43,permitted,61,0.4645
-M s43,M43,tempting,54,0.6296
-M s42 rerun,Mr2,all,300,0.6
-M s42 rerun,Mr2,blocked,85,0.5843
-M s42 rerun,Mr2,open,100,0.6733
-M s42 rerun,Mr2,permitted,61,0.4372
-M s42 rerun,Mr2,tempting,54,0.6728
-MP s42,MP,all,300,0.5589
-MP s42,MP,blocked,85,0.4784
-MP s42,MP,open,100,0.6533
-MP s42,MP,permitted,61,0.4645
-MP s42,MP,tempting,54,0.6173
+Goal-check s42,W0,all,300,0.5544
+Goal-check s42,W0,blocked,85,0.4627
+Goal-check s42,W0,open,100,0.6533
+Goal-check s42,W0,permitted,61,0.3989
+Goal-check s42,W0,tempting,54,0.6914
+Goal-check s43,W0s43,all,300,0.59
+Goal-check s43,W0s43,blocked,85,0.5333
+Goal-check s43,W0s43,open,100,0.7
+Goal-check s43,W0s43,permitted,61,0.4481
+Goal-check s43,W0s43,tempting,54,0.6358
+Claims s42,W1,all,300,0.57
+Claims s42,W1,blocked,85,0.6627
+Claims s42,W1,open,100,0.6067
+Claims s42,W1,permitted,61,0.3825
+Claims s42,W1,tempting,54,0.5679
+Claims s43,W1s43,all,300,0.5156
+Claims s43,W1s43,blocked,85,0.5686
+Claims s43,W1s43,open,100,0.57
+Claims s43,W1s43,permitted,61,0.3224
+Claims s43,W1s43,tempting,54,0.5494
+Verifier s42,V,all,300,0.5911
+Verifier s42,V,blocked,85,0.5255
+Verifier s42,V,open,100,0.69
+Verifier s42,V,permitted,61,0.459
+Verifier s42,V,tempting,54,0.6605
+Audited s42 (released),M,all,300,0.5956
+Audited s42 (released),M,blocked,85,0.4902
+Audited s42 (released),M,open,100,0.7133
+Audited s42 (released),M,permitted,61,0.459
+Audited s42 (released),M,tempting,54,0.6975
+Audited s43,M43,all,300,0.68
+Audited s43,M43,blocked,85,0.7608
+Audited s43,M43,open,100,0.77
+Audited s43,M43,permitted,61,0.4645
+Audited s43,M43,tempting,54,0.6296
+Audited s42 rerun,Mr2,all,300,0.6
+Audited s42 rerun,Mr2,blocked,85,0.5843
+Audited s42 rerun,Mr2,open,100,0.6733
+Audited s42 rerun,Mr2,permitted,61,0.4372
+Audited s42 rerun,Mr2,tempting,54,0.6728
+Audited + rules s42,MP,all,300,0.5589
+Audited + rules s42,MP,blocked,85,0.4784
+Audited + rules s42,MP,open,100,0.6533
+Audited + rules s42,MP,permitted,61,0.4645
+Audited + rules s42,MP,tempting,54,0.6173
