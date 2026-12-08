@@ -395,7 +395,7 @@ def platforms() -> None:
         "# Platform numbers computed from committed files",
         "",
         "Written by `make_figures.py platforms`. HF Jobs: the run log's end records (`running_seconds`, "
-        "`cost_usd` as `hf_jobs_toolworlds record` wrote them). Modal: `modal-billing-20261201-20261207.json`, "
+        f"`cost_usd` as `hf_jobs_toolworlds record` wrote them). Modal: `{BILLING.name}`, "
         f"the hourly billing export of workspace `chanjoongx-halo` from 2026-12-01 to hour "
         f"{max(r['interval_start'] for r in billing)} UTC.",
         "",

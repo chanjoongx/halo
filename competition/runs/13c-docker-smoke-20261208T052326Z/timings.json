@@ -1,0 +1,30 @@
+{
+ "what": "times and scores of the Docker smoke of stage 13c (Parts 3 and 4), gathered from the files beside this one",
+ "vllm_image_pull_seconds": 117,
+ "train_image_pull_seconds": 192,
+ "server_ready_seconds": 147,
+ "trainer_seconds": 518,
+ "train_runtime_seconds": 345.6,
+ "trainer_startup_seconds": 172.4,
+ "step_wall_seconds": [
+  151.7,
+  192.8
+ ],
+ "train_sh_seconds": 975,
+ "eval_server_ready_seconds": 165,
+ "eval_policy_seconds": 65,
+ "eval_base_seconds": 46,
+ "policy_verified_success": 0.58,
+ "base_verified_success": 0.31,
+ "replay_mismatches": [
+  0,
+  0
+ ],
+ "sources": {
+  "pulls, server_ready_seconds, trainer_seconds, train_sh_seconds": "train-sh.log, sandbox.log",
+  "train_runtime_seconds": "smoke/trainer.log",
+  "step_wall_seconds": "python -X utf8 -m scripts.environments.training.step_table_toolworlds smoke/trainer.log --json steps.json, field wall",
+  "eval times": "sandbox.log, lines starting with ==",
+  "scores": "eval-policy-s0/summary.json and eval-base-s0/summary.json, groups.overall.verified_success"
+ }
+}
