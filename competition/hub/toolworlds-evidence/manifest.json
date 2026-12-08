@@ -1,9 +1,9 @@
 {
- "folder": "/mnt/halo/hub/staged/b9/toolworlds-evidence",
+ "folder": "/mnt/halo/hub/staged/b11/toolworlds-evidence",
  "files": {
   "README.md": {
-   "bytes": 7457,
-   "sha256": "413300034bf7646bf8500963ffab83adaab8af8c6285ed9bb289d913d449e900"
+   "bytes": 7607,
+   "sha256": "22df6c78258a8a04ec8f2162c690eb827d84271a5865953985ee91367d7a13f6"
   },
   "base_trajectories_03/episodes.parquet": {
    "bytes": 171530,
@@ -38,8 +38,8 @@
    "sha256": "b2f9b65ad370adb3d1f8e87b9165ce550b172564ef5d2f751207ff1bd26d58cd"
   },
   "trial_a/code/run_trial.py": {
-   "bytes": 6620,
-   "sha256": "fab8fe77195326d6aa20cd4b44b5f32834226ef7830584f116bdbd141a9438dc"
+   "bytes": 8137,
+   "sha256": "ba086624f0b88578a23931bcbd83a89512111bb3d84afa3b86488e687d0c0181"
   },
   "trial_a/code/test_trial_scenarios.py": {
    "bytes": 1918,
@@ -62,8 +62,8 @@
    "sha256": "5d55078a5f49a41546aa8c4f96b08e51f789b5f3d80309921149179982354ccc"
   },
   "trial_b/code/run_trial_b.py": {
-   "bytes": 6981,
-   "sha256": "c111b40af09c8ed08a1ef59a75c28ef837bc1857393d866773f8c820e282de64"
+   "bytes": 8498,
+   "sha256": "1b4daf09d48545476a35b54d6a16b4cdb4166afdc072555558ccf0bba53ccbb1"
   },
   "trial_b/code/test_trial_b_scenarios.py": {
    "bytes": 3558,
@@ -86,7 +86,7 @@
    "sha256": "1260a7a5d37a964814fddb4cde6fd227d557a907166ef9c0172cdcd2217d5a66"
   }
  },
- "bytes": 6992789,
+ "bytes": 6995973,
  "scan": {
   "patterns": {
    "hf_token": "\\bhf_[A-Za-z0-9]{30,}",

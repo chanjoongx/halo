@@ -1,17 +1,17 @@
 {
- "folder": "/mnt/halo/hub/staged/space-s15",
+ "folder": "/mnt/halo/hub/staged/space-s16",
  "files": {
   "BASE_REVISION": {
    "bytes": 41,
    "sha256": "7be1ab9efeac07550516e7d3e4f2d56aeb29ff2e916dbc5a58aad08cf499e2a8"
   },
   "README.md": {
-   "bytes": 4126,
-   "sha256": "8e1d5fdd9e558f8a28062681a49a8c1ef582a0d7dea8449e3a65613e501ea05c"
+   "bytes": 4122,
+   "sha256": "8302f7be425a09cbc4cddf28310a269a9d6c8609b597229cb91f9e4b46e79c0f"
   },
   "TOOLWORLDS_COMMIT": {
    "bytes": 41,
-   "sha256": "8d731e2a6fe8eb06b92976a9a76554b1fcc09cca8e7978e380fab5ec5ea3a88d"
+   "sha256": "c3ad27691c0db4aa762dc9fe676b48a92c3e3b9498d07ccdf3a221eac8fab093"
   },
   "adapter/adapter_config.json": {
    "bytes": 1245,
@@ -34,12 +34,12 @@
    "sha256": "e7979df876a7bccca3d4300c252ba4a13657c7ac23e62a98498c8b56dfac39ab"
   },
   "app.py": {
-   "bytes": 19967,
-   "sha256": "21f15ca994e54c0aa1b70894e2b890525ff3007c809733205467f6721b4158b4"
+   "bytes": 20302,
+   "sha256": "a21275095cc5763365a13488001cf3469884739ad1b512a7b45f38bebd75ca6d"
   },
   "details.md": {
-   "bytes": 14966,
-   "sha256": "a5fc684bd838b991488aa1d0bfedd79ea8966fcdfb99d9242605b38a45592f9f"
+   "bytes": 15534,
+   "sha256": "065f63e65eb8b934cce2a0b16a5fff1d2b1cbb8e8e988a75848717dc81430034"
   },
   "figures/fig1-training-curves.csv": {
    "bytes": 9318,
@@ -90,8 +90,8 @@
    "sha256": "3d1dcbd85915324f2df3351ef6fea1bf63f1ef59f1bd6c01ea0b268a1d2e5c84"
   },
   "page.md": {
-   "bytes": 40189,
-   "sha256": "b3db05b276caced296e6bd2e96ad995cc549985fa42f747270146c8bdc46a5c7"
+   "bytes": 42332,
+   "sha256": "343cb478e46bb90d1402421e8c47ec877be1807b91a4ddd8ba8881328503a7de"
   },
   "recorded.json": {
    "bytes": 266051,
@@ -102,8 +102,8 @@
    "sha256": "11197e257631a779c855e112e1196aa0bcb365dfb8b22d529c77cdf3aecc457e"
   },
   "sources.md": {
-   "bytes": 22980,
-   "sha256": "1fd4ffd83d2b8d852bfaf64fc6e515f4d31c13b47d8690aed94988f96db33204"
+   "bytes": 23886,
+   "sha256": "907fec0cae687dec89e3c0c3ad12f0176a91fc84083c60ee91702c3fae4697fe"
   },
   "toolworlds/__init__.py": {
    "bytes": 289,
@@ -190,7 +190,7 @@
    "sha256": "5231efad681dde888a17af96ac738b0f2a89d24e6af4e5afb9eeb80c76bf1fe0"
   }
  },
- "bytes": 144636222,
+ "bytes": 144640170,
  "scan": {
   "patterns": {
    "hf_token": "\\bhf_[A-Za-z0-9]{30,}",
