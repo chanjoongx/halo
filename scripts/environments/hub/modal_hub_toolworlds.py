@@ -200,7 +200,13 @@ def upload_folder(
         raise RuntimeError(f"{repo_id} exists and is public: refusing to upload into it")
     if repo_type == "space" and api.get_space_runtime(repo_id).requested_hardware != hardware:
         api.request_space_hardware(repo_id, hardware)
-    commit = api.upload_folder(repo_id=repo_id, repo_type=repo_type, folder_path=folder, commit_message=message)
+    # The repo holds exactly the manifest: a file it no longer lists (a renamed figure) goes in the same commit.
+    stale = sorted(
+        p for p in api.list_repo_files(repo_id, repo_type=repo_type) if p not in expected and p != ".gitattributes"
+    )
+    commit = api.upload_folder(
+        repo_id=repo_id, repo_type=repo_type, folder_path=folder, commit_message=message, delete_patterns=stale or None
+    )
     info = api.repo_info(repo_id, repo_type=repo_type, files_metadata=True)
     remote = {s.rfilename: s.size for s in info.siblings}
     missing = sorted(p for p in expected if remote.get(p) != expected[p]["bytes"])
@@ -226,6 +232,8 @@ def upload_folder(
         "size_mismatches": missing,
         "hash_mismatches": unmatched,
         "lfs_sha256": hashes,
+        "deleted": stale,
+        "not_in_manifest": sorted(p for p in remote if p not in expected and p != ".gitattributes"),
         "hardware": api.get_space_runtime(repo_id).requested_hardware if repo_type == "space" else None,
     }
 
