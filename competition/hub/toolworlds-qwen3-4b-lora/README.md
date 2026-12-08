@@ -115,7 +115,7 @@ docker run -d --rm --name policy --gpus all --ipc=host --network host -e VLLM_AP
   --enable-lora --max-lora-rank 32 --lora-modules policy=chanjoongx/toolworlds-qwen3-4b-lora
 ```
 
-The base model answers as `base` and this adapter as `policy`. This line, exactly as written, ran on two H200s with the eval command below (`competition/runs/13c-docker-smoke-20261208T052326Z` of the training code). The eval command runs in Halo's training image (`public.ecr.aws/whitecircle/halo:hopper-1.3.0`) from the training code's checkout, also on the host network, with `VLLM_SERVER_URL=http://127.0.0.1:8000/v1` and `VLLM_API_KEY` set to the server's key:
+The base model answers as `base` and this adapter as `policy`. This line, exactly as written, ran with the eval command below on two H200s and on two B200s (`competition/runs/13c-docker-smoke-20261208T052326Z` and `competition/runs/14a-docker-smoke-20261208T175024Z` of the training code). The eval command runs in Halo's training image for the GPUs (`public.ecr.aws/whitecircle/halo:hopper-1.3.0` on Hopper, `blackwell-1.3.0` on Blackwell) from the training code's checkout, also on the host network, with `VLLM_SERVER_URL=http://127.0.0.1:8000/v1` and `VLLM_API_KEY` set to the server's key:
 
 ```bash
 python -m scripts.environments.inference.eval_toolworlds --base_url "$VLLM_SERVER_URL" --model policy \

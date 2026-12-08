@@ -120,7 +120,7 @@ docker run -d --rm --name policy --gpus all --ipc=host -p 8000:8000 -e VLLM_API_
 
 On Modal, `TOOLWORLDS_ADAPTER=/mnt/halo/adapters/<run>/<checkpoint> MODAL_PROFILE=halo modal run -m scripts.environments.inference.modal_toolworlds::evals --plan <plan> --stage <stage>` starts the same server from an adapter on the Volume.
 
-The eval, in the `hopper-1.3.0` image with this checkout at `/workspace`:
+The eval, in Halo's training image for the GPUs (`hopper-1.3.0`, or `blackwell-1.3.0` on Blackwell) with this checkout at `/workspace`:
 
 ```bash
 python -m scripts.environments.inference.eval_toolworlds --base_url "$VLLM_SERVER_URL" --model policy \

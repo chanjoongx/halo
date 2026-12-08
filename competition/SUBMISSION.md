@@ -34,7 +34,7 @@ Every number with its run, and the other sets, runs and seeds: the writeup (`com
 
 Training (`finetune.command`):
 
-On one node with two Hopper or Blackwell GPUs and Docker with the NVIDIA runtime; `OPENROUTER_API_KEY` instead reaches the same judge through OpenRouter:
+On one node with two GPUs of one family, Hopper or Blackwell (it ran on two H200s and on two B200s, not on H100, B300 or `RTX 6000 PRO`), and Docker with the NVIDIA runtime; `OPENROUTER_API_KEY` instead reaches the same judge through OpenRouter:
 
 ```bash
 OPENAI_API_KEY=<key> bash competition/train.sh out/toolworlds-08-m

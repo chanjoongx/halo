@@ -18,9 +18,10 @@
 # Needs Docker with the NVIDIA runtime and two GPUs of one family, Hopper or Blackwell; HF_TOKEN only while a Hub repo it
 # reads is private. The training image follows the compute capability nvidia-smi reports for the two GPUs: Halo's Hopper
 # image on 9.x (H100, H200), its Blackwell image on 10.x and 12.x (B200, B300, RTX 6000 PRO); any other GPU stops the
-# script. TOOLWORLDS_TRAIN_IMAGE=<image> names the training image instead and skips that check. SERVER_GPU, TRAINER_GPU,
-# HF_HOME and PORT move the defaults (1, 0, ~/.cache/huggingface, 8000). None of these is compose's name, so a node set
-# up for compose runs does not hand its values to this one.
+# script. It ran on two H200s and on two B200s, not on H100, B300 or RTX 6000 PRO. TOOLWORLDS_TRAIN_IMAGE=<image> names
+# the training image instead and skips that check. SERVER_GPU, TRAINER_GPU, HF_HOME and PORT move the defaults (1, 0,
+# ~/.cache/huggingface, 8000). None of these is compose's name, so a node set up for compose runs does not hand its
+# values to this one.
 # TOOLWORLDS_LAUNCH=process starts both sides as processes of one machine instead of containers: the vllm command of
 # Halo's vLLM image on PATH, and this checkout's Python with the training image's packages.
 set -euo pipefail
