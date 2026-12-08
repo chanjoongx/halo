@@ -70,11 +70,18 @@ else:
 secrets = {service: modal.Secret.from_dict(values) for service, values in present.items()}
 # The tau2 agent server's key, read from the local file TAU2_SERVER_KEY_FILE names (outside the repo), never printed.
 TAU2_KEY_FILE = os.environ.get("TAU2_SERVER_KEY_FILE", "") if modal.is_local() else ""
+# The workspace's Modal proxy token, which the server requires, from the local file TAU2_PROXY_TOKEN_FILE names (the JSON
+# `modal workspace proxy-tokens create --json` prints), as TAU2_PROXY_TOKEN for the runners (tau2_proxy.py).
+TAU2_PROXY_FILE = os.environ.get("TAU2_PROXY_TOKEN_FILE", "") if modal.is_local() else ""
+tau2_values = {}
 if TAU2_KEY_FILE:
     with open(TAU2_KEY_FILE, encoding="utf-8") as key_file:
-        secrets["tau2"] = modal.Secret.from_dict({"TAU2_SERVER_KEY": key_file.read().strip()})
-else:
-    secrets["tau2"] = modal.Secret.from_dict({})
+        tau2_values["TAU2_SERVER_KEY"] = key_file.read().strip()
+if TAU2_PROXY_FILE:
+    with open(TAU2_PROXY_FILE, encoding="utf-8") as proxy_file:
+        proxy = json.load(proxy_file)
+    tau2_values["TAU2_PROXY_TOKEN"] = f"{proxy['Modal-Key']}.{proxy['Modal-Secret']}"
+secrets["tau2"] = modal.Secret.from_dict(tau2_values)
 FUNCTION_SETTINGS = {"image": halo_image, "volumes": {MOUNT: volume}, "cpu": 2, "memory": 4096, "timeout": TIMEOUT}
 
 
@@ -180,8 +187,11 @@ def job(plan: str) -> None:
     missing = [name for name in SERVICE_KEYS[service] if name not in present[service]]
     if missing:
         raise SystemExit(f"{', '.join(missing)} empty or missing in .env; fill it and launch again")
-    if service == "guard" and not TAU2_KEY_FILE:
-        raise SystemExit("the guard service needs TAU2_SERVER_KEY_FILE, the tau2 agent server's key file")
+    if service == "guard" and not (TAU2_KEY_FILE and TAU2_PROXY_FILE):
+        raise SystemExit(
+            "the guard service needs TAU2_SERVER_KEY_FILE (the tau2 agent server's key file) and TAU2_PROXY_TOKEN_FILE"
+            " (the workspace's Modal proxy token, which the server requires)"
+        )
     run_id = _run_id(spec["label"], started, spec["stage"])
     print(f"run {run_id}, app {app.app_id}, service {service}, started {started.isoformat(timespec='seconds')}")
     record = {

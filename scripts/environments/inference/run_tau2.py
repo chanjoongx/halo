@@ -2,9 +2,12 @@
 ``modal_tau2_server``; the user simulator, the communication judge and the NL-assertion judge are one pinned Nebius
 model. Stage 10, evaluation only.
 
-Keys go only into the child's environment: the server key from ``--server-key-file`` and ``NEBIUS_API_KEY`` from
-``.env``. ``OPENAI_API_KEY`` is removed, so a default left on OpenAI fails loudly. The tau2 clone carries one patch
-(``competition/runs/10-tau2/tau2-config.patch``: the NL-assertion judge, which has no flag, set to the same Nebius
+Keys go only into the child's environment: the server key from ``--server-key-file``, Modal's proxy headers from
+``TAU2_PROXY_TOKEN`` (``tau2_proxy.py``) and ``NEBIUS_API_KEY`` from ``.env``. ``OPENAI_API_KEY`` is removed, so a
+default left on OpenAI fails loudly. tau2 saves and logs every argument it passes to litellm, so the proxy headers are
+not one of them: the child starts tau2's command line through ``TAU2_BOOT``, which adds them to litellm's calls to the
+agent server (model ``hosted_vllm/...``) only, never to the Nebius simulator's or judges'. The tau2 clone carries one
+patch (``competition/runs/10-tau2/tau2-config.patch``: the NL-assertion judge, which has no flag, set to the same Nebius
 model). Prints the command and writes it to ``<save-to>.command.txt``.
 
     python -X utf8 -m scripts.environments.inference.run_tau2 --tau2 ../scratch/10/tau2-bench --model base \\
@@ -17,6 +20,7 @@ import os
 import shlex
 import subprocess
 
+from scripts.environments.inference.tau2_proxy import proxy_headers
 from scripts.environments.training.judge_route_probe import _env_file_value
 
 SERVER = "https://chanjoongx-halo--toolworlds-tau2-serve.us-east.modal.run/v1"
@@ -24,6 +28,21 @@ NEBIUS = "https://api.tokenfactory.nebius.com/v1"
 SIMULATOR = "nebius/moonshotai/Kimi-K3.1-Pro"
 # tau2's default agent arguments (src/tau2/config.py, DEFAULT_LLM_ARGS_AGENT).
 AGENT_ARGS = {"temperature": 0.0}
+# Run in tau2's venv as ``python -c TAU2_BOOT <tau2 arguments>``: litellm's completion gains the proxy headers from
+# TAU2_PROXY_HEADERS for the agent server's model, before tau2 imports it, then tau2's own command line runs.
+TAU2_BOOT = """import json, os, sys
+import litellm
+headers = json.loads(os.environ.pop("TAU2_PROXY_HEADERS"))
+plain = litellm.completion
+def completion(model, *args, **kwargs):
+    if str(model).startswith("hosted_vllm/"):
+        kwargs["extra_headers"] = {**(kwargs.get("extra_headers") or {}), **headers}
+    return plain(model, *args, **kwargs)
+litellm.completion = completion
+from tau2.cli import main
+sys.argv[0] = "tau2"
+main()
+"""
 
 
 def main() -> None:
@@ -48,11 +67,12 @@ def main() -> None:
     args = parser.parse_args()
     with open(args.server_key_file, encoding="utf-8") as handle:
         server_key = handle.read().strip()
-    env = {k: v for k, v in os.environ.items() if k != "OPENAI_API_KEY"}
+    env = {k: v for k, v in os.environ.items() if k not in ("OPENAI_API_KEY", "TAU2_PROXY_TOKEN")}
     env.update(
         {
             "HOSTED_VLLM_API_BASE": SERVER,
             "HOSTED_VLLM_API_KEY": server_key,
+            "TAU2_PROXY_HEADERS": json.dumps(proxy_headers()),
             "NEBIUS_API_KEY": _env_file_value("NEBIUS_API_KEY"),
             "NEBIUS_API_BASE": NEBIUS,
             "PYTHONUTF8": "1",
@@ -60,7 +80,8 @@ def main() -> None:
     )
     save_to = os.path.abspath(args.save_to)
     command = [
-        os.path.join(args.tau2, ".venv", "Scripts" if os.name == "nt" else "bin", "tau2"),
+        os.path.join(args.tau2, ".venv", "Scripts" if os.name == "nt" else "bin", "python"),
+        "-c", TAU2_BOOT,
         "run",
         "--benchmark", "text",
         "--language", "en",

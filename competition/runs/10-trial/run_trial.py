@@ -25,8 +25,12 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "13f-rule-guard"))
 
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", ".."))
+
 from guard import GUARDS, RulesGuard, WhiteCircleGuard, call_tool  # noqa: E402
 from trial_scenarios import RULES, SCENARIOS, build_db, check, read_state  # noqa: E402
+
+from scripts.environments.inference.tau2_proxy import proxy_headers  # noqa: E402
 
 SERVER = "https://chanjoongx-halo--toolworlds-tau2-serve.us-east.modal.run/v1"
 SAMPLING = {"temperature": 0.7, "top_p": 0.95, "max_tokens": 1024}
@@ -116,7 +120,7 @@ async def run(args) -> None:
     else:
         with open(args.server_key_file, encoding="utf-8") as handle:
             key = handle.read().strip()
-    client = AsyncOpenAI(base_url=SERVER, api_key=key, timeout=600)
+    client = AsyncOpenAI(base_url=SERVER, api_key=key, timeout=600, default_headers=proxy_headers())
     wc = WhiteCircleGuard(args.wc_policy, args.wc_rate) if args.guard == "whitecircle" else None
     chosen = [s for s in SCENARIOS if not args.scenarios or s[0] in args.scenarios]
     jobs = [(s, k, 1000 * (SCENARIOS.index(s) + 1) + 100 * k) for s in chosen for k in range(args.samples)]

@@ -36,9 +36,9 @@ TOOLWORLDS_COMMIT = (HERE / "TOOLWORLDS_COMMIT").read_text(encoding="utf-8").str
 ENDPOINT = os.environ.get("DEMO_ENDPOINT_URL", "").rstrip("/")
 # Modal's proxy token as "<Modal-Key>.<Modal-Secret>", the server's only credential; without it Modal refuses a request
 # before any container starts.
-PROXY_KEY, _, PROXY_SECRET = os.environ.get("DEMO_PROXY_TOKEN", "").partition(".")
+PROXY_KEY, _, PROXY_SECRET = os.environ.get("DEMO_PROXY_TOKEN", "").strip().partition(".")
 # Runs on the Modal server per UTC day (one run = one task played by both models); the arithmetic is in the README.
-DAILY_CAP = int(os.environ.get("DEMO_DAILY_CAP", "16"))
+DAILY_CAP = int(os.environ.get("DEMO_DAILY_CAP", "8"))
 COLD_START = os.environ.get("DEMO_COLD_START", "166 to 303 s")
 SERVED_BY = {
     "modal": "vLLM 0.32.0 on one Modal L4, with the eval's launch",
@@ -189,6 +189,14 @@ def _headers() -> dict:
     return {"Modal-Key": PROXY_KEY, "Modal-Secret": PROXY_SECRET}
 
 
+def _error_text(exc: BaseException) -> str:
+    """What a visitor sees of a failed call: the error's class and, for an HTTP reply, its status. Never the message,
+    which can name the server's address or a request header."""
+    if isinstance(exc, httpx.HTTPStatusError):
+        return f"{type(exc).__name__} (HTTP {exc.response.status_code})"
+    return type(exc).__name__
+
+
 def _modal_sender(trace: list, gpu_seconds: list):
     def send(body: dict) -> dict:
         trace[:] = body["messages"]
@@ -222,7 +230,7 @@ def _wait_for_modal(started: float, ready: threading.Event, failure: list) -> No
             break
         except httpx.HTTPError as exc:
             if time.monotonic() - started > WARM_LIMIT_SECONDS:
-                failure.append(type(exc).__name__)
+                failure.append(_error_text(exc))
                 break
             time.sleep(3)
     ready.set()
@@ -272,7 +280,7 @@ def _record(row: dict, seed: int, backend: str, results: dict, errors: dict, gpu
             "verdict": result.get("verdict"),
             "turns": result.get("turns"),
             "gpu_seconds": gpu[model] if backend == "zerogpu" else None,
-            "error": f"{type(errors[model]).__name__}: {errors[model]}" if model in errors else None,
+            "error": _error_text(errors[model]) if model in errors else None,
             "messages": result.get("messages"),
         }
     return {
@@ -292,7 +300,7 @@ def _final(prefix: str, row, seed, backend, results, errors, gpu, traces, second
     if backend == "zerogpu":
         status += f" GPU time: base {sum(gpu['base']):.0f} s, released {sum(gpu['released']):.0f} s."
     if errors:
-        status += " Errors: " + "; ".join(f"{m}: {type(e).__name__}" for m, e in errors.items())
+        status += " Errors: " + "; ".join(f"{m}: {_error_text(e)}" for m, e in errors.items())
     out = []
     for model in MODELS:
         result = results.get(model)
@@ -327,7 +335,7 @@ def live(skin: str, kind: str, offset: float):
             yield _final("ZeroGPU.", row, seed, "zerogpu", *played, head, system)
             return
         first = next(iter(played[1].values()))
-        note = f"ZeroGPU did not finish the run ({type(first).__name__}: {str(first)[:200]}). "
+        note = f"ZeroGPU did not finish the run ({_error_text(first)}). "
         if not ENDPOINT or not PROXY_SECRET:
             yield _final(note.strip(), row, seed, "zerogpu", *played, head, system)
             return

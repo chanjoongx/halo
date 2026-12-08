@@ -7,6 +7,10 @@ cut; every other flag is the eval's. The server key is read at deploy time from 
 ``TAU2_SERVER_KEY_FILE`` names (outside the repo) and reaches the server only as a Modal secret; the runner reads the same
 file. The adapter is a directory on the Volume (``TAU2_ADAPTER``, default the released M, seed 42, step 40).
 
+The endpoint requires Modal's proxy auth, and every runner sends the workspace's proxy token (``tau2_proxy.py``). Never
+deploy it without that auth: its address is in the public code, so without it the vLLM server's key alone would guard a
+GPU billed to the workspace.
+
     TAU2_SERVER_KEY_FILE=../scratch/10/tau2-server.key MODAL_PROFILE=halo TZ=KST-9 \\
         modal deploy -m scripts.environments.inference.modal_tau2_server
     MODAL_PROFILE=halo TZ=KST-9 modal app stop toolworlds-tau2
@@ -67,7 +71,7 @@ def _command(adapter: str, rank: int, mp_adapter: str = "") -> list[str]:
     scaledown_window=600,
 )
 @modal.concurrent(max_inputs=256)
-@modal.web_server(port=PORT, startup_timeout=1500)
+@modal.web_server(port=PORT, startup_timeout=1500, requires_proxy_auth=True)
 def serve() -> None:
     rank = max(int(_adapter_config(path)["r"]) for path in (ADAPTER, MP_ADAPTER) if path)
     command = _command(ADAPTER, rank, MP_ADAPTER)
