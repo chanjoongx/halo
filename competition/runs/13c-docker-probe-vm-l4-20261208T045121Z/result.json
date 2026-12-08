@@ -1,0 +1,7 @@
+{
+ "sandbox_id": null,
+ "error": "InvalidError: GPUs are not supported with the VM runtime",
+ "exec_returncode": null,
+ "steps": {},
+ "seconds": 55.7
+}
