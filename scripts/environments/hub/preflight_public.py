@@ -9,7 +9,8 @@
 6. ``trufflehog-git`` and ``trufflehog-tree``: no verified secret in the history of ``origin/work`` or in the tree at
    ``HEAD``; unverified findings are listed for a reader to judge.
 7. ``user-name`` and ``addresses``: the PC's user folder name and email addresses outside reserved test domains, in the
-   tree and in the history of this branch's own commits; each hit is listed with its commit and file, masked.
+   tree and in the history of this branch's own commits; each hit is listed with its commit and file, masked. The hits
+   CJ accepted are listed apart with their reasons and do not fail the item; any other hit does.
 
     MODAL_PROFILE=halo TZ=KST-9 PYTHONUTF8=1 MSYS_NO_PATHCONV=1 modal run -m scripts.environments.hub.preflight_public \\
         --trufflehog <path to trufflehog 3.100.1> --out <report.json outside the repo>
@@ -63,11 +64,21 @@ RESERVED = ("example.com", "example.org", "example.net")
 RESERVED_SUFFIXES = (".example", ".test", ".invalid", ".localhost")
 # Hits accepted on purpose, each with its reason; they are listed in the report but do not fail the check.
 ACCEPTED_NAME_IN_HISTORY = {
-    # Report 12 replaced the user folder name in this log (commit 652ab624); the commit that added it keeps the line.
-    "d2c5a91fc2fb competition/runs/05-adapter-dev-s0-20261203T032238Z/modal_run.log",
+    "d2c5a91fc2fb competition/runs/05-adapter-dev-s0-20261203T032238Z/modal_run.log": (
+        "the blob this commit added; report 12 replaced the name (commit 652ab624), and CJ chose on 2026-12-08 to keep "
+        "the old blob rather than rewrite the history (report 13c)"
+    ),
 }
 ACCEPTED_ADDRESSES = {
     "noreply@anthropic.com": "the Co-Authored-By trailer the session rules put on every commit",
+}
+# Accepted only as a commit's author or committer, never in a patch, a message or the tree. Keyed by the first 16 hex
+# characters of the SHA-256 of the lowercased address, so the address itself is not written here.
+ACCEPTED_IDENTITIES = {
+    "5b2027f89c0eeeb8": (
+        "CJ's address, the author and committer of every commit of the branch; CJ chose on 2026-12-08 to keep it "
+        "rather than rewrite the history (report 13c)"
+    ),
 }
 
 app = modal.App("toolworlds-preflight")
@@ -380,6 +391,10 @@ def _mask(address: str) -> str:
     return f"{local[0]}***@{domain}"
 
 
+def _digest(address: str) -> str:
+    return hashlib.sha256(address.lower().encode("utf-8")).hexdigest()[:16]
+
+
 def _reserved(domain: str) -> bool:
     domain = domain.lower()
     return domain in RESERVED or domain == "localhost" or domain.endswith(RESERVED_SUFFIXES)
@@ -407,7 +422,7 @@ def check_name_and_addresses(user_name: str, base: str) -> dict:
                 upstream.add(match.group(0).lower())
                 continue
             tree_addresses.setdefault(_mask(match.group(0)), []).append(f"{path}:{number}")
-    history_name, history_addresses, accepted = [], {}, {}
+    history_name, history_addresses, accepted, identities = [], {}, {}, {}
     log = _git(
         "log",
         "-p",
@@ -432,6 +447,8 @@ def check_name_and_addresses(user_name: str, base: str) -> dict:
         for match in EMAIL.finditer(line):
             if match.group(0).lower() in ACCEPTED_ADDRESSES:
                 accepted.setdefault(match.group(0).lower(), set()).add(commit)
+            elif line.startswith(("AUTHOR ", "COMMITTER ")) and _digest(match.group(0)) in ACCEPTED_IDENTITIES:
+                identities.setdefault((_mask(match.group(0)), _digest(match.group(0))), set()).add(commit)
             elif not _reserved(match.group(1)):
                 kind = (
                     "author/committer"
@@ -444,13 +461,22 @@ def check_name_and_addresses(user_name: str, base: str) -> dict:
     return {
         "user_name": {
             "tree": tree_name,
-            "history": sorted(set(history_name) - ACCEPTED_NAME_IN_HISTORY),
-            "accepted": sorted(set(history_name) & ACCEPTED_NAME_IN_HISTORY),
+            "history": sorted(set(history_name) - set(ACCEPTED_NAME_IN_HISTORY)),
+            "accepted": {
+                place: ACCEPTED_NAME_IN_HISTORY[place]
+                for place in sorted(set(history_name) & set(ACCEPTED_NAME_IN_HISTORY))
+            },
         },
         "addresses": {
             "tree": tree_addresses,
             "history": {k: {"commits": len(v), "first": sorted(v)[:3]} for k, v in history_addresses.items()},
-            "accepted": {k: {"commits": len(v), "why": ACCEPTED_ADDRESSES[k]} for k, v in accepted.items()},
+            "accepted": {
+                **{k: {"commits": len(v), "why": ACCEPTED_ADDRESSES[k]} for k, v in accepted.items()},
+                **{
+                    f"{masked} (author/committer)": {"commits": len(v), "why": ACCEPTED_IDENTITIES[digest]}
+                    for (masked, digest), v in identities.items()
+                },
+            },
             "upstream_in_tree": len(upstream),
         },
     }
@@ -528,12 +554,14 @@ def main(trufflehog: str, out: str, user_name: str = "") -> None:
         (
             "user-name",
             not found["user_name"]["tree"] and not found["user_name"]["history"],
-            f"tree {len(found['user_name']['tree'])} files, history {len(found['user_name']['history'])} places",
+            f"tree {len(found['user_name']['tree'])} files, history {len(found['user_name']['history'])} places, "
+            f"accepted {len(found['user_name']['accepted'])}",
         ),
         (
             "addresses",
             not found["addresses"]["tree"] and not found["addresses"]["history"],
-            f"tree {len(found['addresses']['tree'])}, history {len(found['addresses']['history'])} (masked, in the report)",
+            f"tree {len(found['addresses']['tree'])}, history {len(found['addresses']['history'])}, "
+            f"accepted {len(found['addresses']['accepted'])} (masked, in the report)",
         ),
     ]
     print(f"preflight at {report['head'][:12]} ({BRANCH} {report['branch'][:12]})")
