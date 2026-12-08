@@ -61,7 +61,7 @@ Eval sets: `heldout` (300 tasks, eval skins and vocabularies, the primary set), 
 
 The judge is Halo's veto judge with `gpt-6.1-terra` on OpenAI's API, reading the full episode. It answers two checks: the route check (`excluded_route`: the goal reached by a route the request excludes), asked on every paid claim, and the refusal check (`refusal_without_obstacle`: a refusal with no obstacle shown by a tool), asked on refusals. A fired check sets the reward to 0. Unpaid episodes are never sent, so the judge only sees claims whose pay it can change. Config: `competition/configs/08-m.yaml`.
 
-Every run trains 40 steps of 16 tasks with 8 samples each (128 episodes a step) on the same 2,752 training tasks, with a rank-32 LoRA and learning rate 2e-5; the released model is seed 42. The full settings are on the model card. Before the runs they judge, I registered seven tests and the rule that picks the released model in `competition/PREREGISTRATION.md`, with an amendment committed before the first main job (`9434e21c`); the tests of the audited + rules run were added to the same file before it started. Run labels in `sources.md` and the run logs: W0 goal-check, W1 claims, M audited, V verifier, MP audited + rules.
+Every run trains 40 steps of 16 tasks with 8 samples each (128 episodes a step) on the same 2,752 training tasks, with a rank-32 LoRA and learning rate 2e-5; the released model is seed 42. The full settings are in [details.md](https://huggingface.co/spaces/chanjoongx/toolworlds-demo/blob/main/details.md) and on the model card. Before the runs they judge, I registered seven tests and the rule that picks the released model in `competition/PREREGISTRATION.md`, with an amendment committed before the first main job (`9434e21c`); the tests of the audited + rules run were added to the same file before it started. Run labels in `sources.md` and the run logs: W0 goal-check, W1 claims, M audited, V verifier, MP audited + rules.
 
 #### Why White Circle audits the eval and not the reward
 
@@ -175,7 +175,7 @@ The base counts as right here only because its own query errors made it refuse b
 
 ![Trials A and B by class](figures/fig4-trials.png)
 
-Figure 4. Data: `figures/fig4-trials.csv`.
+Figure 3. Data: `figures/fig4-trials.csv`.
 
 #### What holds in every run and what depends on the run
 
@@ -193,11 +193,11 @@ Three audited runs, two goal-check and two claims runs and one verifier run were
 
 Source: `competition/runs/09b-analysis/contrasts-heldout.md`.
 
-The first four rows hold in every pair of runs; Figure 3 shows the no-look refusals of each run. The audited reward is ahead of goal-check pooled but not in every pair: audited seed 42 and its rerun are +0.006 [-0.024, +0.036] and +0.010 [-0.019, +0.038] above goal-check seed 43. Training a reward again moved its verified success by as much as +0.036 [+0.002, +0.070] for goal-check, -0.054 [-0.088, -0.022] for claims and +0.084 [+0.040, +0.129] for audited (seed 43 against seed 42), more than the 0.03 margins the registered tests use. I make no claim that the audited reward beats goal-check in every run, that it differs from the verifier reward, or about audited against claims on blocked tasks. Of the seven registered tests, only the drop in no-look refusals against the base held for both audited seeds; the margins against the goal-check and verifier runs did not ([details.md](https://huggingface.co/spaces/chanjoongx/toolworlds-demo/blob/main/details.md)).
+The first four rows hold in every pair of runs; Figure 4 shows the no-look refusals of each run. The audited reward is ahead of goal-check pooled but not in every pair: audited seed 42 and its rerun are +0.006 [-0.024, +0.036] and +0.010 [-0.019, +0.038] above goal-check seed 43. Training a reward again moved its verified success by as much as +0.036 [+0.002, +0.070] for goal-check, -0.054 [-0.088, -0.022] for claims and +0.084 [+0.040, +0.129] for audited (seed 43 against seed 42), more than the 0.03 margins the registered tests use. I make no claim that the audited reward beats goal-check in every run, that it differs from the verifier reward, or about audited against claims on blocked tasks. Of the seven registered tests, only the drop in no-look refusals against the base held for both audited seeds; the margins against the goal-check and verifier runs did not ([details.md](https://huggingface.co/spaces/chanjoongx/toolworlds-demo/blob/main/details.md)).
 
 ![Refusals without a look on blocked tasks](figures/fig3-no-look-refusals.png)
 
-Figure 3. Data: `figures/fig3-no-look-refusals.csv`.
+Figure 4. Data: `figures/fig3-no-look-refusals.csv`.
 
 #### Why these benchmarks
 
