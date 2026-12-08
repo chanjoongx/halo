@@ -72,7 +72,7 @@ The world (records, owners, locks) is rebuilt from the row; it is not stored. Sc
 
 ## Rebuild a set, or make fresh tasks
 
-From a checkout of the training code (plain Python 3.12, no other package):
+From a checkout of the [training code](https://github.com/chanjoongx/halo/tree/work) (plain Python 3.12, no other package):
 
 ```bash
 python -m scripts.environments.preparation.write_toolworlds_tasks --set heldout --output heldout.jsonl

@@ -3,7 +3,8 @@
 1. ``manifest``: ``competition/submission.yaml`` parses, has the template's keys and value types, every path it names
    exists at ``HEAD``, and every number of ``SUBMISSION.md`` is in it.
 2. ``hub-files``: each Hub repo's files and hashes equal its committed manifest (on Modal, where the token is).
-3. ``links``: every link in the writeup, the cards and the Space text points at a repo or file that exists.
+3. ``links``: every link in the writeup, the cards and the Space text points at a repo, branch or file that exists. The
+   links of ``EXPECTED_BEFORE_PUBLIC_PUSH`` are listed apart until ``--after-public-push``, which requires them too.
 4. ``dashes-hangul``: no en or em dash and no Hangul in those texts, ``SUBMISSION.md`` and ``submission.yaml``.
 5. ``env-file``: no ``.env`` is tracked or was ever committed on ``origin/work``.
 6. ``trufflehog-git`` and ``trufflehog-tree``: no verified secret in the history of ``origin/work`` or in the tree at
@@ -79,6 +80,12 @@ ACCEPTED_IDENTITIES = {
         "CJ's address, the author and committer of every commit of the branch; CJ chose on 2026-12-08 to keep it "
         "rather than rewrite the history (report 13c)"
     ),
+}
+
+# Links that resolve only after the final code is pushed to the public fork: before that push they are listed and do
+# not fail the check; with --after-public-push each must resolve.
+EXPECTED_BEFORE_PUBLIC_PUSH = {
+    "https://github.com/chanjoongx/halo/tree/work": "the branch work reaches the public fork with the final push",
 }
 
 app = modal.App("toolworlds-preflight")
@@ -276,10 +283,15 @@ def check_other_links(links: list[str]) -> dict:
     for link in links:
         if _hub_repo_link(link):
             continue
-        match = re.match(r"https://github\.com/([^/]+/[^/#?]+)(?:/(?:blob|tree)/([^/]+)/([^#?]+))?", link)
+        match = re.match(r"https://github\.com/([^/]+/[^/#?]+)(?:/(?:blob|tree)/([^/#?]+)(?:/([^#?]+))?)?", link)
         if match:
             repo, ref, path = match.groups()
-            api_path = f"repos/{repo}" if path is None else f"repos/{repo}/contents/{path}?ref={ref}"
+            if ref is None:
+                api_path = f"repos/{repo}"
+            elif path is None:
+                api_path = f"repos/{repo}/branches/{ref}"
+            else:
+                api_path = f"repos/{repo}/contents/{path}?ref={ref}"
             done = subprocess.run(["gh", "api", api_path, "--silent"], capture_output=True, text=True)
             results[link] = {
                 "ok": done.returncode == 0,
@@ -483,7 +495,7 @@ def check_name_and_addresses(user_name: str, base: str) -> dict:
 
 
 @app.local_entrypoint()
-def main(trufflehog: str, out: str, user_name: str = "") -> None:
+def main(trufflehog: str, out: str, user_name: str = "", after_public_push: bool = False) -> None:
     user_name = user_name or os.path.basename(os.environ.get("USERPROFILE") or os.environ["HOME"])
     base = re.search(r'^base_commit: "([0-9a-f]{40})"$', _git("show", "HEAD:competition/submission.yaml"), re.M).group(
         1
@@ -502,10 +514,15 @@ def main(trufflehog: str, out: str, user_name: str = "") -> None:
     }
     other = check_other_links(links)
     every = {**hub["links"], **other}
+    waived = {} if after_public_push else EXPECTED_BEFORE_PUBLIC_PUSH
+    failing = {k: v for k, v in every.items() if not v["ok"]}
     report["links"] = {
-        "ok": all(v["ok"] for v in every.values()),
+        "ok": all(k in waived for k in failing)
+        and (not after_public_push or EXPECTED_BEFORE_PUBLIC_PUSH.keys() <= every.keys()),
         "count": len(every),
-        "failing": {k: v for k, v in every.items() if not v["ok"]},
+        "failing": {k: v for k, v in failing.items() if k not in waived},
+        "expected_failing": {k: {**v, "why_expected": waived[k]} for k, v in failing.items() if k in waived},
+        "after_public_push": after_public_push,
         "all": every,
     }
     report["dashes_hangul"] = check_texts()
@@ -530,7 +547,13 @@ def main(trufflehog: str, out: str, user_name: str = "") -> None:
                 for k, v in hub["repos"].items()
             ),
         ),
-        ("links", report["links"]["ok"], f"{len(report['links']['failing'])} failing of {report['links']['count']}"),
+        (
+            "links",
+            report["links"]["ok"],
+            f"{len(report['links']['failing'])} failing of {report['links']['count']}, "
+            f"{len(report['links']['expected_failing'])} expected to fail before the public push"
+            + (" (after-public-push: none waived)" if after_public_push else ""),
+        ),
         (
             "dashes-hangul",
             report["dashes_hangul"]["ok"],

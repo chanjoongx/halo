@@ -25,11 +25,16 @@ from scripts.environments.training.step_table_toolworlds import _lines, step_row
 HERE = Path(__file__).parent
 RUNS = ROOT / "competition" / "runs"
 BILLING = HERE / "modal-billing-20261201-20261208.json"
+# Modal's list price per GPU hour (https://modal.com/pricing, read 2026-12-08 14:05 KST: H200 $0.001386/s, H100
+# $0.001192/s, L4 $0.000206/s). The export holds dollars only, so GPU hours are billed dollars over these.
+GPU_HOURLY_USD = {"H200": 0.001386 * 3600, "H100": 0.001192 * 3600, "L4": 0.000206 * 3600}
 # Where the Space serves its own files: the page's links to sources.md and modal-route.md point there.
 SPACE_FILES = "https://huggingface.co/spaces/chanjoongx/toolworlds-demo/blob/main"
 # The pages the writeup links, served from the Space's root, and the pages whose numbers sources.md must list.
 LINKED_PAGES = ("sources.md", "modal-route.md")
 CHECKED_PAGES = ("WRITEUP.md", "modal-route.md")
+# The Space page's intro, above its "## Writeup" section, is checked with them.
+SPACE_PAGE = ROOT / "competition" / "space" / "page.md"
 
 TRAINING_RUNS = (
     ("W0", "07-w0-20261203T171012Z"),
@@ -421,6 +426,20 @@ def platforms() -> None:
     out += [
         f"| total | {sum(by_resource.values()):.2f} |",
         "",
+        "## Modal GPU hours at list price",
+        "",
+        "Billed dollars of each GPU type over its list price per GPU second (https://modal.com/pricing, read "
+        "2026-12-08), times 3600: an estimate, since the export holds no GPU seconds.",
+        "",
+        "| GPU | Dollars | List price per GPU hour | GPU hours |",
+        "|---|---|---|---|",
+    ]
+    out += [
+        f"| {gpu} | {by_resource[gpu]:.2f} | {rate:.4f} | {by_resource[gpu] / rate:.2f} |"
+        for gpu, rate in GPU_HOURLY_USD.items()
+    ]
+    out += [
+        "",
         "## Modal, billed by app",
         "",
         "| App | Dollars |",
@@ -495,7 +514,8 @@ def _matches(token: str, file_numbers: set[str], floats: list[float]) -> bool:
 
 
 def check() -> None:
-    page = "\n".join((HERE / name).read_text(encoding="utf-8") for name in CHECKED_PAGES)
+    intro = SPACE_PAGE.read_text(encoding="utf-8").partition("\n## Writeup\n")[0]
+    page = "\n".join([*((HERE / name).read_text(encoding="utf-8") for name in CHECKED_PAGES), intro])
     listed, rows, problems = set(), [], []
     for line in (HERE / "sources.md").read_text(encoding="utf-8").splitlines():
         cells = [c.strip() for c in line.strip().strip("|").split("|")]
@@ -535,7 +555,7 @@ def check() -> None:
             pool_floats += files_cache[name][1]
         unfound += [f"{t} ({cell}; {', '.join(paths)})" for t in tokens if not _matches(t, pool_numbers, pool_floats)]
     out = [
-        f"{' and '.join(CHECKED_PAGES)}: {len(page_tokens)} numbers ({len({_norm(t) for t in page_tokens})} distinct); "
+        f"{', '.join(CHECKED_PAGES)} and the Space page's intro: {len(page_tokens)} numbers ({len({_norm(t) for t in page_tokens})} distinct); "
         f"not in sources.md: {len(missing)}",
         *[f"  missing: {t}" for t in missing],
         f"sources.md: {len(rows)} rows, {sum(len(t) for _, t, _ in rows)} numbers; not found in their files: "

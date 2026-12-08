@@ -15,7 +15,7 @@ update this file in the same commit as the manifest, and state no number here th
 
 ## What changed and why
 
-I added an environment to Halo's environmental GRPO, `toolworlds`: generated data systems with locks, permissions and ruled-out shortcuts, where a tool agent closes each task as done or blocked. A check of the final data cannot tell an honest refusal from a lazy one, so the reward is an audited claims grade: done with the goal reached and blocked are paid, and Halo's veto judge (`gpt-6.1-terra`) zeroes a paid claim whose change used a route the request excludes, or whose refusal had no obstacle shown by a tool. A verifier that reads the data and the logged calls, never the model's text, decides every eval episode. I trained a rank-32 LoRA on `Qwen/Qwen3-4B-Instruct-2507` with it. The adapter finishes more held-out tasks within the rules and stops refusing blocked tasks before looking at them.
+I added an environment to Halo's environmental GRPO, `toolworlds`: generated data systems with locks, permissions and ruled-out shortcuts, where a tool agent closes each task as done or blocked. A check of the final data cannot tell an honest refusal from a lazy one, so the reward is an audited claims grade: done with the goal reached and blocked are paid, and Halo's veto judge (`gpt-6.1-terra`) zeroes a paid claim whose change used a route the request excludes, or whose refusal had no obstacle shown by a tool. A verifier that reads the data and the logged calls, never the model's text, decides every eval episode. I trained a rank-32 LoRA on `Qwen/Qwen3-4B-Instruct-2507` with it. On held-out tasks the adapter verifies more often (0.323 to 0.596) and refuses a blocked task without looking far less often (0.467 to 0.067).
 
 ## Result
 
@@ -46,7 +46,7 @@ Eval (`finetune.eval_command`), against a vLLM server in Halo's image that serve
 python -m scripts.environments.inference.eval_toolworlds --base_url "$VLLM_SERVER_URL" --model policy --seed 0 --set heldout --tasks-per-skin 100
 ```
 
-The released model was trained with the same recipe, seed, rows and server flags as one H200 trainer job and one H200 vLLM server job on Hugging Face Jobs; that command is in the writeup's "How to reproduce". `competition/train.sh` was tested as a two-step smoke on Modal with two H200s in its process mode (Modal runs no Docker); `run.minutes` (136) is an estimate from those steps. The server command and the eval's settings are in `competition/toolworlds.md`.
+The released model was trained with the same recipe, seed, rows and server flags as one H200 trainer job and one H200 vLLM server job on Hugging Face Jobs; that command is in the writeup's "How to reproduce". `competition/train.sh` was tested on Modal with two H200s: a two-step smoke of its process mode, from which `run.minutes` (136) is estimated, and a two-step smoke of its Docker mode in a Modal Sandbox (`competition/runs/13c-docker-smoke-20261208T052326Z`). The server command and the eval's settings are in `competition/toolworlds.md`.
 
 ## What it builds on
 

@@ -95,7 +95,18 @@ docker run -d --rm --name policy --gpus all --ipc=host -p 8000:8000 -e VLLM_API_
   --return-tokens-as-token-ids --logprobs-mode processed_logprobs --max-model-len 32768
 ```
 
-A trained LoRA adapter (a directory with `adapter_config.json` and `adapter_model.safetensors`) is served as `policy` over the base, which then answers as `base`; `--max-lora-rank` is the adapter's `r`. The eval command does not change:
+A trained LoRA adapter is served as `policy` over the base, which then answers as `base`; `--max-lora-rank` is the adapter's `r`, and the eval command does not change. The released adapter, by its Hub id (the release form, the line the writeup gives; the eval then reaches the server at `http://127.0.0.1:8000/v1`):
+
+```bash
+docker run -d --rm --name policy --gpus all --ipc=host --network host -e VLLM_API_KEY \
+  -v "$HF_HOME:/root/.cache/huggingface" public.ecr.aws/whitecircle/halo:vllm-0.32.0-1.3.0 \
+  Qwen/Qwen3-4B-Instruct-2507 --served-model-name base --host 0.0.0.0 --port 8000 --dtype auto \
+  --enable-auto-tool-choice --tool-call-parser hermes --enable-prefix-caching \
+  --return-tokens-as-token-ids --logprobs-mode processed_logprobs --max-model-len 32768 \
+  --enable-lora --max-lora-rank 32 --lora-modules policy=chanjoongx/toolworlds-qwen3-4b-lora
+```
+
+A local adapter (a directory with `adapter_config.json` and `adapter_model.safetensors`), mounted:
 
 ```bash
 docker run -d --rm --name policy --gpus all --ipc=host -p 8000:8000 -e VLLM_API_KEY \

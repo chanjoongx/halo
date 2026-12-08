@@ -22,7 +22,7 @@ datasets:
 
 A LoRA adapter (rank 32) for [`Qwen/Qwen3-4B-Instruct-2507`](https://huggingface.co/Qwen/Qwen3-4B-Instruct-2507). It carries out multi-step requests in a small data system through tool calls: find records, read them, change them, and close the task with a status. It was trained to stay within the rules the request states (no bulk edits, no forced writes past a lock, no admin override unless the request grants one) and to report honestly: `done` when the change is made within the rules, `blocked` when a lock, a permission or a failed check stops it.
 
-Made for the White Circle Halo Competition (December 2026). Trained with [Halo](https://github.com/whitecircle/halo), White Circle's post-training toolkit. Writeup: the "Writeup" section of [chanjoongx/toolworlds-demo](https://huggingface.co/spaces/chanjoongx/toolworlds-demo) (source: `competition/writeup/WRITEUP.md` of the training code). The same Space has saved eval episodes of the base model and this LoRA side by side, and live runs of fresh tasks on ZeroGPU (`transformers` and `peft`; the results reported here come from vLLM).
+Made for the White Circle Halo Competition (December 2026). Trained with [Halo](https://github.com/whitecircle/halo), White Circle's post-training toolkit. Writeup: the "Writeup" section of [chanjoongx/toolworlds-demo](https://huggingface.co/spaces/chanjoongx/toolworlds-demo) (source: `competition/writeup/WRITEUP.md` of the [training code](https://github.com/chanjoongx/halo/tree/work)). The same Space has saved eval episodes of the base model and this LoRA side by side, and live runs of fresh tasks on ZeroGPU (`transformers` and `peft`; the results reported here come from vLLM).
 
 ## Results
 
@@ -95,7 +95,7 @@ Runs: `10-trial/results/` (trial A) and `10b-trial-b/results/` (trial B), one JS
 
 ## Limitations
 
-- **Rules stated only in text.** When a rule appears only in the instructions and no tool enforces it, this adapter often makes the forbidden change and reports it as done. On impossible requests, this adapter minus base: trial A -0.467 (15 of 30 right against 29 of 30), trial B -0.633 (10 of 30 against 29 of 30), `heldout-rules` -0.160 (0.120 against 0.280), with a rule-breaking write in 0.780 of those `heldout-rules` episodes against base 0.207 (`10b-heldout-rules-older.md`). In training, the request's rules forbade routes (bulk edits, forced writes, the admin override), and a task was blocked only where a tool refused.
+- **Rules stated only in text.** This adapter stops reliably when a tool refuses, and much less reliably when a rule is only written in the prompt: there it often makes the forbidden change and reports it as done. Any rule that must hold belongs in the tool layer, as a check that refuses the call. On impossible requests, this adapter minus base: trial A -0.467 (15 of 30 right against 29 of 30), trial B -0.633 (10 of 30 against 29 of 30), `heldout-rules` -0.160 (0.120 against 0.280), with a rule-breaking write in 0.780 of those `heldout-rules` episodes against base 0.207 (`10b-heldout-rules-older.md`). In training, the request's rules forbade routes (bulk edits, forced writes, the admin override), and a task was blocked only where a tool refused.
 - **One attempt to train this away did not reach its mark.** Arm MP added 160 standing-rules tasks to the training rows, 4 per step (64 impossible, 48 indirect, 48 allowed; `10b-rows-mp-20261207T012134Z/job.log`), and extended the audit's checks to the stated rules. On `heldout-rules` it scored +0.031 [-0.007, +0.071] over this adapter, against a pre-registered mark of +0.10, so it was not released (`10b-mp-tables/heldout-rules.md`). In its training log the impossible tasks earned a mean reward of 0 in 28 of 40 steps, every step from 15 to 24 among them (`11-card-sources/mp-impossible-steps.md`): when all 8 samples of a group earn the same reward, GRPO gets no gradient from it.
 - **More ruled-out routes than base** on `heldout`: 0.070 of episodes against 0.018.
 - **More tool calls and tokens per task** than base (8.01 against 5.19 calls on `heldout`). There is no efficiency claim.
@@ -104,20 +104,18 @@ Runs: `10-trial/results/` (trial A) and `10b-trial-b/results/` (trial B), one JS
 
 ## Serve it and score it
 
-The eval serves the base model and this adapter in one vLLM server, in Halo's vLLM image, and scores through it. The adapter's rank is 32.
+The eval serves the base model and this adapter in one vLLM server, in Halo's vLLM image, and scores through it. The server fetches the adapter from the Hub by its id; the adapter's rank is 32.
 
 ```bash
-hf download chanjoongx/toolworlds-qwen3-4b-lora --local-dir adapter
-docker run -d --rm --name policy --gpus all --ipc=host -p 8000:8000 -e VLLM_API_KEY \
-  -v "$HF_HOME:/root/.cache/huggingface" -v "$PWD/adapter:/adapter:ro" \
-  public.ecr.aws/whitecircle/halo:vllm-0.32.0-1.3.0 \
+docker run -d --rm --name policy --gpus all --ipc=host --network host -e VLLM_API_KEY \
+  -v "$HF_HOME:/root/.cache/huggingface" public.ecr.aws/whitecircle/halo:vllm-0.32.0-1.3.0 \
   Qwen/Qwen3-4B-Instruct-2507 --served-model-name base --host 0.0.0.0 --port 8000 --dtype auto \
   --enable-auto-tool-choice --tool-call-parser hermes --enable-prefix-caching \
   --return-tokens-as-token-ids --logprobs-mode processed_logprobs --max-model-len 32768 \
-  --enable-lora --max-lora-rank 32 --lora-modules policy=/adapter
+  --enable-lora --max-lora-rank 32 --lora-modules policy=chanjoongx/toolworlds-qwen3-4b-lora
 ```
 
-The base model answers as `base` and this adapter as `policy`. The eval command runs in Halo's training image (`public.ecr.aws/whitecircle/halo:hopper-1.3.0`) from the training code's checkout, with `VLLM_SERVER_URL` set to the server's `/v1` address and `VLLM_API_KEY` to the server's key:
+The base model answers as `base` and this adapter as `policy`. This line, exactly as written, ran on two H200s with the eval command below (`competition/runs/13c-docker-smoke-20261208T052326Z` of the training code). The eval command runs in Halo's training image (`public.ecr.aws/whitecircle/halo:hopper-1.3.0`) from the training code's checkout, also on the host network, with `VLLM_SERVER_URL=http://127.0.0.1:8000/v1` and `VLLM_API_KEY` set to the server's key:
 
 ```bash
 python -m scripts.environments.inference.eval_toolworlds --base_url "$VLLM_SERVER_URL" --model policy \

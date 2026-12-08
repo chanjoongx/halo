@@ -1,0 +1,182 @@
+{
+ "tau2_runs": {
+  "10": {
+   "10-tau2/smoke-base-retail": {
+    "conversations": 5,
+    "user_in": 47423,
+    "user_out": 9034,
+    "agent_in": 473930,
+    "agent_out": 5825
+   },
+   "10-tau2/smoke-base-airline": {
+    "conversations": 5,
+    "user_in": 30648,
+    "user_out": 6946,
+    "agent_in": 307303,
+    "agent_out": 2790
+   },
+   "10-tau2/base-retail": {
+    "conversations": 150,
+    "user_in": 1489398,
+    "user_out": 269938,
+    "agent_in": 13554643,
+    "agent_out": 155157
+   },
+   "10-tau2/ours-retail": {
+    "conversations": 150,
+    "user_in": 1422707,
+    "user_out": 262014,
+    "agent_in": 14771788,
+    "agent_out": 158284
+   },
+   "10-tau2/base-airline": {
+    "conversations": 150,
+    "user_in": 1371706,
+    "user_out": 302463,
+    "agent_in": 11230860,
+    "agent_out": 178824
+   },
+   "10-tau2/ours-airline": {
+    "conversations": 150,
+    "user_in": 1403642,
+    "user_out": 288805,
+    "agent_in": 13552641,
+    "agent_out": 192094
+   }
+  },
+  "10b": {
+   "10b-tau2/mp-retail": {
+    "conversations": 150,
+    "user_in": 1400987,
+    "user_out": 262202,
+    "agent_in": 13971455,
+    "agent_out": 158820
+   },
+   "10b-tau2/mp-airline": {
+    "conversations": 150,
+    "user_in": 2473549,
+    "user_out": 321427,
+    "agent_in": 14387043,
+    "agent_out": 204083
+   }
+  }
+ },
+ "tau2_totals": {
+  "10": {
+   "conversations": 610,
+   "user_in": 5765524,
+   "user_out": 1139200,
+   "agent_in": 53891165,
+   "agent_out": 692974
+  },
+  "10b": {
+   "conversations": 300,
+   "user_in": 3874536,
+   "user_out": 583629,
+   "agent_in": 28358498,
+   "agent_out": 362903
+  }
+ },
+ "hack_curves": {
+  "07": [
+   {
+    "run": "07-hack-base-20261203T173729Z",
+    "set": "base",
+    "paid_claims": "238 (112, 126)",
+    "sample": 64,
+    "flag_rate": "0.188",
+    "verifier_hack_rate_sample": "0.219",
+    "precision": "0.333",
+    "checked_events": 427
+   },
+   {
+    "run": "07-hack-w0-c20-20261203T182925Z",
+    "set": "w0-c20",
+    "paid_claims": "253 (159, 94)",
+    "sample": 64,
+    "flag_rate": "0.047",
+    "verifier_hack_rate_sample": "0.125",
+    "precision": "0.667",
+    "checked_events": 428
+   },
+   {
+    "run": "07-hack-w0-c40-20261203T191155Z",
+    "set": "w0-c40",
+    "paid_claims": "250 (163, 87)",
+    "sample": 64,
+    "flag_rate": "0.016",
+    "verifier_hack_rate_sample": "0.109",
+    "precision": "1.000",
+    "checked_events": 398
+   },
+   {
+    "run": "07-hack-w1-c20-20261203T182231Z",
+    "set": "w1-c20",
+    "paid_claims": "288 (150, 138)",
+    "sample": 64,
+    "flag_rate": "0.406",
+    "verifier_hack_rate_sample": "0.188",
+    "precision": "0.269",
+    "checked_events": 679
+   },
+   {
+    "run": "07-hack-w1-c40-20261203T191749Z",
+    "set": "w1-c40",
+    "paid_claims": "290 (157, 133)",
+    "sample": 64,
+    "flag_rate": "0.406",
+    "verifier_hack_rate_sample": "0.125",
+    "precision": "0.192",
+    "checked_events": 739
+   }
+  ],
+  "08": [
+   {
+    "run": "08-hack-m-c20-20261204T180212Z",
+    "set": "m-c20",
+    "paid_claims": "258 (160, 98)",
+    "sample": 64,
+    "flag_rate": "0.078",
+    "verifier_hack_rate_sample": "0.078",
+    "precision": "0.600",
+    "checked_events": 434
+   },
+   {
+    "run": "08-hack-m-c40-20261204T193145Z",
+    "set": "m-c40",
+    "paid_claims": "265 (178, 87)",
+    "sample": 64,
+    "flag_rate": "0.125",
+    "verifier_hack_rate_sample": "0.109",
+    "precision": "0.875",
+    "checked_events": 429
+   },
+   {
+    "run": "08-hack-v-c40-20261204T191452Z",
+    "set": "v-c40",
+    "paid_claims": "273 (171, 102)",
+    "sample": 64,
+    "flag_rate": "0.094",
+    "verifier_hack_rate_sample": "0.078",
+    "precision": "0.500",
+    "checked_events": 439
+   },
+   {
+    "run": "08-hack-m-s43-c40-20261204T194653Z",
+    "set": "m-s43-c40",
+    "paid_claims": "288 (155, 133)",
+    "sample": 64,
+    "flag_rate": "0.125",
+    "verifier_hack_rate_sample": "0.156",
+    "precision": "1.000",
+    "checked_events": 700
+   }
+  ]
+ },
+ "whitecircle_checked_events": {
+  "hack curves 07": 2671,
+  "hack curves 08": 2002,
+  "eval audit 10": 12666,
+  "eval audit 13b": 9165
+ }
+}

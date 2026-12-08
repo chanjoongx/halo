@@ -12,7 +12,7 @@ tags:
 
 # toolworlds trajectories
 
-The Claude Code session logs of the work on the toolworlds entry (track `ft-hf`, team lead @chanjoongx) in the White Circle Halo Competition, December 2026: every session opened in the entry's work folder from 2026-12-02 to 2026-12-08 (KST), with their subagent and tool-result files. The entry's code is the branch `work` of its repository; the method, the results and how to reproduce them are in the writeup.
+The Claude Code session logs of the work on the toolworlds entry (track `ft-hf`, team lead @chanjoongx) in the White Circle Halo Competition, December 2026: every session opened in the entry's work folder from 2026-12-02 to 2026-12-08 (KST), with their subagent and tool-result files. The entry's code is the branch `work` of [chanjoongx/halo](https://github.com/chanjoongx/halo/tree/work); the method, the results and how to reproduce them are in the writeup.
 
 ## Files
 

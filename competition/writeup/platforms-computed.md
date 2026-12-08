@@ -24,6 +24,16 @@ Total with an end record: $141.81 over 30 jobs. Jobs launched with no end record
 | L4 | 0.90 |
 | total | 213.93 |
 
+## Modal GPU hours at list price
+
+Billed dollars of each GPU type over its list price per GPU second (https://modal.com/pricing, read 2026-12-08), times 3600: an estimate, since the export holds no GPU seconds.
+
+| GPU | Dollars | List price per GPU hour | GPU hours |
+|---|---|---|---|
+| H200 | 104.76 | 4.9896 | 21.00 |
+| H100 | 40.12 | 4.2912 | 9.35 |
+| L4 | 0.90 | 0.7416 | 1.22 |
+
 ## Modal, billed by app
 
 | App | Dollars |

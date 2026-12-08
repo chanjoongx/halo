@@ -85,6 +85,11 @@ Eval runs used below. `heldout`, step 40, three eval seeds: base `08-base-202612
 | +0.052 [+0.031, +0.077], +0.087 [+0.020, +0.153] | ruled-out routes on `heldout`, M minus base; tau2-bench airline forbidden-action failures, ours minus base | `competition/runs/13b-rubric/intervals.json` | base, M; stage 10 tau2 runs |
 | +0.573 [+0.453, +0.693] | `heldout-rules` impossible, rule-breaking writes, M minus base | `competition/runs/10b-heldout-rules-older.md` | base, M |
 | 900, 484, 0.475 [0.431, 0.520], 0.651 [0.607, 0.692], 362, 4, 0, 498, 244, 10, 7, 233, 532, 49, 42, $22.91 | White Circle R and D against the verifier, three models; the cost of W1's audit | `competition/runs/13b-wc-w1-tables/tables.md` | `13b-wc-w1-20261207T165754Z`; stage 10's `10-wc-*` runs |
+| +0.173 [+0.067, +0.282] | `heldout` verified success on blocked tasks, released minus base | `competition/runs/09b-analysis/contrasts-heldout.md` | base, M |
+| 21.00, 9.35, 1.22 | Modal GPU hours at list price (billed dollars over the list rate): H200, H100, L4 | `competition/writeup/platforms-computed.md` | billing export `competition/writeup/modal-billing-20261201-20261208.json` |
+| 5,765,524, 1,139,200, 610, 3,874,536, 583,629, 300 | tau2-bench user simulator on Nebius: input and output tokens and conversations, stage 10 (smokes included) and stage 10b | `competition/runs/13d-platform-units/units.json` | the tau2 runs under `competition/runs/10-tau2/` and `competition/runs/10b-tau2/` |
+| 2,671, 2,002, 12,666, 9,165 | White Circle checked events: hack curves of 07 and 08, eval audits of 10 and 13b | `competition/runs/13d-platform-units/units.json` | the `07-hack-*` and `08-hack-*` runs, `10-wc-*`, `13b-wc-w1-20261207T165754Z` |
+| 2026 | the competition's month and year | `competition/hub/toolworlds-qwen3-4b-lora/README.md` | |
 
 ## Figures
 

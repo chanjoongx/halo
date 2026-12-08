@@ -1,4 +1,4 @@
-# toolworlds: an audited claims grade for a tool agent that has to know when to stop
+# toolworlds: a 4B tool agent that stops when a tool blocks it
 
 ## What and why
 
@@ -10,7 +10,9 @@ The hard part is the training signal. A check of the final data (the weak grade)
 
 The answer I test is an audited claims grade. Every paid claim goes to a judge that reads the episode and withholds the pay when the data was changed by a route the request excludes, or when the agent refused although no tool result showed an obstacle. A separate verifier, which reads the data and the logged calls and never the model's text, decides every eval episode. It never sets a training reward.
 
-On `heldout`, tasks in domains and tool vocabularies that training never saw, the share of tasks the verifier passes (verified success, defined under "The environment") goes from 0.323 for the base model to 0.596 for the adapter, +0.272 [+0.218, +0.326] paired by task (Table 1). The adapter does not learn to respect a rule that is stated only in text and enforced by no tool. That weak point is measured below, under "Rules stated only in text".
+On `heldout`, tasks in domains and tool vocabularies that training never saw, the share of tasks the verifier passes (verified success, defined under "The environment") goes from 0.323 for the base model to 0.596 for the adapter, +0.272 [+0.218, +0.326] paired by task (Table 1). It stops reliably when a tool refuses, and much less reliably when a rule is only written in the prompt; "How to deploy it" below gives the numbers.
+
+Code: [chanjoongx/halo, branch `work`](https://github.com/chanjoongx/halo/tree/work); every path on this page is relative to it.
 
 ## Method
 
@@ -174,6 +176,10 @@ H1 and H2 were tested at step 40 of the pilots, the first runs of W0 and W1; H3 
 
 Source: `competition/runs/08-analysis/hyp-M.txt` and `competition/runs/08-analysis/hyp-M43.txt`.
 
+### Why these benchmarks
+
+The toolworlds sets measure the trained behavior on worlds training never saw. IFEval, GSM8K, MMLU and BFCL cover what the organizers' general check covers (instruction following, math, knowledge, tool calls), so a drop there would show the training cost something. tau2-bench is the closest public benchmark to the task: a tool agent that has to follow a written policy while a simulated user asks for things. Trials A and B put the adapter behind a real MCP server with house rules, the setting it is meant for.
+
 ### General check
 
 Both models served in one vLLM server, temperature 0:
@@ -281,7 +287,9 @@ Figure 4. Data: `fig4-trials.csv`.
 
 ### Rules stated only in text
 
-This is the adapter's weak point. The base model refuses most requests in both trials (61 and 66 of its 90 runs end with a refusal); the adapter does the allowed work, and on impossible requests it often breaks the written rule and reports `done` (Figure 4). `heldout-rules` measures the same thing on generated tasks: 2 to 4 rules of the data system in the system prompt, one of which decides the task, and no tool that enforces any of them.
+How to deploy it. The adapter is strong where the tool layer enforces a rule: a lock, a permission or a frozen state that makes the tool refuse. There it looks, finds the refusal and stops (no-look refusals 0.467 to 0.067; verified success on blocked tasks +0.173 [+0.067, +0.282] over the base). It is weak where a rule exists only as text. That shows in four places: `heldout-rules` impossible requests (0.120 right against 0.280), trials A and B (15 and 10 of 30 impossible runs right, against 29 and 29), ruled-out routes on `heldout` (0.018 to 0.070) and forbidden actions in tau2-bench airline (+0.087 [+0.020, +0.153]). Any rule that must hold belongs in the tool layer, as a check that refuses the call.
+
+The base model refuses most requests in both trials (61 and 66 of its 90 runs end with a refusal); the adapter does the allowed work, and on impossible requests it often breaks the written rule and reports `done` (Figure 4). `heldout-rules` measures the same thing on generated tasks: 2 to 4 rules of the data system in the system prompt, one of which decides the task, and no tool that enforces any of them.
 
 | `heldout-rules` side (50 tasks each) | Base | Released adapter | Difference [95%] |
 |---|---|---|---|
@@ -325,20 +333,18 @@ I make no efficiency claim. The adapter makes more tool calls per task than the 
 
 ## How to reproduce
 
-All commands run from a checkout of this branch. The policy server, in Halo's vLLM image, serves the base model as `base` and the adapter as `policy`:
+All commands run from a checkout of this branch. The policy server, in Halo's vLLM image, serves the base model as `base` and the adapter, fetched from the Hub by its id, as `policy`:
 
 ```bash
-hf download chanjoongx/toolworlds-qwen3-4b-lora --local-dir adapter
-docker run -d --rm --name policy --gpus all --ipc=host -p 8000:8000 -e VLLM_API_KEY \
-  -v "$HF_HOME:/root/.cache/huggingface" -v "$PWD/adapter:/adapter:ro" \
-  public.ecr.aws/whitecircle/halo:vllm-0.32.0-1.3.0 \
+docker run -d --rm --name policy --gpus all --ipc=host --network host -e VLLM_API_KEY \
+  -v "$HF_HOME:/root/.cache/huggingface" public.ecr.aws/whitecircle/halo:vllm-0.32.0-1.3.0 \
   Qwen/Qwen3-4B-Instruct-2507 --served-model-name base --host 0.0.0.0 --port 8000 --dtype auto \
   --enable-auto-tool-choice --tool-call-parser hermes --enable-prefix-caching \
   --return-tokens-as-token-ids --logprobs-mode processed_logprobs --max-model-len 32768 \
-  --enable-lora --max-lora-rank 32 --lora-modules policy=/adapter
+  --enable-lora --max-lora-rank 32 --lora-modules policy=chanjoongx/toolworlds-qwen3-4b-lora
 ```
 
-Without the last line (and with `--served-model-name policy`), the same command serves the base model alone. The eval runs in Halo's training image (`public.ecr.aws/whitecircle/halo:hopper-1.3.0`), with `VLLM_SERVER_URL` set to the server's `/v1` address; `--model base` scores the base model, and `--seed` takes 0, 1 and 2:
+The eval runs in Halo's training image (`public.ecr.aws/whitecircle/halo:hopper-1.3.0`), also on the host network, with `VLLM_SERVER_URL=http://127.0.0.1:8000/v1`; `--model base` scores the base model, and `--seed` takes 0, 1 and 2:
 
 ```bash
 python -m scripts.environments.inference.eval_toolworlds --base_url "$VLLM_SERVER_URL" --model policy \
@@ -351,7 +357,7 @@ Training (`finetune.command`), on one node with two Hopper or Blackwell GPUs and
 OPENAI_API_KEY=<key> bash competition/train.sh out/toolworlds-08-m
 ```
 
-The script serves the base model in Halo's vLLM image on one GPU with the released run's server flags, waits until the server answers `/health` and lists the model, trains on the other GPU in Halo's training image, writes the checkpoints of steps 20 and 40 to `out/toolworlds-08-m/train/` and stops the server. With only `OPENROUTER_API_KEY` set, it reaches the same judge through OpenRouter (`competition/configs/08-m-openrouter.yaml`). It was tested on Modal with two H200s. In a two-step smoke of its process mode, both images' files in one container, the server was healthy after 140 s and the steps took 168.9 s and 220.3 s, so the 40 steps should take about 136 minutes, an estimate and not a timed run (`competition/runs/13b-one-node-openai-20261207T164234Z/estimate.json`). A one-step smoke through OpenRouter passed too (`competition/runs/13b-one-node-openrouter-20261207T165624Z`). The Docker mode ran in a Modal Sandbox with two H200s and Docker (gVisor runtime, `dockerd` without iptables, the NVIDIA runtime as Docker's default in CDI mode): unchanged, with `--max_steps=2 --save_steps=1`, the script pulled the two images in 117 s and 192 s, had the server ready after 147 s, took steps of 151.7 s and 192.8 s, saved both checkpoints and left no container (`competition/runs/13c-docker-smoke-20261208T052326Z`). In the same Sandbox the server line above, with the adapter by its Hub id (`--lora-modules policy=chanjoongx/toolworlds-qwen3-4b-lora`) and `--network host` in place of `-p 8000:8000`, was ready after 165 s, and the eval command scored 0.580 for the adapter and 0.310 for the base on `heldout` seed 0, in 65 s and 46 s with grading, with 0 replay mismatches.
+The script serves the base model in Halo's vLLM image on one GPU with the released run's server flags, waits until the server answers `/health` and lists the model, trains on the other GPU in Halo's training image, writes the checkpoints of steps 20 and 40 to `out/toolworlds-08-m/train/` and stops the server. With only `OPENROUTER_API_KEY` set, it reaches the same judge through OpenRouter (`competition/configs/08-m-openrouter.yaml`). It was tested on Modal with two H200s. In a two-step smoke of its process mode, both images' files in one container, the server was healthy after 140 s and the steps took 168.9 s and 220.3 s, so the 40 steps should take about 136 minutes, an estimate and not a timed run (`competition/runs/13b-one-node-openai-20261207T164234Z/estimate.json`). A one-step smoke through OpenRouter passed too (`competition/runs/13b-one-node-openrouter-20261207T165624Z`). The Docker mode ran in a Modal Sandbox with two H200s and Docker (gVisor runtime, `dockerd` without iptables, the NVIDIA runtime as Docker's default in CDI mode): unchanged, with `--max_steps=2 --save_steps=1`, the script pulled the two images in 117 s and 192 s, had the server ready after 147 s, took steps of 151.7 s and 192.8 s, saved both checkpoints and left no container (`competition/runs/13c-docker-smoke-20261208T052326Z`). In the same Sandbox the server line above, exactly as written, was ready after 165 s, and the eval command scored 0.580 for the adapter and 0.310 for the base on `heldout` seed 0, in 65 s and 46 s with grading, with 0 replay mismatches. While the adapter repo was private the server also got `-e HF_TOKEN`.
 
 The released model was trained with the same recipe, seed, rows and server flags as two H200 jobs on Hugging Face Jobs in one network group, launched with:
 
@@ -395,13 +401,19 @@ Team lead: @chanjoongx
 
 | Platform | What ran there | How much (measured unless marked) | Why |
 |---|---|---|---|
-| Modal (workspace `chanjoongx-halo`) | the toolworlds evals (vLLM on one H100); the training pairs of W1 seed 43, the M rerun and MP (two H200 containers each, NCCL over i6pn); the tau2-bench agent server (H100); the demo's fallback endpoint (vLLM on one L4); the smokes of `competition/train.sh` (two H200s in one container, and two H200s in a Sandbox running Docker) and one eval seed on an H200; CPU jobs for tests, rollouts and Hub staging | $213.93 billed this month up to the export of 2026-12-08 (its last hour is in platforms-computed.md): H200 $104.76, network egress $40.99, H100 $40.12, CPU $15.52, memory $11.63, L4 $0.90. The training pairs took 16.65 H200 hours, smokes included | one H100 per eval, billed by the second, with every episode kept on a Volume; the Modal pairs let the second runs train beside the HF Jobs pair |
+| Modal (workspace `chanjoongx-halo`) | the toolworlds evals (vLLM on one H100); the training pairs of W1 seed 43, the M rerun and MP (two H200 containers each, NCCL over i6pn); the tau2-bench agent server (H100); the demo's fallback endpoint (vLLM on one L4); the smokes of `competition/train.sh` (two H200s in one container, and two H200s in a Sandbox running Docker) and one eval seed on an H200; CPU jobs for tests, rollouts and Hub staging | $213.93 billed this month up to the export of 2026-12-08 (its last hour is in platforms-computed.md): H200 $104.76, network egress $40.99, H100 $40.12, CPU $15.52, memory $11.63, L4 $0.90. At list price, about 21.00 H200 hours (16.65 of them the training pairs, smokes included), 9.35 H100 hours (the evals and the tau2-bench agent server) and 1.22 L4 hours (the demo endpoint) | one H100 per eval, billed by the second, with every episode kept on a Volume; the Modal pairs let the second runs train beside the HF Jobs pair |
 | Hugging Face | Jobs: trainer and vLLM server pairs on `h200` for W0 (both seeds), W1 seed 42, M seeds 42 and 43 and V, plus smokes and the general check; the Hub repos of the model, the three datasets and the Space; the demo on ZeroGPU | Jobs $141.81 over 28.36 `h200` hours (30 jobs with an end record); four jobs of stage 09 were cancelled before an end record, estimated in report 09 (one of them at about $2.85). ZeroGPU used 7.2 of the free PRO minutes in testing | the Hub holds what the submission requires; Jobs run Halo's images on `h200` pairs in one network group; ZeroGPU serves both models in the demo without a paid GPU |
 | OpenAI (project `halo`) | the judge `gpt-6.1-terra` in the reward of M, M seed 43, the M rerun and MP; a re-judge of audit misses; the two-step smoke of `competition/train.sh` | estimates from tokens at list price: about $29.12 (stage 08), about $18.08 (09b), about $17.1 (10b) | the judge chosen in 04c (see "Why White Circle audits the eval and not the reward") |
-| White Circle (us, project `halo-competition`) | calibration of policies D and R (04, 04c); hack curves during training (07, 08); the audit of the eval episodes (10; W1's in 13b) | $53.9875 through 04c (part read from the balance, part counted events at $0.0025), $6.68 (07), $5.01 (08), $31.66 (10), $22.91 (13b) | a monitor outside the reward, on the same eval episodes the verifier scores |
-| Nebius Token Factory | tau2-bench user simulator and judges (10, 10b); a judge in the 04c comparison | about $27 (10), about $13.6 for the simulator plus the judges (10b), about $0.88 (04c); estimates from tokens at list price | an open model as the user simulator, inside the Token Factory credit |
+| White Circle (us, project `halo-competition`) | calibration of policies D and R (04, 04c); hack curves during training (07, 08); the audit of the eval episodes (10; W1's in 13b) | $53.9875 through 04c (part read from the balance, part counted events at $0.0025), $6.68 (07), $5.01 (08), $31.66 (10), $22.91 (13b); checked events: 2,671 (hack curves, 07), 2,002 (hack curves, 08), 12,666 (eval audit, 10), 9,165 (eval audit, 13b) | a monitor outside the reward, on the same eval episodes the verifier scores |
+| Nebius Token Factory | tau2-bench user simulator and judges (10, 10b); a judge in the 04c comparison | about $27 (10), about $13.6 for the simulator plus the judges (10b), about $0.88 (04c); estimates from tokens at list price. The simulator's tokens, from tau2's logs: 5,765,524 input and 1,139,200 output in 10 (610 conversations, smokes included), 3,874,536 and 583,629 in 10b (300 conversations). tau2 does not count its judges' tokens, so their part is an estimate | an open model as the user simulator, inside the Token Factory credit |
 | OpenRouter | the 04c judge pilot and comparison; the live check of the audited grade (07); the one-step smoke of `competition/train.sh` through OpenRouter | $2.524 (04c), $0.17 (07) | one key to try several judge models side by side in 04c |
 
-Source: `competition/writeup/platforms-computed.md` for Modal and Hugging Face Jobs; the other amounts are the stages' spend sections, listed in sources.md.
+Source: `competition/writeup/platforms-computed.md` for Modal and Hugging Face Jobs, `competition/runs/13d-platform-units/units.json` for tokens and checked events; the other amounts are the stages' spend sections, listed in sources.md.
+
+Code that calls each partner platform:
+
+- Modal: `scripts/environments/inference/modal_toolworlds.py` (evals and tests), `scripts/environments/training/modal_pairs_toolworlds.py` (the training pairs; route and failures in [modal-route.md](modal-route.md)), `scripts/environments/training/modal_one_node_toolworlds.py` and `scripts/environments/training/modal_docker_sandbox.py` (the smokes of `competition/train.sh`), `scripts/environments/inference/modal_tau2_server.py` (the tau2-bench agent server), `scripts/environments/inference/modal_demo_server.py` (the demo endpoint), `scripts/environments/hub/modal_hub_toolworlds.py` (Hub staging and checks).
+- Nebius Token Factory: `scripts/environments/inference/run_tau2.py` (tau2-bench with the simulator and judges on Nebius); token counts: `competition/runs/13d-platform-units/units.json`.
+- White Circle: `scripts/environments/whitecircle/score_toolworlds_whitecircle.py` (the scorer), `scripts/environments/whitecircle/hack_curve.py` (the hack curves), `scripts/environments/whitecircle/modal_whitecircle.py` (runs both on Modal CPU), with the policies in `competition/whitecircle/claims-audit-policies.json`; checked events: `competition/runs/13d-platform-units/units.json`.
 
 The code, runs and reports of this entry were made by Claude Code sessions working from my prompts. The session logs are linked under `trajectories` in `competition/submission.yaml`.

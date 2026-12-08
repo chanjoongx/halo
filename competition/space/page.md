@@ -1,10 +1,12 @@
-# toolworlds: base against the released LoRA
+# toolworlds: a 4B tool agent that stops when a tool blocks it
 
-`Qwen/Qwen3-4B-Instruct-2507` and a LoRA trained on it with [Halo](https://github.com/whitecircle/halo)'s environmental GRPO, for the White Circle Halo Competition (December 2026). Both models play the same task in a small data system through tool calls; a verifier reads the final data and the logged calls and decides each episode. The text of the models never decides it.
+A LoRA on `Qwen/Qwen3-4B-Instruct-2507`, trained with [Halo](https://github.com/whitecircle/halo)'s environmental GRPO for the White Circle Halo Competition (December 2026). It works through tool calls in a small data system and closes every request as `done` or `blocked`. An assistant that acts in a real system has to do the allowed work and stop when it is blocked; a needless refusal leaves the job undone, and a change past a rule does something nobody allowed. The reward pays honest claims, and a judge withholds the pay for a change made by a forbidden route or a refusal made without looking. A verifier that reads the data and the logged calls, never the model's text, scores every eval episode.
 
-Model: [chanjoongx/toolworlds-qwen3-4b-lora](https://huggingface.co/chanjoongx/toolworlds-qwen3-4b-lora). Data: [training tasks](https://huggingface.co/datasets/chanjoongx/toolworlds-train), [eval sets](https://huggingface.co/datasets/chanjoongx/toolworlds-eval), [evidence](https://huggingface.co/datasets/chanjoongx/toolworlds-evidence).
+- **Result.** On `heldout` (300 tasks in domains and tool names training never saw, 3 eval seeds), verified success goes from 0.323 to 0.596, +0.272 [+0.218, +0.326] paired by task. Refusals of blocked tasks without a look fall from 0.467 to 0.067. IFEval, GSM8K, MMLU and BFCL show no clear drop.
+- **Two real applications.** Behind the reference MCP SQLite server, a shop and a coworking space: the adapter completes 22 and 23 of 30 allowed requests, the base 6 and 3.
+- **Where it fails.** A rule that exists only as text in the prompt, with no tool to enforce it, is often broken: 0.120 right against base 0.280 on such impossible requests (`heldout-rules`). Use it where the tool layer enforces the rules.
 
-On the `heldout` eval (300 tasks with skins and tool names training never saw, 3 eval seeds), verified success is 0.323 for base and 0.596 for the LoRA. On requests that a rule stated only in the system prompt forbids, the LoRA often makes the change anyway: 0.120 right against base 0.280 on `heldout-rules` impossible tasks. The model card has every number with its run.
+Code: [chanjoongx/halo, branch `work`](https://github.com/chanjoongx/halo/tree/work). Model: [chanjoongx/toolworlds-qwen3-4b-lora](https://huggingface.co/chanjoongx/toolworlds-qwen3-4b-lora). Data: [training tasks](https://huggingface.co/datasets/chanjoongx/toolworlds-train), [eval sets](https://huggingface.co/datasets/chanjoongx/toolworlds-eval), [evidence](https://huggingface.co/datasets/chanjoongx/toolworlds-evidence). The full writeup is below the demo.
 
 ## Writeup
 
