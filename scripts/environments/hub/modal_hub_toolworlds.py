@@ -145,6 +145,22 @@ def copy_from_bucket(pairs: list[list[str]]) -> list[dict]:
     return copied
 
 
+@app.function(image=hub_image, volumes={MOUNT: volume}, secrets=[hf_secret], cpu=2, memory=4096, timeout=1800)
+def copy_to_bucket(pairs: list[list[str]]) -> list[dict]:
+    """Copy each Volume folder to its bucket path (new and changed files); returns the files listed there after."""
+    api = HfApi()
+    bucket_id = _bucket_id(api)
+    volume.reload()
+    listed = []
+    for source, target in pairs:
+        if not os.path.isdir(source):
+            raise FileNotFoundError(f"no folder {source} on the Volume")
+        api.sync_bucket(source, f"hf://buckets/{bucket_id}/{target}", quiet=True)
+        entries = api.list_bucket_tree(bucket_id, prefix=target, recursive=True)
+        listed += [{"path": e.path, "bytes": e.size} for e in entries if hasattr(e, "size")]
+    return listed
+
+
 @app.function(image=hub_image, volumes={MOUNT: volume}, cpu=4, memory=16384, timeout=3600)
 def run_command(command: str) -> dict:
     """One command on the uploaded checkout, with the Volume at ``/mnt/halo``; no token."""
@@ -476,6 +492,18 @@ def fetch(pairs: str, stage: str) -> None:
     run_id = _record("hub-fetch", started, {"pairs": parsed, "files": len(copied), "bytes": total}, stage)
     _write(run_id, "copied.json", json.dumps(copied, indent=1) + "\n")
     print(f"{len(copied)} files, {total / 1e6:.1f} MB copied; listing in competition/runs/{run_id}")
+
+
+@app.local_entrypoint()
+def store(pairs: str, stage: str) -> None:
+    """Copy Volume folders to the private bucket: ``pairs`` is ``<Volume folder>=<bucket path>`` items joined by commas."""
+    started = datetime.datetime.now(datetime.UTC)
+    parsed = [item.split("=", 1) for item in pairs.split(",")]
+    listed = copy_to_bucket.remote(parsed)
+    total = sum(f["bytes"] for f in listed)
+    run_id = _record("hub-store", started, {"pairs": parsed, "files": len(listed), "bytes": total}, stage)
+    _write(run_id, "listing.json", json.dumps(listed, indent=1) + "\n")
+    print(f"{len(listed)} files, {total / 1e6:.1f} MB in the bucket; listing in competition/runs/{run_id}")
 
 
 @app.local_entrypoint()
