@@ -1,0 +1,13 @@
+{
+ "stage": "13f",
+ "episodes_guarded_grid": 900,
+ "runs_guarded_grid": 10,
+ "whitecircle_checked_events": {
+  "calibration": 248,
+  "smoke": 5,
+  "guarded_runs": 263
+ },
+ "whitecircle_checked_events_total": 516,
+ "whitecircle_usd_at_0.0025": 1.29,
+ "source": "tool-event counts of White Circle's usage endpoint for UTC day 2026-12-08, read before and after each run (usage-*.json in each run folder); message events 0 throughout"
+}
