@@ -26,6 +26,8 @@
   "step_wall_seconds": "python -X utf8 -m scripts.environments.training.step_table_toolworlds smoke/trainer.log --json steps.json, field wall",
   "eval times": "sandbox.log, lines starting with ==",
   "scores": "eval-policy-s0/summary.json, groups.overall.verified_success and replay_mismatches",
-  "sandbox_wall_seconds": "competition/runs/runs.jsonl, run 14a-docker-smoke-20261208T175024Z, wall_seconds"
+  "sandbox_wall_seconds": "competition/runs/runs.jsonl, run 14a-docker-smoke-20261208T175024Z, wall_seconds",
+  "weight-sync routes and their statuses": "smoke/server.log, the lines of POST /init_weight_transfer_engine, /start_weight_update, /update_weights, /finish_weight_update, /pause and /resume",
+  "eval server ready and eval output": "eval-server.log, eval-policy-s0.log"
  }
 }
