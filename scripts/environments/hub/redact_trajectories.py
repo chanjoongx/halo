@@ -7,10 +7,11 @@ env file's keys (``<redacted:secret>``; read here and never printed), token-shap
 token ids and secrets (``<redacted:modal-token>``), email addresses outside the reserved test domains
 (``<redacted:email>``), the account and organization ids Claude Code writes into its own entries and those values
 anywhere else (``<redacted:account-id>``), and the machine's user folder name, wherever it occurs (``<redacted:user>``).
-Only counts are printed.
+Words given with ``--also-redact``, and with ``--redact-config-suffix`` the word after ``.claude-`` in the folder name
+of ``CLAUDE_CONFIG_DIR``, are replaced the same way as the user folder name. Only counts are printed.
 
     python -m scripts.environments.hub.redact_trajectories --folder <copy of the sessions> --env-file <.env> \\
-        --user-name <user folder name> --report <counts.json>
+        --user-name <user folder name> [--also-redact <word> ...] [--redact-config-suffix] --report <counts.json>
 """
 
 import argparse
@@ -18,6 +19,7 @@ import collections
 import json
 import os
 import re
+from pathlib import PurePath
 
 from scripts.environments.hub.scan_hub_files import PATTERNS, RESERVED_EMAIL
 
@@ -50,6 +52,7 @@ ACCOUNT_FIELDS = (
     ("system", ("compactMetadata", "preCompactOrganizations", "[]")),
 )
 SIGNATURE_KEY = "signature"
+CONFIG_DIR_PREFIX = ".claude-"
 TAGS = {
     "secret": "<redacted:secret>",
     "account_id": "<redacted:account-id>",
@@ -104,12 +107,15 @@ def _files(folder: str) -> list[str]:
 
 
 class Redactor:
-    def __init__(self, secrets: dict[str, str], accounts: set[str], user_name: str) -> None:
+    def __init__(
+        self, secrets: dict[str, str], accounts: set[str], user_name: str, also: tuple[str, ...] = ()
+    ) -> None:
         # Longest first, so a value that contains another is replaced whole.
         self.secrets = sorted(secrets.items(), key=lambda item: -len(item[1]))
         self.accounts = sorted(accounts, key=len, reverse=True)
         # Anywhere, in any case: a word boundary misses it in a URL-encoded path (%5C<name>%5C) or a pattern (\b<name>).
-        self.user = re.compile(re.escape(user_name), re.IGNORECASE)
+        words = sorted({user_name, *also} - {""}, key=len, reverse=True)
+        self.user = re.compile("|".join(re.escape(word) for word in words), re.IGNORECASE)
         self.tokens = [re.compile(PATTERNS[name]) for name in TOKEN_PATTERNS]
         self.counts = collections.Counter()
         self.secret_names = collections.Counter()
@@ -153,6 +159,16 @@ class Redactor:
         return value
 
 
+def config_suffix(config_dir: str | None) -> str:
+    """The word after ``.claude-`` in the last folder name of ``config_dir``; raises when there is none."""
+    name = PurePath((config_dir or "").replace("\\", "/").rstrip("/")).name
+    if not name.startswith(CONFIG_DIR_PREFIX) or len(name) == len(CONFIG_DIR_PREFIX):
+        raise SystemExit(
+            "--redact-config-suffix: CLAUDE_CONFIG_DIR is unset or its folder is not named .claude-<word>"
+        )
+    return name[len(CONFIG_DIR_PREFIX) :]
+
+
 def _dump(value: object) -> str:
     return json.dumps(value, ensure_ascii=False, separators=(",", ":"))
 
@@ -193,10 +209,21 @@ def main() -> None:
     parser.add_argument("--folder", required=True, help="the copy to redact in place")
     parser.add_argument("--env-file", default=None, help="a .env whose key values are replaced; never printed")
     parser.add_argument("--user-name", required=True, help="the user folder name of the machine the logs come from")
+    parser.add_argument(
+        "--also-redact", action="append", default=[], metavar="TERM", help="another word to replace like the user name"
+    )
+    parser.add_argument(
+        "--redact-config-suffix",
+        action="store_true",
+        help="also replace the word after .claude- in the folder name of CLAUDE_CONFIG_DIR; never printed",
+    )
     parser.add_argument("--report", required=True, help="counts as JSON")
     args = parser.parse_args()
     secrets = read_env_values(args.env_file) if args.env_file else {}
-    redactor = Redactor(secrets, account_values(args.folder), args.user_name)
+    also = list(args.also_redact)
+    if args.redact_config_suffix:
+        also.append(config_suffix(os.environ.get("CLAUDE_CONFIG_DIR")))
+    redactor = Redactor(secrets, account_values(args.folder), args.user_name, tuple(also))
     per_file = {}
     for path in _files(args.folder):
         before = redactor.counts.copy()
@@ -207,6 +234,7 @@ def main() -> None:
         "env_names_read": sorted(secrets),
         "env_names_found": dict(redactor.secret_names),
         "account_values": len(redactor.accounts),
+        "user_words": len({args.user_name, *also} - {""}),
         "counts": dict(redactor.counts),
         "files": per_file,
     }

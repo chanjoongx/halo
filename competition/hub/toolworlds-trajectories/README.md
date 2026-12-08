@@ -32,6 +32,7 @@ The copy was redacted in place by `scripts/environments/hub/redact_trajectories.
 |---|---|---|
 | `<redacted:account-id>` | the account and organization ids Claude Code writes into its own entries (10 distinct values), wherever they occur | 7,748 |
 | `<redacted:user>` | the PC's user folder name, wherever it occurs | 4,219 |
+| `<redacted:user>` | the word after `.claude-` in the folder name of the Claude Code config folder (`--redact-config-suffix`, read from `CLAUDE_CONFIG_DIR`) and each word given with `--also-redact`, in any case, wherever it occurs | to be counted at the repack |
 | `<redacted:email>` | email addresses outside the reserved test domains | 1,761 |
 | `<redacted:modal-token>` | Modal token ids and secrets | 19 |
 | `<redacted:secret>` | values of the entry's API keys | 0 |
