@@ -1,21 +1,21 @@
 {
- "copied_utc": "2026-12-09T05:16:39Z",
+ "copied_utc": "2026-12-09T06:36:22Z",
  "source": "every file of the Claude Code project folder of the work folder, memory/ left out",
  "archive": {
   "name": "trajectories.tar.gz",
-  "bytes": 43243856,
-  "sha256": "eb2e40368f2f7e5eccd38ca3beaaa4ec1ab1decd634c8f6be1ba0c0f3db4e8f3",
+  "bytes": 44053247,
+  "sha256": "300fe8001523c512ed22f409bb5df761da1619c3cbb1339571e39d2b83f546cd",
   "command": "tar --sort=name --owner=0 --group=0 --numeric-owner -czf trajectories.tar.gz trajectories/",
-  "entries": 76,
+  "entries": 77,
   "unpacked_identical": true
  },
- "files": 41,
- "session_logs": 25,
- "session_lines": 73429,
- "jsonl_lines": 73510,
+ "files": 42,
+ "session_logs": 26,
+ "session_lines": 74950,
+ "jsonl_lines": 75031,
  "jsonl_lines_not_parsing": 0,
  "first_entry_utc": "2026-12-02T10:15:07Z",
- "last_entry_utc": "2026-12-09T05:16:38Z",
+ "last_entry_utc": "2026-12-09T06:36:21Z",
  "redactor": "scripts/environments/hub/redact_trajectories.py at 9f632be2, --env-file .env --user-name <from the environment> --redact-config-suffix",
  "residuals": {
   "user_name_outside_signatures": 0,
@@ -23,7 +23,7 @@
   "config_suffix": 0,
   "account_values": [
    0,
-   18
+   19
   ],
   "non_reserved_addresses": 0,
   "reserved_addresses_kept": 202,
@@ -42,18 +42,18 @@
  "trufflehog": {
   "version": "3.100.1",
   "command": "trufflehog filesystem trajectories --json --no-update",
-  "chunks": 17381,
-  "bytes": 230977750,
+  "chunks": 17717,
+  "bytes": 235446228,
   "verified_secrets": 0,
-  "unverified_secrets": 221,
+  "unverified_secrets": 277,
   "by_detector_and_shape": {
    "Box | 32 chars, base64 or id | signature blob": 14,
-   "Circle | 40 hex | hash": 12,
-   "Dockerhub | UUID | id": 45,
+   "Circle | 40 hex | hash": 13,
+   "Dockerhub | UUID | id": 50,
    "Miro | 27 chars, base64 or id | signature blob": 2,
-   "NexmoApiKey | 8 hex | id": 8,
-   "NpmToken | UUID | id": 119,
-   "Shortcut | UUID | id": 14,
+   "NexmoApiKey | 8 hex | id": 12,
+   "NpmToken | UUID | id": 161,
+   "Shortcut | UUID | id": 18,
    "SumoLogicKey | 64 chars, base64 or id | image blob": 2,
    "TLy | 60 chars, base64 or id | signature blob": 5
   },
