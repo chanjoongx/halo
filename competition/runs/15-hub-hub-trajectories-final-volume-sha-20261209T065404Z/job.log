@@ -1,0 +1,8 @@
+$ cd /mnt/halo/hub/staged/trajectories-15-final && ls -l && sha256sum *
+total 43025
+-rw-rw-rw- 1 root root     4030 Dec  9 06:53 README.md
+-rw-rw-rw- 1 root root 44053247 Dec  9 06:53 trajectories.tar.gz
+a5e24d5d4815c0f3e0f11c301d272eb3129f6b3aa9bc5d411e8f08b6aa7e2228  README.md
+300fe8001523c512ed22f409bb5df761da1619c3cbb1339571e39d2b83f546cd  trajectories.tar.gz
+
+exit 0
