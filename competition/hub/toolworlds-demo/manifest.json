@@ -1,5 +1,5 @@
 {
- "folder": "/mnt/halo/hub/staged/space-s17",
+ "folder": "/mnt/halo/hub/staged/space-s18",
  "files": {
   "BASE_REVISION": {
    "bytes": 41,
@@ -11,7 +11,7 @@
   },
   "TOOLWORLDS_COMMIT": {
    "bytes": 41,
-   "sha256": "b6a011edcef00d36c9c70554e2d7c6c876af085e7f838f5c83f68e27b790dc7f"
+   "sha256": "3c9093478d8da8a92f87979fb9b99962d11085850d1d5e1f77e5789f60d7a050"
   },
   "adapter/adapter_config.json": {
    "bytes": 1245,
@@ -34,12 +34,12 @@
    "sha256": "e7979df876a7bccca3d4300c252ba4a13657c7ac23e62a98498c8b56dfac39ab"
   },
   "app.py": {
-   "bytes": 20302,
-   "sha256": "a21275095cc5763365a13488001cf3469884739ad1b512a7b45f38bebd75ca6d"
+   "bytes": 20347,
+   "sha256": "7ab0819af505cb3f27613e9e089440a954f45696e29ccb6ccddef2c3c18e66ff"
   },
   "details.md": {
-   "bytes": 15534,
-   "sha256": "065f63e65eb8b934cce2a0b16a5fff1d2b1cbb8e8e988a75848717dc81430034"
+   "bytes": 19111,
+   "sha256": "d262a2343721bb79316b9527fb69b5c46190507cadd0e27e14aafc8ed746190a"
   },
   "figures/fig1-training-curves.csv": {
    "bytes": 9318,
@@ -90,8 +90,8 @@
    "sha256": "3d1dcbd85915324f2df3351ef6fea1bf63f1ef59f1bd6c01ea0b268a1d2e5c84"
   },
   "page.md": {
-   "bytes": 42456,
-   "sha256": "9467b9ec42a4548d15f273529cdfe296d63c7d417d069b6c4c5ad660e79844a5"
+   "bytes": 42641,
+   "sha256": "301e05ff2b57b8b934b13108b1fecdd5122edea53ca1c6e7c2838c54dd0b091c"
   },
   "recorded.json": {
    "bytes": 266051,
@@ -102,8 +102,8 @@
    "sha256": "11197e257631a779c855e112e1196aa0bcb365dfb8b22d529c77cdf3aecc457e"
   },
   "sources.md": {
-   "bytes": 23886,
-   "sha256": "907fec0cae687dec89e3c0c3ad12f0176a91fc84083c60ee91702c3fae4697fe"
+   "bytes": 26426,
+   "sha256": "a662ff3e6c37750cc592c71b8bae6de1505cfa32f1be0029d7cda6179fba9c03"
   },
   "toolworlds/__init__.py": {
    "bytes": 289,
@@ -190,7 +190,7 @@
    "sha256": "5231efad681dde888a17af96ac738b0f2a89d24e6af4e5afb9eeb80c76bf1fe0"
   }
  },
- "bytes": 144640294,
+ "bytes": 144646641,
  "scan": {
   "patterns": {
    "hf_token": "\\bhf_[A-Za-z0-9]{30,}",
