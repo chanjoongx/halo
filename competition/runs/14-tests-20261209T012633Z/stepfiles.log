@@ -1,0 +1,80 @@
+$ python -m pytest -p no:cacheprovider -q -m cpu -rfE $(python -c 'import xdist' 2>/dev/null && echo '-n 8') tests/cpu/toolworlds
+bringing up nodes...
+bringing up nodes...
+
+.............u..u.u.u.u.uu..uuu.uu......u.uuuuuuuuuuuuuuuuuuu.....u.u..u [ 30%]
+uuuuuuuuuuuu....u.....uuuu.uuu..uuuuuuu.uuuuuuuuuuuuuuuuuuuuuuu..uuuuuuu [ 43%]
+uuuuuuuuuuuuuuuuuuu..u....uuuu.......uuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuu [ 53%]
+uuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuu.uuuuuuuuuuuuuuuuu [ 54%]
+uuuuuuuuuuuuuuuuuuuuuuuuuuuuuu.uuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuu [ 55%]
+uuuuuuuuuuuuuuuuu.uuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuu [ 56%]
+uuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuu [ 56%]
+uuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuu [ 56%]
+uuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuu [ 56%]
+uuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuu [ 56%]
+uuuuuuuuuuuuuuuuuuuu.uuuuuu.uu.uuuuuuuuuuu.uuuuuuu.uuuuuuuuuuuuuuuuuuuuu [ 59%]
+uuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuu.uu.u.uuuuuuuuuuuuuuuuuuuuuuuu [ 61%]
+uuuuuuuuuuuuuuuuuuu.....u..uuuuuuuuuuuuu.uuuuuuuuuuuuuuuuuuuuu.uuuu.uu.. [ 70%]
+..u..u.u....uuuu..uuu.uu..u.u...uuuuuuuuuuuu.uu.u...u..uuu.uuuuu..uuuuuu [ 90%]
+uuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuu [ 90%]
+uuuuuuuuuuuuuuuuuuu.u.uuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuu [ 92%]
+uuuuuuuuuuuuuuuuuuuuuuuuuuu.uuuuuuuuuuuuuuuuuuuuuuuuuuuuuu..uu..uuuuuuuu [ 94%]
+uuuuuuuuuuuuuuuuuuuuuuuuuuu.uuuu...uuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuu [ 97%]
+uuuuuuuuuuuuuuuuuuuuuuuuuu.uuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuu [ 98%]
+uuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuu [ 98%]
+uuu.uuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuu [ 99%]
+uuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuu [ 99%]
+uuuu.uuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuu.uuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuu. [100%]
+=============================== warnings summary ===============================
+../usr/local/lib/python3.12/dist-packages/torchao/dtypes/uintx/__init__.py:1
+../usr/local/lib/python3.12/dist-packages/torchao/dtypes/uintx/__init__.py:1
+../usr/local/lib/python3.12/dist-packages/torchao/dtypes/uintx/__init__.py:1
+../usr/local/lib/python3.12/dist-packages/torchao/dtypes/uintx/__init__.py:1
+../usr/local/lib/python3.12/dist-packages/torchao/dtypes/uintx/__init__.py:1
+../usr/local/lib/python3.12/dist-packages/torchao/dtypes/uintx/__init__.py:1
+../usr/local/lib/python3.12/dist-packages/torchao/dtypes/uintx/__init__.py:1
+../usr/local/lib/python3.12/dist-packages/torchao/dtypes/uintx/__init__.py:1
+  /usr/local/lib/python3.12/dist-packages/torchao/dtypes/uintx/__init__.py:1: DeprecationWarning: Importing from torchao.dtypes.uintx.dyn_int8_act_int4_wei_cpu_layout is deprecated. Please use 'from torchao.prototype.dtypes import Int8DynamicActInt4WeightCPULayout' instead. This import path will be removed in a future release of torchao. See https://github.com/pytorch/ao/issues/2752 for more details.
+    from .dyn_int8_act_int4_wei_cpu_layout import (
+
+../usr/local/lib/python3.12/dist-packages/torchao/dtypes/uintx/__init__.py:22
+../usr/local/lib/python3.12/dist-packages/torchao/dtypes/uintx/__init__.py:22
+../usr/local/lib/python3.12/dist-packages/torchao/dtypes/uintx/__init__.py:22
+../usr/local/lib/python3.12/dist-packages/torchao/dtypes/uintx/__init__.py:22
+../usr/local/lib/python3.12/dist-packages/torchao/dtypes/uintx/__init__.py:22
+../usr/local/lib/python3.12/dist-packages/torchao/dtypes/uintx/__init__.py:22
+../usr/local/lib/python3.12/dist-packages/torchao/dtypes/uintx/__init__.py:22
+../usr/local/lib/python3.12/dist-packages/torchao/dtypes/uintx/__init__.py:22
+  /usr/local/lib/python3.12/dist-packages/torchao/dtypes/uintx/__init__.py:22: DeprecationWarning: Importing from torchao.dtypes.uintx.uintx_layout is deprecated. Please use 'from torchao.prototype.dtypes import UintxLayout, UintxTensor' instead. This import path will be removed in a future release of torchao. See https://github.com/pytorch/ao/issues/2752 for more details.
+    from .uintx_layout import (
+
+../usr/local/lib/python3.12/dist-packages/torchao/dtypes/__init__.py:23
+../usr/local/lib/python3.12/dist-packages/torchao/dtypes/__init__.py:23
+../usr/local/lib/python3.12/dist-packages/torchao/dtypes/__init__.py:23
+../usr/local/lib/python3.12/dist-packages/torchao/dtypes/__init__.py:23
+../usr/local/lib/python3.12/dist-packages/torchao/dtypes/__init__.py:23
+../usr/local/lib/python3.12/dist-packages/torchao/dtypes/__init__.py:23
+../usr/local/lib/python3.12/dist-packages/torchao/dtypes/__init__.py:23
+../usr/local/lib/python3.12/dist-packages/torchao/dtypes/__init__.py:23
+  /usr/local/lib/python3.12/dist-packages/torchao/dtypes/__init__.py:23: DeprecationWarning: Importing BlockSparseLayout from torchao.dtypes is deprecated. Please use 'from torchao.prototype.dtypes import BlockSparseLayout' instead. This import path will be removed in a future torchao release. Please check issue: https://github.com/pytorch/ao/issues/2752 for more details. 
+    from .uintx.block_sparse_layout import BlockSparseLayout
+
+../usr/local/lib/python3.12/dist-packages/torch/jit/_script.py:365: 112 warnings
+  /usr/local/lib/python3.12/dist-packages/torch/jit/_script.py:365: DeprecationWarning: `torch.jit.script_method` is deprecated. Please switch to `torch.compile` or `torch.export`.
+    warnings.warn(
+
+../usr/local/lib/python3.12/dist-packages/fla/utils/hardware.py:62
+../usr/local/lib/python3.12/dist-packages/fla/utils/hardware.py:62
+../usr/local/lib/python3.12/dist-packages/fla/utils/hardware.py:62
+../usr/local/lib/python3.12/dist-packages/fla/utils/hardware.py:62
+../usr/local/lib/python3.12/dist-packages/fla/utils/hardware.py:62
+../usr/local/lib/python3.12/dist-packages/fla/utils/hardware.py:62
+../usr/local/lib/python3.12/dist-packages/fla/utils/hardware.py:62
+../usr/local/lib/python3.12/dist-packages/fla/utils/hardware.py:62
+  /usr/local/lib/python3.12/dist-packages/fla/utils/hardware.py:62: UserWarning: Triton is not supported on current platform, roll back to CPU.
+    _cpu_device_warning()
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+132 passed, 144 warnings, 1623 subtests passed in 122.55s (0:02:02)
+
+exit 0
