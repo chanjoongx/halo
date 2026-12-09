@@ -1,0 +1,10 @@
+run at 2026-12-09T07:46:45Z, from this PC with no token: python -X utf8 signed_out_check.py competition/space/recorded.json ec24e512 "Modal's usage page, read on 2026-12-09 at 15:16 KST"; then the Space's modal-route.md at ec24e512, signed out, searched for the new sentence
+runtime RUNNING {'current': 'zero-a10g', 'requested': 'zero-a10g'} ec24e512 waited 46 s
+hub page 200 embeds app host True
+app page 200
+first markdown lines 1-2: ['# toolworlds: a 4B tool agent that stops when a tool blocks it', 'Team lead: @chanjoongx']
+tabs: ['Recorded episodes', 'Live', 'Writeup']
+tabs selected: ['writeup']
+markdown blocks holding the sentence: 1
+recorded tasks: 30 of 30 match, empty transcripts 0
+modal-route.md: sentence 1 http 200
