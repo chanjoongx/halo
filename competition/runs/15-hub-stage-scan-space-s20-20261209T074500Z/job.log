@@ -1,0 +1,6 @@
+$ S=/mnt/halo/hub/staged/space-s20 && M=/mnt/halo/hub/staged/b3/toolworlds-qwen3-4b-lora && rm -rf $S && mkdir -p $S/toolworlds $S/adapter $S/figures && cp competition/space/app.py competition/space/page.md competition/space/recorded.json competition/space/hermes.py competition/space/zerogpu_backend.py competition/space/requirements.txt competition/space/README.md competition/space/sources.md competition/space/modal-route.md competition/space/details.md $S/ && cp competition/space/figures/*.png competition/space/figures/*.csv $S/figures/ && for f in toolworlds/*.py; do [ "$(basename $f)" = environment.py ] || cp "$f" $S/toolworlds/; done && printf "%s\n" "$TOOLWORLDS_COMMIT" > $S/TOOLWORLDS_COMMIT && printf "%s\n" "$(cat /mnt/halo/hf/hub/models--Qwen--Qwen3-4B-Instruct-2507/refs/main)" > $S/BASE_REVISION && cp $M/adapter_config.json $M/adapter_model.safetensors $M/tokenizer.json $M/tokenizer_config.json $M/chat_template.jinja $S/adapter/ && python -m scripts.environments.hub.scan_hub_files --folder $S --manifest /mnt/halo/hub/manifests/space-s20.json && sha256sum $M/adapter_model.safetensors $S/adapter/adapter_model.safetensors | cut -c1-20
+space-s20: 47 files, 144648062 bytes, 469076 strings, findings 0 {}, reserved emails 0, uuid fields 0, accepted 0 of 0 entries applied 0
+393039b9580fe34dbdbc
+393039b9580fe34dbdbc
+
+exit 0
