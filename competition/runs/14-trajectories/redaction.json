@@ -8,14 +8,14 @@
   "WHITECIRCLE_ENVIRONMENT_ID"
  ],
  "env_names_found": {},
- "account_values": 17,
+ "account_values": 18,
  "user_words": 2,
  "counts": {
   "modal_token": 27,
   "token": 0,
-  "user": 6590,
-  "account_id": 11853,
-  "email": 2500,
+  "user": 6833,
+  "account_id": 12161,
+  "email": 2529,
   "reserved_email_kept": 202
  },
  "files": {
@@ -38,11 +38,11 @@
    "email": 35
   },
   "21c568c8-8bf0-4760-83ba-4311607e8fec.jsonl": {
-   "units": 2482,
-   "changed": 469,
-   "user": 118,
-   "account_id": 455,
-   "email": 73
+   "units": 3419,
+   "changed": 672,
+   "user": 221,
+   "account_id": 633,
+   "email": 91
   },
   "21c568c8-8bf0-4760-83ba-4311607e8fec/subagents/model-calls/calls.jsonl.record": {
    "units": 1,
@@ -133,6 +133,13 @@
    "account_id": 411,
    "email": 137,
    "reserved_email_kept": 2
+  },
+  "742f165b-d095-4a93-b2de-0c707e1030a8.jsonl": {
+   "units": 680,
+   "changed": 145,
+   "user": 140,
+   "account_id": 130,
+   "email": 11
   },
   "786aaf3c-15f4-48c4-87ab-4ed0919ac13c.jsonl": {
    "units": 1258,

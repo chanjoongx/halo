@@ -16,7 +16,7 @@ a repo that exists and is public.
     MODAL_PROFILE=halo TZ=KST-9 modal run -m ...::moved_check --stage 14
     MODAL_PROFILE=halo TZ=KST-9 modal run -m ...::make_public --repo <owner/name> --stage 14
     MODAL_PROFILE=halo TZ=KST-9 modal run -m ...::publish_trajectories --repo <owner/name> \\
-        --folder /mnt/halo/hub/staged/<folder> --summary competition/runs/<run>/summary.json --stage 14
+        --folder /mnt/halo/hub/staged/<folder> --summary competition/runs/<run>/summary.json --stage 14 [--replace-public]
     MODAL_PROFILE=halo TZ=KST-9 modal run -m ...::space_check --repo <owner/space> --runs '[["hotel", "open", 1]]' \\
         --stage 11
 """
@@ -73,6 +73,10 @@ if modal.is_local() and os.environ.get("DEMO_PROXY_TOKEN_FILE"):
         proxy = json.load(handle)
     demo_values["DEMO_PROXY_TOKEN"] = f"{proxy['Modal-Key']}.{proxy['Modal-Secret']}"
 demo_key = modal.Secret.from_dict(demo_values)
+
+
+# The one public repo whose files a later stage may replace: the trajectory archive, repacked after the X post.
+REPLACEABLE_PUBLIC = "chanjoongx/toolworlds-trajectories"
 
 
 def _install_checkout() -> None:
@@ -185,10 +189,21 @@ def run_command(command: str) -> dict:
 
 @app.function(image=hub_image, volumes={MOUNT: volume}, secrets=[hf_secret], cpu=2, memory=4096, timeout=3600)
 def upload_folder(
-    repo_id: str, repo_type: str, folder: str, manifest: dict, message: str, hardware: str = "cpu-basic"
+    repo_id: str,
+    repo_type: str,
+    folder: str,
+    manifest: dict,
+    message: str,
+    hardware: str = "cpu-basic",
+    replace_public: bool = False,
 ) -> dict:
     """Upload ``folder`` to the private repo ``repo_id`` when its files are exactly the manifest's, byte for byte;
-    creates the repo private, and refuses one that is public. A Space runs on ``hardware``, one of the free kinds."""
+    creates the repo private, and refuses one that is public. A Space runs on ``hardware``, one of the free kinds.
+
+    ``replace_public`` lets the stage-14 final repack replace the files of ``REPLACEABLE_PUBLIC`` after it went public;
+    it is refused for any other repo, and for that repo while it is still private."""
+    if replace_public and repo_id != REPLACEABLE_PUBLIC:
+        raise RuntimeError(f"{repo_id} is not {REPLACEABLE_PUBLIC}: refusing to replace files of a public repo")
     if hardware not in FREE_SPACE_HARDWARE:
         raise RuntimeError(f"Space hardware {hardware!r} is not free: pick one of {FREE_SPACE_HARDWARE}")
     _install_checkout()
@@ -203,8 +218,11 @@ def upload_folder(
         raise RuntimeError(f"{repo_id} is not under the token's own account")
     space = {"space_sdk": "gradio", "space_hardware": hardware} if repo_type == "space" else {}
     api.create_repo(repo_id, repo_type=repo_type, private=True, exist_ok=True, **space)
-    if not api.repo_info(repo_id, repo_type=repo_type).private:
-        raise RuntimeError(f"{repo_id} exists and is public: refusing to upload into it")
+    public = not api.repo_info(repo_id, repo_type=repo_type).private
+    if public != replace_public:
+        raise RuntimeError(
+            f"{repo_id} is {'public' if public else 'private'}: refusing (replace_public={replace_public})"
+        )
     if repo_type == "space" and api.get_space_runtime(repo_id).requested_hardware != hardware:
         api.request_space_hardware(repo_id, hardware)
     # The repo holds exactly the manifest: a file it no longer lists (a renamed figure) goes in the same commit.
@@ -546,9 +564,10 @@ def publish(repo: str, repo_type: str, folder: str, manifest: str, stage: str, h
 
 
 @app.local_entrypoint()
-def publish_trajectories(repo: str, folder: str, summary: str, stage: str) -> None:
+def publish_trajectories(repo: str, folder: str, summary: str, stage: str, replace_public: bool = False) -> None:
     """Upload the trajectory archive and its card from ``folder`` in one commit, when the archive matches its committed
-    record ``summary`` and the card matches the committed ``competition/hub/<name>/README.md`` byte for byte."""
+    record ``summary`` and the card matches the committed ``competition/hub/<name>/README.md`` byte for byte.
+    ``--replace-public`` replaces them in the public trajectories repo (the final repack); see ``upload_folder``."""
     with open(summary, encoding="utf-8") as handle:
         archive = json.load(handle)["archive"]
     with open(f"competition/hub/{repo.split('/')[1]}/README.md", "rb") as handle:
@@ -559,8 +578,10 @@ def publish_trajectories(repo: str, folder: str, summary: str, stage: str) -> No
     }
     started = datetime.datetime.now(datetime.UTC)
     message = f"Stage {stage}: {repo} from toolworlds commit {COMMIT[:8]}"
-    result = upload_folder.remote(repo, "dataset", folder, {"files": files}, message)
-    _record("hub-publish-trajectories", started, {"summary": summary, **result}, stage)
+    result = upload_folder.remote(repo, "dataset", folder, {"files": files}, message, replace_public=replace_public)
+    _record(
+        "hub-publish-trajectories", started, {"summary": summary, "replace_public": replace_public, **result}, stage
+    )
     print(json.dumps(result, indent=1))
 
 
