@@ -63,7 +63,7 @@ Eval runs used below. `heldout`, step 40, three eval seeds: base `08-base-202612
 | 28, 40, 15, 24, 8 | MP steps with mean reward 0 on impossible tasks; samples per group | `competition/runs/11-card-sources/mp-impossible-steps.md` | `10b-mp-20261207T015528Z` |
 | 362, 356, 669 | completion tokens per task, M, Mr2, M43 | `competition/runs/09b-analysis/table-heldout.txt` | M, Mr2, M43 |
 | 0, 1, 2 | eval seeds | `competition/PREREGISTRATION.md` | |
-| $213.93, $104.76, $40.99, $40.12, $15.52, $11.63, $0.90, 16.65 | Modal billing and pair hours | `competition/writeup/platforms-computed.md` | billing export `competition/writeup/modal-billing-20261201-20261208.json` |
+| $245.12, $127.22, $41.07, $40.72, $16.16, $13.87, $5.19, $0.90, 16.65, 18 | Modal billing to hour 18 UTC of 2026-12-08, and pair hours | `competition/writeup/platforms-computed.md` | billing exports `competition/writeup/modal-billing-20261201-20261208.json` and `competition/writeup/modal-billing-20261208-20261209.json` |
 | $141.81, 28.36, 30 | Hugging Face Jobs | `competition/writeup/platforms-computed.md` | `runs.jsonl` end records |
 | $2.85, 7.2 | stage 09's cancelled first attempt (estimate); ZeroGPU minutes | `competition/writeup/report-extracts.md` | `09-check-20261205T032121Z`; stage 11b |
 | $29.12, $18.08, $17.1 | OpenAI judge, estimates | `competition/writeup/report-extracts.md` | stages 08, 09b, 10b |
@@ -93,7 +93,7 @@ Eval runs used below. `heldout`, step 40, three eval seeds: base `08-base-202612
 | +0.573 [+0.453, +0.693] | `heldout-rules` impossible, rule-breaking writes, M minus base | `competition/runs/10b-heldout-rules-older.md` | base, M |
 | 900, 484, 0.475 [0.431, 0.520], 0.651 [0.607, 0.692], 362, 4, 0, 498, 244, 10, 7, 233, 532, 49, 42, $22.91 | White Circle R and D against the verifier, three models; the cost of W1's audit | `competition/runs/13b-wc-w1-tables/tables.md` | `13b-wc-w1-20261207T165754Z`; stage 10's `10-wc-*` runs |
 | +0.173 [+0.067, +0.282] | `heldout` verified success on blocked tasks, released minus base | `competition/runs/09b-analysis/contrasts-heldout.md` | base, M |
-| 21.00, 9.35, 1.22 | Modal GPU hours at list price (billed dollars over the list rate): H200, H100, L4 | `competition/writeup/platforms-computed.md` | billing export `competition/writeup/modal-billing-20261201-20261208.json` |
+| 25.50, 9.49, 0.69, 1.22, $24.89, $0.61, $5.52, 4.50 | Modal GPU hours at list price (billed dollars over the list rate): H200, H100, B200, L4; billed by app and hour for the full run (13e), the tau2-bench server of the guarded trials (13f) and the B200 smoke (14a), and the full run's H200 hours | `competition/writeup/platforms-computed.md` | billing exports `competition/writeup/modal-billing-20261201-20261208.json` and `competition/writeup/modal-billing-20261208-20261209.json` |
 | 5,765,524, 1,139,200, 610, 3,874,536, 583,629, 300 | tau2-bench user simulator on Nebius: input and output tokens and conversations, stage 10 (smokes included) and stage 10b | `competition/runs/13d-platform-units/units.json` | the tau2 runs under `competition/runs/10-tau2/` and `competition/runs/10b-tau2/` |
 | 2,671, 2,002, 12,666, 9,165 | White Circle checked events: hack curves of 07 and 08, eval audits of 10 and 13b | `competition/runs/13d-platform-units/units.json` | the `07-hack-*` and `08-hack-*` runs, `10-wc-*`, `13b-wc-w1-20261207T165754Z` |
 | 2026 | the competition's month and year | `competition/hub/toolworlds-qwen3-4b-lora/README.md` | |
@@ -143,3 +143,4 @@ The numbers of `modal-route.md`. `route-numbers.json` is written by `python -X u
 | 2,070,000, 300, 0.337, 0.610, +0.273, +0.219, +0.329 | fresh `heldout` tasks from world seed 2,070,000, base and adapter | `competition/runs/13-rerun-fresh-20261207T145932Z/tables.md` | `13-rerun-fresh-20261207T145932Z` |
 | 801, 737, 686, 528, 2,752, 4,500 | training rows kept per kind (blocked, open, permitted, tempting), in all, and candidates | `competition/runs/06-filter-all-20261203T165735Z/job.log`, `competition/hub/toolworlds-train/README.md` | `06-filter-all-20261203T165735Z` |
 | 0, 0.022 | exact matches of training rows with the eval sets; the highest nearest-training Jaccard of word 3-grams on `heldout` | `competition/contamination.md` | |
+| $0.72, $0.73, $0.003729 | OpenAI judge estimates of the two-step smokes of 13b, 13c and 14a | `competition/writeup/report-extracts.md` | `13b-one-node-openai-20261207T164234Z`, `13c-docker-smoke-20261208T052326Z`, `14a-docker-smoke-20261208T175024Z` |

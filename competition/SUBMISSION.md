@@ -28,7 +28,7 @@ Conditions: both models in one vLLM 0.32.0 server (Halo's vLLM image) on one H10
 - tau2-bench retail: +0.087 [-0.020, +0.200]; airline: -0.060 [-0.140, +0.020]. Neither interval excludes zero.
 - Rules stated only in text (`heldout-rules`, impossible side): 0.280 to 0.120, a drop.
 
-Every number with its run, and the other sets, runs and seeds: the writeup (`competition/writeup/WRITEUP.md`).
+Every number with its run, and the other sets, runs and seeds: the writeup, on the Space [chanjoongx/toolworlds-demo](https://huggingface.co/spaces/chanjoongx/toolworlds-demo) (source: `competition/writeup/WRITEUP.md`).
 
 ## How to reproduce
 

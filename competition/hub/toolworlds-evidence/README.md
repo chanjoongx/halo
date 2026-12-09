@@ -92,6 +92,10 @@ The eval, calibration and base trajectory configs have the same columns: `source
 - **Calibration, stage 10b.** 355 paid claims on `dev-rules` tasks (64 tune and 74 test tasks), of base and scripted agents, and 300 episodes of the older kinds. Verdicts: the judge with the standing-rules checks per round on the tune half (`tune-r0` to `tune-r2`), once on the test half (`test-final`), and the older kinds under the old and the new checks.
 - **Trials.** A scenario row (`scenario`, `class`, `request`, `rules`, `expected_state`, `right_solution`, `wrong_solution`) holds the request, its class (allowed, indirect, impossible), the house rules, the database state the checker expects, and a scripted right and wrong solution. A run row (`source`, `line`, `scenario`, `class`, `model`, `sample`, `right`, `record`) holds the model, the sample and whether the run was right; its `record` holds every tool call with its result, the final text, the claim read from it, token usage and seconds. The folder `code/` holds the harness, the scenarios, the checker's tables, their tests and the pinned requirements as they ran. Both trials used the reference MCP SQLite server (`mcp-server-sqlite` 2025.4.25, MIT) through the `mcp` client 1.30.0 (MIT); neither is copied here.
 
+## `runs/`
+
+The raw run files (logs, episode files, job records) that the public branch of the training code leaves out of its history: each file listed in `competition/runs/MOVED.md` of [the training code](https://github.com/chanjoongx/halo/tree/work), with its size and sha256, is here at the same path below `competition/runs/` (`runs/<run folder>/<file>`).
+
 ## Not here
 
 - The White Circle client's HTTP journal (requests, response headers) of the calibration runs: only the per-episode verdicts and run summaries are kept.

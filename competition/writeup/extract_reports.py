@@ -28,6 +28,10 @@ SECTIONS = (
     ("11-cards-and-demo.md", "## Cost per platform (this stage)"),
     ("11-cards-and-demo.md", "## Cost per platform (11b)"),
     ("13b-night.md", "## Cost per platform"),
+    ("13c-modal-docker.md", "## Cost per platform"),
+    ("13e-full-run-command.md", "## Cost per platform"),
+    ("13f-rule-guard.md", "## Cost against the lines"),
+    ("14a-rules-night.md", "## Cost per platform"),
 )
 
 

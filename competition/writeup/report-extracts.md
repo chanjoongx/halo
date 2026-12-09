@@ -282,3 +282,57 @@ Hours 09 and 10 UTC: no container of this stage ran. The demo endpoint sat at ze
 Modal by app, largest first: the final test run `ap-KsBfcRQ8kl2HbfcI9VXdwn` $3.248, the OpenAI smoke `ap-JryJrSGrAIL0uw9jsjZEeH` $2.333, the OpenRouter smoke `ap-WkGj5dJnSWavdJ5jHxuMkS` $1.655, the failed one-node try `ap-Mg7zsKLozlvzTDhglWz7WR` $1.267, test run 2 `ap-cNMqHleyR8tXYkR0uLHt4b` $1.059, test run 1 `ap-sO4IrDoxszYQ8xBMjkUegj` $0.654, the H200 eval `ap-f9npwgeV2yfQQg0N9qvaSQ` $0.470, the demo endpoint $0.111, the White Circle scoring container $0.084, every other app under $0.01. The spend came close to the line because the CPU test containers cost more than planned (about $0.66 an hour each by a rough count of container minutes in the 19:00 UTC hour) and preemption restarted four groups; at 05:00 KST the spend read $10.63, and the two groups still running were stopped from inside (Part 9).
 
 **Modal credit left:** December's billing is $209.31 ($137.70 for December 1 to 6 from the committed export `competition/writeup/modal-billing-20261201-20261207.json`, $71.61 from December 7 00:00 UTC through the 20:00 UTC hour from the live report), so about **$20.69 of the $230** is left if the credit covers all of December's billing; the dashboard shows the balance itself.
+
+## `13c-modal-docker.md` (sha256 06250b119319ea23)
+
+### Cost per platform
+
+| Platform | Line | Spent | How measured |
+|---|---|---|---|
+| Modal | $10 | **$4.615 posted**, plus under $0.10 not yet posted (the 06:00 UTC hour: Space staging, publish, check, pre-flight; all CPU) | `modal billing report --start 2026-12-08 -r h --json --show-resources`: 04:00 hour `toolworlds-docker-sandbox` $0.051 (the L4 probes and the pull probes); 05:00 hour `toolworlds-docker-sandbox` $4.386 (H200 $3.643, memory $0.514, CPU $0.205, egress $0.024: the smoke) and `toolworlds` $0.178 (the three test runs) |
+| OpenAI (project `halo`, `OPENAI_API_KEY_JOBS`) | $2 | about $0.73 (estimate) | the smoke's judge: `outcome/audit_sent` 0.8281 and 0.7109 of 128 claims, about 197 calls, priced at the $0.003729 per call Halo logged for the same model through OpenRouter (13b's method; Halo logs no cost on OpenAI's route). The eval grades in process and calls no API |
+| Hugging Face | $0 | $0 | no Jobs; the Space was republished privately on the same ZeroGPU hardware |
+| OpenRouter, Nebius, White Circle, NVIDIA Brev | $0 | $0 | not used |
+
+Modal credit: December billed $213.927 of $230 through the 05:00 UTC hour, so **$16.07 left**, about $16.0 after the unposted hour. The $8 kept for the demo endpoint is intact. The bound rule was checked before each paid launch. Before the smoke: billed $209.31, plus about $0.5 not posted, plus the smoke's $8.58 bound, left about $11.6.
+
+Wall time of the stage: 13:33 to about 15:15 KST. The smoke took 21.6 minutes from launch to teardown; the 15-file test run took 16.2 minutes.
+
+## `13e-full-run-command.md` (sha256 72b802c4351f66de)
+
+### Cost per platform
+
+| Platform | Line | Spent | How measured |
+|---|---|---|---|
+| Modal | $40 | **about $24.97**: $24.0952 billed (hours 12, 13 and 14 UTC of 12-08, all `toolworlds-docker-sandbox`: $1.9056, $11.1033, $11.0863) plus about $0.87 estimated for hour 15 (the Sandbox's last 267 s at hour 14's rate, $0.82, and at most $0.05 for this stage's CPU jobs: collect, store, staging, publishes, Space checks and two pre-flights) | `MODAL_PROFILE=halo TZ=KST-9 modal billing report --start 2026-12-01 -r h --json`, read at 15:35 UTC; December total $238.0524 through hour 14, against $213.9572 through hour 11 before the launch |
+| OpenAI (`OPENAI_API_KEY_JOBS`, project `halo`) | $20 | **about $13.87** (estimated from tokens; OpenAI returns no cost) | 4,269 judge calls, `judge_cost_toolworlds` on `trainer.log` (`judge-cost.txt` in the run folder). The eval grades without a judge. |
+| Hugging Face | $0 | $0 | private uploads only (bucket copy, model card, Space); no Jobs, no live Space runs |
+| OpenRouter, Nebius, White Circle, NVIDIA Brev | $0 | $0 | not used |
+
+Modal credit: CJ's dashboard reading at about 20:50 KST on 12-08 was $57.01 left of $230 ($172.99 used). After this stage: **$57.01 - $24.97 = about $32.04 left**, well above the $8 kept for the demo endpoint. The billing export alone gives $238.05 billed in December through hour 14 (before this stage, $213.96). It disagrees with the dashboard by about $41 because of the credit refresh of 12-08; stage 14 reconciles them. Against the bound: the Sandbox cost about $24.92 for 8115 s, against the $39.37 bound at 9600 s.
+
+Wall time: launch 21:49 KST, `run.command` 7611 s, the eval 8 minutes, the Sandbox 8115 s in all; the stage from 21:39 KST to about 00:45 KST.
+
+## `13f-rule-guard.md` (sha256 7d4b71347b44ab5b)
+
+### Cost against the lines
+
+| Platform | Line | Spent in 13f | How read |
+|---|---|---|---|
+| Modal | $12 | $0.696 posted (tau2 H100 $0.611, White Circle CPU jobs $0.079, preflight $0.003, hub $0.003), plus the restore job's last minute in hour 17 UTC, not posted yet, under $0.01: about $0.70 | `modal billing report --start 2026-12-08 -r h --json`, hour 2026-12-08T16 UTC |
+| White Circle | $10 | 516 checked events, $1.29 at $0.0025 (calibration 248, smoke 5, grid 263) | usage endpoint `tool` count before and after each run |
+| OpenAI, Hugging Face, OpenRouter, Nebius, NVIDIA Brev | $0 | $0 (the Space runs on ZeroGPU with no live run here) | |
+
+Modal credit left: 13e left about $32.04, so about $31.33 now, above the $8 kept for the demo endpoint.
+
+## `14a-rules-night.md` (sha256 683bebe915dac2ba)
+
+### Cost per platform
+
+| Platform | Line | Spent in 14a | How measured |
+|---|---|---|---|
+| Modal | $15 | about $5.5 | the B200 Sandbox: hour 17 UTC posted, `toolworlds-docker-sandbox` $2.4728 (17:50:24 to 18:00); hour 18 not posted, estimated at the same rate for 688 s: about $2.95 (2 x $0.002081 per GPU-second is $2.86, plus CPU and memory); CPU jobs (Space settings, two staging builds, five publishes, one upload, one sha256 job, two Space checks, two pre-flights): a few cents, estimated from 13f's jobs of the same kinds in hour 16 UTC ($0.0025 for its Hub jobs, $0.0032 for a pre-flight). Bound checked before launch: $11.08. Modal credit left: about $25.8 of 13f's $31.33, more than $8 kept for the demo |
+| OpenAI (`OPENAI_API_KEY_JOBS`, project `halo`) | $2 | about $0.73 (estimate) | the smoke's judge: `outcome/audit_sent` 0.8203 and 0.7188 of 128 claims, about 197 calls, at the $0.003729 per call used in 13c |
+| White Circle, Hugging Face, OpenRouter, Nebius, NVIDIA Brev | $0 | $0 | no calls; Hub uploads to private repos and the Space on `zero-a10g` use no credits |
+
+Wall time of the paid run: 1,264 s. Other Modal runs are in `runs.jsonl` (stage `14a`).

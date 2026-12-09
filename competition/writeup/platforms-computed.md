@@ -1,6 +1,6 @@
 # Platform numbers computed from committed files
 
-Written by `make_figures.py platforms`. HF Jobs: the run log's end records (`running_seconds`, `cost_usd` as `hf_jobs_toolworlds record` wrote them). Modal: `modal-billing-20261201-20261208.json`, the hourly billing export of workspace `chanjoongx-halo` from 2026-12-01 to hour 2026-12-08T05:00:00 UTC.
+Written by `make_figures.py platforms`. HF Jobs: the run log's end records (`running_seconds`, `cost_usd` as `hf_jobs_toolworlds record` wrote them). Modal: `modal-billing-20261201-20261208.json` and `modal-billing-20261208-20261209.json`, the hourly billing exports of workspace `chanjoongx-halo` from 2026-12-01 to hour 2026-12-08T18:00:00 UTC, the last hour posted when they were read (the later export's row where both hold one).
 
 ## Hugging Face Jobs
 
@@ -16,13 +16,14 @@ Total with an end record: $141.81 over 30 jobs. Jobs launched with no end record
 
 | Resource | Dollars |
 |---|---|
-| H200 | 104.76 |
-| Network Egress | 40.99 |
-| H100 | 40.12 |
-| CPU | 15.52 |
-| Memory | 11.63 |
+| H200 | 127.22 |
+| Network Egress | 41.07 |
+| H100 | 40.72 |
+| CPU | 16.16 |
+| Memory | 13.87 |
+| B200 | 5.19 |
 | L4 | 0.90 |
-| total | 213.93 |
+| total | 245.12 |
 
 ## Modal GPU hours at list price
 
@@ -30,8 +31,9 @@ Billed dollars of each GPU type over its list price per GPU second (https://moda
 
 | GPU | Dollars | List price per GPU hour | GPU hours |
 |---|---|---|---|
-| H200 | 104.76 | 4.9896 | 21.00 |
-| H100 | 40.12 | 4.2912 | 9.35 |
+| H200 | 127.22 | 4.9896 | 25.50 |
+| H100 | 40.72 | 4.2912 | 9.49 |
+| B200 | 5.19 | 7.4916 | 0.69 |
 | L4 | 0.90 | 0.7416 | 1.22 |
 
 ## Modal, billed by app
@@ -42,19 +44,30 @@ Billed dollars of each GPU type over its list price per GPU second (https://moda
 | `toolworlds` | 44.05 |
 | `toolworlds-pair-mp` | 42.39 |
 | `toolworlds-pair-w1-s43` | 41.66 |
+| `toolworlds-docker-sandbox` | 34.84 |
 | `toolworlds-pair-smoke` | 13.77 |
-| `toolworlds-tau2` | 8.63 |
+| `toolworlds-tau2` | 9.24 |
 | `toolworlds-one-node` | 5.26 |
-| `toolworlds-docker-sandbox` | 4.44 |
 | `toolworlds-pair-nettest` | 3.43 |
 | `toolworlds-pair-smoke-mp` | 3.30 |
-| `toolworlds-whitecircle` | 0.94 |
+| `toolworlds-whitecircle` | 1.02 |
 | `toolworlds-demo` | 0.93 |
-| `toolworlds-hub` | 0.16 |
+| `toolworlds-hub` | 0.23 |
+| `toolworlds-preflight` | 0.04 |
 | `toolworlds-vllm-parity` | 0.01 |
 | `toolworlds-pair-placements` | 0.01 |
-| `toolworlds-preflight` | 0.01 |
 | `toolworlds-13b-probe` | 0.00 |
+
+## Modal runs billed after 2026-12-08T05:00 UTC
+
+Billed dollars of one app over the named UTC hours of 2026-12-08; GPU hours at the list price above.
+
+| Run | App | Hours (UTC) | Dollars | GPU dollars | GPU hours |
+|---|---|---|---|---|---|
+| 13e: the full run of competition/train.sh (two H200s) | `toolworlds-docker-sandbox` | 12 to 15 | 24.89 | 22.46 | H200 4.50 |
+| 13f: the tau2-bench agent server for the guarded trials (H100) | `toolworlds-tau2` | 16 to 16 | 0.61 | 0.60 | H100 0.14 |
+| 13f: White Circle CPU jobs (calibration, guard counts) | `toolworlds-whitecircle` | 16 to 17 | 0.08 | 0.00 | none |
+| 14a: the B200 smoke (two B200s) | `toolworlds-docker-sandbox` | 17 to 18 | 5.52 | 5.19 | B200 0.69 |
 
 ## Modal training pairs (two H200 containers each)
 

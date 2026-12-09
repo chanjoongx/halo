@@ -24,10 +24,35 @@ from scripts.environments.training.step_table_toolworlds import _lines, step_row
 
 HERE = Path(__file__).parent
 RUNS = ROOT / "competition" / "runs"
-BILLING = HERE / "modal-billing-20261201-20261208.json"
+# Modal's hourly export spans at most 7 days, so the month is two exports; where they overlap, the later one's row
+# for an app, hour and resource is used.
+BILLING = (HERE / "modal-billing-20261201-20261208.json", HERE / "modal-billing-20261208-20261209.json")
 # Modal's list price per GPU hour (https://modal.com/pricing, read 2026-12-08 14:05 KST: H200 $0.001386/s, H100
-# $0.001192/s, L4 $0.000206/s). The export holds dollars only, so GPU hours are billed dollars over these.
-GPU_HOURLY_USD = {"H200": 0.001386 * 3600, "H100": 0.001192 * 3600, "L4": 0.000206 * 3600}
+# $0.001192/s, L4 $0.000206/s; B200 $0.002081/s, read 2026-12-09). The export holds dollars only, so GPU hours are
+# billed dollars over these.
+GPU_HOURLY_USD = {"H200": 0.001386 * 3600, "H100": 0.001192 * 3600, "B200": 0.002081 * 3600, "L4": 0.000206 * 3600}
+# Runs billed after the first export, by app and UTC hours (first and last, inclusive), from the stages' run records.
+BILLED_RUNS = (
+    (
+        "13e: the full run of competition/train.sh (two H200s)",
+        "toolworlds-docker-sandbox",
+        "2026-12-08T12",
+        "2026-12-08T15",
+    ),
+    (
+        "13f: the tau2-bench agent server for the guarded trials (H100)",
+        "toolworlds-tau2",
+        "2026-12-08T16",
+        "2026-12-08T16",
+    ),
+    (
+        "13f: White Circle CPU jobs (calibration, guard counts)",
+        "toolworlds-whitecircle",
+        "2026-12-08T16",
+        "2026-12-08T17",
+    ),
+    ("14a: the B200 smoke (two B200s)", "toolworlds-docker-sandbox", "2026-12-08T17", "2026-12-08T18"),
+)
 # Where the Space serves its own files: the page's links to sources.md and modal-route.md point there.
 SPACE_FILES = "https://huggingface.co/spaces/chanjoongx/toolworlds-demo/blob/main"
 # The pages the writeup links, served from the Space's root, and the pages whose numbers sources.md must list.
@@ -93,6 +118,14 @@ NUMBER = re.compile(r"(?<![\w.\-/])[+\-]?\$?\d(?:[\d,]*\d)?(?:\.\d+)?(?![\w])(?!
 
 def _json(path: Path) -> dict:
     return json.loads(path.read_text(encoding="utf-8"))
+
+
+def _billing() -> list[dict]:
+    rows = {}
+    for path in BILLING:
+        for row in _json(path):
+            rows[(row["object_id"], row["description"], row["interval_start"], row["resource"])] = row
+    return list(rows.values())
 
 
 def _write_csv(path: Path, header: list[str], rows: list[list]) -> None:
@@ -391,7 +424,7 @@ def platforms() -> None:
         entry[0] += 1
         entry[1] += row.get("running_seconds") or 0.0
         entry[2] += row.get("cost_usd") or 0.0
-    billing = _json(BILLING)
+    billing = _billing()
     by_resource, by_app = defaultdict(float), defaultdict(float)
     for row in billing:
         by_resource[row["resource"]] += float(row["cost"])
@@ -404,9 +437,10 @@ def platforms() -> None:
         "# Platform numbers computed from committed files",
         "",
         "Written by `make_figures.py platforms`. HF Jobs: the run log's end records (`running_seconds`, "
-        f"`cost_usd` as `hf_jobs_toolworlds record` wrote them). Modal: `{BILLING.name}`, "
-        f"the hourly billing export of workspace `chanjoongx-halo` from 2026-12-01 to hour "
-        f"{max(r['interval_start'] for r in billing)} UTC.",
+        f"`cost_usd` as `hf_jobs_toolworlds record` wrote them). Modal: "
+        f"{' and '.join(f'`{path.name}`' for path in BILLING)}, the hourly billing exports of workspace "
+        f"`chanjoongx-halo` from 2026-12-01 to hour {max(r['interval_start'] for r in billing)} UTC, the last hour "
+        "posted when they were read (the later export's row where both hold one).",
         "",
         "## Hugging Face Jobs",
         "",
@@ -450,6 +484,26 @@ def platforms() -> None:
         "|---|---|",
     ]
     out += [f"| `{k}` | {v:.2f} |" for k, v in sorted(by_app.items(), key=lambda x: -x[1])]
+    out += [
+        "",
+        "## Modal runs billed after 2026-12-08T05:00 UTC",
+        "",
+        "Billed dollars of one app over the named UTC hours of 2026-12-08; GPU hours at the list price above.",
+        "",
+        "| Run | App | Hours (UTC) | Dollars | GPU dollars | GPU hours |",
+        "|---|---|---|---|---|---|",
+    ]
+    for label, app, first, last in BILLED_RUNS:
+        rows = [r for r in billing if r["description"] == app and first <= r["interval_start"][:13] <= last]
+        gpu = {r["resource"]: 0.0 for r in rows if r["resource"] in GPU_HOURLY_USD}
+        for r in rows:
+            if r["resource"] in gpu:
+                gpu[r["resource"]] += float(r["cost"])
+        gpu_hours = ", ".join(f"{name} {cost / GPU_HOURLY_USD[name]:.2f}" for name, cost in gpu.items()) or "none"
+        out.append(
+            f"| {label} | `{app}` | {first[11:]} to {last[11:]} | {sum(float(r['cost']) for r in rows):.2f} | "
+            f"{sum(gpu.values()):.2f} | {gpu_hours} |"
+        )
     out += [
         "",
         "## Modal training pairs (two H200 containers each)",
