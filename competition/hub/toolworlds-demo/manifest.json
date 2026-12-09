@@ -1,5 +1,5 @@
 {
- "folder": "/mnt/halo/hub/staged/space-s18",
+ "folder": "/mnt/halo/hub/staged/space-s19",
  "files": {
   "BASE_REVISION": {
    "bytes": 41,
@@ -11,7 +11,7 @@
   },
   "TOOLWORLDS_COMMIT": {
    "bytes": 41,
-   "sha256": "3c9093478d8da8a92f87979fb9b99962d11085850d1d5e1f77e5789f60d7a050"
+   "sha256": "9a60e1641ff732578830c0e1fe05dbd6d8a2678cbb9ef53b9878a755e14a0a98"
   },
   "adapter/adapter_config.json": {
    "bytes": 1245,
@@ -90,8 +90,8 @@
    "sha256": "3d1dcbd85915324f2df3351ef6fea1bf63f1ef59f1bd6c01ea0b268a1d2e5c84"
   },
   "page.md": {
-   "bytes": 42641,
-   "sha256": "301e05ff2b57b8b934b13108b1fecdd5122edea53ca1c6e7c2838c54dd0b091c"
+   "bytes": 43217,
+   "sha256": "300a48b2c8b6db8a13d385f217e302bdb550f19f05ba9b3a41ea862cbfbcb28f"
   },
   "recorded.json": {
    "bytes": 266051,
@@ -102,8 +102,8 @@
    "sha256": "11197e257631a779c855e112e1196aa0bcb365dfb8b22d529c77cdf3aecc457e"
   },
   "sources.md": {
-   "bytes": 26426,
-   "sha256": "a662ff3e6c37750cc592c71b8bae6de1505cfa32f1be0029d7cda6179fba9c03"
+   "bytes": 26930,
+   "sha256": "ea2a0f9b98b52d2cdb96b5d131e9c32403dcc839bf9e3e5392084dcabaccbbdb"
   },
   "toolworlds/__init__.py": {
    "bytes": 289,
@@ -190,7 +190,7 @@
    "sha256": "5231efad681dde888a17af96ac738b0f2a89d24e6af4e5afb9eeb80c76bf1fe0"
   }
  },
- "bytes": 144646641,
+ "bytes": 144647721,
  "scan": {
   "patterns": {
    "hf_token": "\\bhf_[A-Za-z0-9]{30,}",
@@ -215,6 +215,7 @@
   "findings": 0,
   "by_pattern": {},
   "where": {},
+  "accepted": [],
   "reserved_emails_allowed": 0,
   "uuid_fields_for_review": {}
  }
