@@ -37,7 +37,13 @@ from huggingface_hub import HfApi, snapshot_download
 from huggingface_hub.errors import HfHubHTTPError
 
 from scripts.environments.hub.build_public_branch import EVIDENCE, RUNS, moved_rows
-from scripts.environments.hub.hub_repos import HUB_REPOS, OWNER, compare_repo, expected_hub
+from scripts.environments.hub.hub_repos import (
+    HUB_REPOS,
+    OWNER,
+    compare_repo,
+    expected_hub,
+    reject_public_replace,
+)
 from scripts.environments.inference.modal_toolworlds import (
     _ARCHIVE,
     CHECKOUT_ARCHIVE,
@@ -73,10 +79,6 @@ if modal.is_local() and os.environ.get("DEMO_PROXY_TOKEN_FILE"):
         proxy = json.load(handle)
     demo_values["DEMO_PROXY_TOKEN"] = f"{proxy['Modal-Key']}.{proxy['Modal-Secret']}"
 demo_key = modal.Secret.from_dict(demo_values)
-
-
-# The one public repo whose files a later stage may replace: the trajectory archive, repacked after the X post.
-REPLACEABLE_PUBLIC = "chanjoongx/toolworlds-trajectories"
 
 
 def _install_checkout() -> None:
@@ -200,10 +202,9 @@ def upload_folder(
     """Upload ``folder`` to the private repo ``repo_id`` when its files are exactly the manifest's, byte for byte;
     creates the repo private, and refuses one that is public. A Space runs on ``hardware``, one of the free kinds.
 
-    ``replace_public`` lets the stage-14 final repack replace the files of ``REPLACEABLE_PUBLIC`` after it went public;
-    it is refused for any other repo, and for that repo while it is still private."""
-    if replace_public and repo_id != REPLACEABLE_PUBLIC:
-        raise RuntimeError(f"{repo_id} is not {REPLACEABLE_PUBLIC}: refusing to replace files of a public repo")
+    ``replace_public`` replaces the files of a repo in ``REPLACEABLE_PUBLIC`` after it went public; it is refused for
+    any other repo, and for those while they are still private."""
+    reject_public_replace(repo_id, replace_public)
     if hardware not in FREE_SPACE_HARDWARE:
         raise RuntimeError(f"Space hardware {hardware!r} is not free: pick one of {FREE_SPACE_HARDWARE}")
     _install_checkout()
@@ -550,16 +551,26 @@ def build(command: str, label: str, stage: str) -> None:
 
 
 @app.local_entrypoint()
-def publish(repo: str, repo_type: str, folder: str, manifest: str, stage: str, hardware: str = "cpu-basic") -> None:
-    """Upload a staged folder whose scan manifest is committed at ``manifest`` (a path in the checkout)."""
+def publish(
+    repo: str,
+    repo_type: str,
+    folder: str,
+    manifest: str,
+    stage: str,
+    hardware: str = "cpu-basic",
+    replace_public: bool = False,
+) -> None:
+    """Upload a staged folder whose scan manifest is committed at ``manifest`` (a path in the checkout).
+    ``--replace-public`` replaces the files of a public repo in ``REPLACEABLE_PUBLIC``; see ``upload_folder``."""
+    reject_public_replace(repo, replace_public)
     with open(manifest, encoding="utf-8") as handle:
         spec = json.load(handle)
     if spec.get("scan", {}).get("findings") != 0:
         raise SystemExit(f"{manifest} records scan findings: fix them before publishing")
     started = datetime.datetime.now(datetime.UTC)
     message = f"Stage {stage}: {repo} from toolworlds commit {COMMIT[:8]}"
-    result = upload_folder.remote(repo, repo_type, folder, spec, message, hardware)
-    _record("hub-publish", started, {"manifest": manifest, **result}, stage)
+    result = upload_folder.remote(repo, repo_type, folder, spec, message, hardware, replace_public)
+    _record("hub-publish", started, {"manifest": manifest, "replace_public": replace_public, **result}, stage)
     print(json.dumps(result, indent=1))
 
 

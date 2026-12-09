@@ -20,8 +20,19 @@ HUB_REPOS = {
     "toolworlds-trajectories": "dataset",
     "toolworlds-demo": "space",
 }
+# The public repos whose files a later stage may replace, only with an explicit flag: the trajectory archive, repacked
+# after the X post, and the Space, whose writeup page changed after it went public.
+REPLACEABLE_PUBLIC = frozenset({f"{OWNER}/toolworlds-trajectories", f"{OWNER}/toolworlds-demo"})
 # The record of the trajectory archive on the Hub: its bytes and sha256.
 TRAJECTORIES_SUMMARY = "competition/runs/14-trajectories/summary.json"
+
+
+def reject_public_replace(repo_id: str, replace_public: bool) -> None:
+    """Raise when ``replace_public`` asks to replace the files of a repo outside ``REPLACEABLE_PUBLIC``."""
+    if replace_public and repo_id not in REPLACEABLE_PUBLIC:
+        raise RuntimeError(
+            f"{repo_id} is not one of {sorted(REPLACEABLE_PUBLIC)}: refusing to replace files of a public repo"
+        )
 
 
 def _show(path: str) -> bytes:
