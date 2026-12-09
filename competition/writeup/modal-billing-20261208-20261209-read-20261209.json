@@ -1,0 +1,2386 @@
+[
+  {
+    "object_id": "ap-8UZjw2O2FuWpDWV7zJlVNC",
+    "description": "toolworlds-docker-sandbox",
+    "environment": "main",
+    "interval_start": "2026-12-08T04:00:00",
+    "resource": "L4",
+    "cost": "0.01562225"
+  },
+  {
+    "object_id": "ap-8UZjw2O2FuWpDWV7zJlVNC",
+    "description": "toolworlds-docker-sandbox",
+    "environment": "main",
+    "interval_start": "2026-12-08T04:00:00",
+    "resource": "Network Egress",
+    "cost": "0.00000930"
+  },
+  {
+    "object_id": "ap-8UZjw2O2FuWpDWV7zJlVNC",
+    "description": "toolworlds-docker-sandbox",
+    "environment": "main",
+    "interval_start": "2026-12-08T04:00:00",
+    "resource": "Memory",
+    "cost": "0.00135111"
+  },
+  {
+    "object_id": "ap-8UZjw2O2FuWpDWV7zJlVNC",
+    "description": "toolworlds-docker-sandbox",
+    "environment": "main",
+    "interval_start": "2026-12-08T04:00:00",
+    "resource": "CPU",
+    "cost": "0.00199864"
+  },
+  {
+    "object_id": "ap-FvZPeXjHltr4hkpXZeh2Qf",
+    "description": "toolworlds-docker-sandbox",
+    "environment": "main",
+    "interval_start": "2026-12-08T04:00:00",
+    "resource": "L4",
+    "cost": "0.01068865"
+  },
+  {
+    "object_id": "ap-FvZPeXjHltr4hkpXZeh2Qf",
+    "description": "toolworlds-docker-sandbox",
+    "environment": "main",
+    "interval_start": "2026-12-08T04:00:00",
+    "resource": "Network Egress",
+    "cost": "0.00001481"
+  },
+  {
+    "object_id": "ap-FvZPeXjHltr4hkpXZeh2Qf",
+    "description": "toolworlds-docker-sandbox",
+    "environment": "main",
+    "interval_start": "2026-12-08T04:00:00",
+    "resource": "Memory",
+    "cost": "0.00092442"
+  },
+  {
+    "object_id": "ap-FvZPeXjHltr4hkpXZeh2Qf",
+    "description": "toolworlds-docker-sandbox",
+    "environment": "main",
+    "interval_start": "2026-12-08T04:00:00",
+    "resource": "CPU",
+    "cost": "0.00137691"
+  },
+  {
+    "object_id": "ap-qRcTXfNyETf9WRzdBwuLdW",
+    "description": "toolworlds-docker-sandbox",
+    "environment": "main",
+    "interval_start": "2026-12-08T04:00:00",
+    "resource": "Network Egress",
+    "cost": "0.00040543"
+  },
+  {
+    "object_id": "ap-qRcTXfNyETf9WRzdBwuLdW",
+    "description": "toolworlds-docker-sandbox",
+    "environment": "main",
+    "interval_start": "2026-12-08T04:00:00",
+    "resource": "Memory",
+    "cost": "0.00653103"
+  },
+  {
+    "object_id": "ap-qRcTXfNyETf9WRzdBwuLdW",
+    "description": "toolworlds-docker-sandbox",
+    "environment": "main",
+    "interval_start": "2026-12-08T04:00:00",
+    "resource": "CPU",
+    "cost": "0.01112312"
+  },
+  {
+    "object_id": "ap-zlwCjbrF9aIiSM4fB502fg",
+    "description": "toolworlds-docker-sandbox",
+    "environment": "main",
+    "interval_start": "2026-12-08T04:00:00",
+    "resource": "Network Egress",
+    "cost": "0.00003074"
+  },
+  {
+    "object_id": "ap-zlwCjbrF9aIiSM4fB502fg",
+    "description": "toolworlds-docker-sandbox",
+    "environment": "main",
+    "interval_start": "2026-12-08T04:00:00",
+    "resource": "Memory",
+    "cost": "0.00003333"
+  },
+  {
+    "object_id": "ap-zlwCjbrF9aIiSM4fB502fg",
+    "description": "toolworlds-docker-sandbox",
+    "environment": "main",
+    "interval_start": "2026-12-08T04:00:00",
+    "resource": "CPU",
+    "cost": "0.00096031"
+  },
+  {
+    "object_id": "ap-UWCB0I9tYwQBEoAnRTvOtu",
+    "description": "toolworlds-docker-sandbox",
+    "environment": "main",
+    "interval_start": "2026-12-08T05:00:00",
+    "resource": "Memory",
+    "cost": "0.00184893"
+  },
+  {
+    "object_id": "ap-UWCB0I9tYwQBEoAnRTvOtu",
+    "description": "toolworlds-docker-sandbox",
+    "environment": "main",
+    "interval_start": "2026-12-08T05:00:00",
+    "resource": "CPU",
+    "cost": "0.00136647"
+  },
+  {
+    "object_id": "ap-UWCB0I9tYwQBEoAnRTvOtu",
+    "description": "toolworlds-docker-sandbox",
+    "environment": "main",
+    "interval_start": "2026-12-08T05:00:00",
+    "resource": "H200",
+    "cost": "0.07207930"
+  },
+  {
+    "object_id": "ap-ZV8azycCzxKWJNFS6acn7d",
+    "description": "toolworlds",
+    "environment": "main",
+    "interval_start": "2026-12-08T05:00:00",
+    "resource": "Network Egress",
+    "cost": "0.00000433"
+  },
+  {
+    "object_id": "ap-ZV8azycCzxKWJNFS6acn7d",
+    "description": "toolworlds",
+    "environment": "main",
+    "interval_start": "2026-12-08T05:00:00",
+    "resource": "Memory",
+    "cost": "0.03823659"
+  },
+  {
+    "object_id": "ap-ZV8azycCzxKWJNFS6acn7d",
+    "description": "toolworlds",
+    "environment": "main",
+    "interval_start": "2026-12-08T05:00:00",
+    "resource": "CPU",
+    "cost": "0.11532109"
+  },
+  {
+    "object_id": "ap-bPUpHD4jalPMPaeQNBXwlU",
+    "description": "toolworlds",
+    "environment": "main",
+    "interval_start": "2026-12-08T05:00:00",
+    "resource": "Memory",
+    "cost": "0.00312888"
+  },
+  {
+    "object_id": "ap-bPUpHD4jalPMPaeQNBXwlU",
+    "description": "toolworlds",
+    "environment": "main",
+    "interval_start": "2026-12-08T05:00:00",
+    "resource": "CPU",
+    "cost": "0.00933500"
+  },
+  {
+    "object_id": "ap-c7MlMT3A4vNYA9mS0gZvaM",
+    "description": "toolworlds",
+    "environment": "main",
+    "interval_start": "2026-12-08T05:00:00",
+    "resource": "Memory",
+    "cost": "0.00313054"
+  },
+  {
+    "object_id": "ap-c7MlMT3A4vNYA9mS0gZvaM",
+    "description": "toolworlds",
+    "environment": "main",
+    "interval_start": "2026-12-08T05:00:00",
+    "resource": "CPU",
+    "cost": "0.00930294"
+  },
+  {
+    "object_id": "ap-qRcTXfNyETf9WRzdBwuLdW",
+    "description": "toolworlds-docker-sandbox",
+    "environment": "main",
+    "interval_start": "2026-12-08T05:00:00",
+    "resource": "Network Egress",
+    "cost": "0.00119069"
+  },
+  {
+    "object_id": "ap-qRcTXfNyETf9WRzdBwuLdW",
+    "description": "toolworlds-docker-sandbox",
+    "environment": "main",
+    "interval_start": "2026-12-08T05:00:00",
+    "resource": "Memory",
+    "cost": "0.07069789"
+  },
+  {
+    "object_id": "ap-qRcTXfNyETf9WRzdBwuLdW",
+    "description": "toolworlds-docker-sandbox",
+    "environment": "main",
+    "interval_start": "2026-12-08T05:00:00",
+    "resource": "CPU",
+    "cost": "0.03031616"
+  },
+  {
+    "object_id": "ap-thkGOXe8a8GXUvZnAazIIK",
+    "description": "toolworlds-docker-sandbox",
+    "environment": "main",
+    "interval_start": "2026-12-08T05:00:00",
+    "resource": "Network Egress",
+    "cost": "0.02080447"
+  },
+  {
+    "object_id": "ap-thkGOXe8a8GXUvZnAazIIK",
+    "description": "toolworlds-docker-sandbox",
+    "environment": "main",
+    "interval_start": "2026-12-08T05:00:00",
+    "resource": "Memory",
+    "cost": "0.23846376"
+  },
+  {
+    "object_id": "ap-thkGOXe8a8GXUvZnAazIIK",
+    "description": "toolworlds-docker-sandbox",
+    "environment": "main",
+    "interval_start": "2026-12-08T05:00:00",
+    "resource": "CPU",
+    "cost": "0.07995800"
+  },
+  {
+    "object_id": "ap-thkGOXe8a8GXUvZnAazIIK",
+    "description": "toolworlds-docker-sandbox",
+    "environment": "main",
+    "interval_start": "2026-12-08T05:00:00",
+    "resource": "H200",
+    "cost": "3.57062471"
+  },
+  {
+    "object_id": "ap-wR8JfsgV3A1pS8S1c5tNL9",
+    "description": "toolworlds-docker-sandbox",
+    "environment": "main",
+    "interval_start": "2026-12-08T05:00:00",
+    "resource": "Network Egress",
+    "cost": "0.00176555"
+  },
+  {
+    "object_id": "ap-wR8JfsgV3A1pS8S1c5tNL9",
+    "description": "toolworlds-docker-sandbox",
+    "environment": "main",
+    "interval_start": "2026-12-08T05:00:00",
+    "resource": "Memory",
+    "cost": "0.20305347"
+  },
+  {
+    "object_id": "ap-wR8JfsgV3A1pS8S1c5tNL9",
+    "description": "toolworlds-docker-sandbox",
+    "environment": "main",
+    "interval_start": "2026-12-08T05:00:00",
+    "resource": "CPU",
+    "cost": "0.09373533"
+  },
+  {
+    "object_id": "ap-4rERCR2wpksJWamhIh0IqR",
+    "description": "toolworlds-hub",
+    "environment": "main",
+    "interval_start": "2026-12-08T06:00:00",
+    "resource": "Network Egress",
+    "cost": "0.00000738"
+  },
+  {
+    "object_id": "ap-4rERCR2wpksJWamhIh0IqR",
+    "description": "toolworlds-hub",
+    "environment": "main",
+    "interval_start": "2026-12-08T06:00:00",
+    "resource": "Memory",
+    "cost": "0.00012445"
+  },
+  {
+    "object_id": "ap-4rERCR2wpksJWamhIh0IqR",
+    "description": "toolworlds-hub",
+    "environment": "main",
+    "interval_start": "2026-12-08T06:00:00",
+    "resource": "CPU",
+    "cost": "0.00036790"
+  },
+  {
+    "object_id": "ap-KmGyo6JCmwI8045JrXpph4",
+    "description": "toolworlds-hub",
+    "environment": "main",
+    "interval_start": "2026-12-08T06:00:00",
+    "resource": "Network Egress",
+    "cost": "0.00000501"
+  },
+  {
+    "object_id": "ap-KmGyo6JCmwI8045JrXpph4",
+    "description": "toolworlds-hub",
+    "environment": "main",
+    "interval_start": "2026-12-08T06:00:00",
+    "resource": "Memory",
+    "cost": "0.00007659"
+  },
+  {
+    "object_id": "ap-KmGyo6JCmwI8045JrXpph4",
+    "description": "toolworlds-hub",
+    "environment": "main",
+    "interval_start": "2026-12-08T06:00:00",
+    "resource": "CPU",
+    "cost": "0.00022641"
+  },
+  {
+    "object_id": "ap-j3ARMNLZ990RJiAuftUvU2",
+    "description": "toolworlds-hub",
+    "environment": "main",
+    "interval_start": "2026-12-08T06:00:00",
+    "resource": "Memory",
+    "cost": "0.00029781"
+  },
+  {
+    "object_id": "ap-j3ARMNLZ990RJiAuftUvU2",
+    "description": "toolworlds-hub",
+    "environment": "main",
+    "interval_start": "2026-12-08T06:00:00",
+    "resource": "CPU",
+    "cost": "0.00044020"
+  },
+  {
+    "object_id": "ap-lOvwOmX3hFALXY2W4X3MKX",
+    "description": "toolworlds-preflight",
+    "environment": "main",
+    "interval_start": "2026-12-08T06:00:00",
+    "resource": "Network Egress",
+    "cost": "0.00000449"
+  },
+  {
+    "object_id": "ap-lOvwOmX3hFALXY2W4X3MKX",
+    "description": "toolworlds-preflight",
+    "environment": "main",
+    "interval_start": "2026-12-08T06:00:00",
+    "resource": "Memory",
+    "cost": "0.00081945"
+  },
+  {
+    "object_id": "ap-lOvwOmX3hFALXY2W4X3MKX",
+    "description": "toolworlds-preflight",
+    "environment": "main",
+    "interval_start": "2026-12-08T06:00:00",
+    "resource": "CPU",
+    "cost": "0.00242742"
+  },
+  {
+    "object_id": "ap-5gi6KEuDXwcpgyPDEw5ihe",
+    "description": "toolworlds-hub",
+    "environment": "main",
+    "interval_start": "2026-12-08T11:00:00",
+    "resource": "Network Egress",
+    "cost": "0.00000814"
+  },
+  {
+    "object_id": "ap-5gi6KEuDXwcpgyPDEw5ihe",
+    "description": "toolworlds-hub",
+    "environment": "main",
+    "interval_start": "2026-12-08T11:00:00",
+    "resource": "Memory",
+    "cost": "0.00010667"
+  },
+  {
+    "object_id": "ap-5gi6KEuDXwcpgyPDEw5ihe",
+    "description": "toolworlds-hub",
+    "environment": "main",
+    "interval_start": "2026-12-08T11:00:00",
+    "resource": "CPU",
+    "cost": "0.00031534"
+  },
+  {
+    "object_id": "ap-924AVKLe9lo3lXtRaWcjHb",
+    "description": "toolworlds-hub",
+    "environment": "main",
+    "interval_start": "2026-12-08T11:00:00",
+    "resource": "Network Egress",
+    "cost": "0.00000186"
+  },
+  {
+    "object_id": "ap-924AVKLe9lo3lXtRaWcjHb",
+    "description": "toolworlds-hub",
+    "environment": "main",
+    "interval_start": "2026-12-08T11:00:00",
+    "resource": "Memory",
+    "cost": "0.00247404"
+  },
+  {
+    "object_id": "ap-924AVKLe9lo3lXtRaWcjHb",
+    "description": "toolworlds-hub",
+    "environment": "main",
+    "interval_start": "2026-12-08T11:00:00",
+    "resource": "CPU",
+    "cost": "0.00365694"
+  },
+  {
+    "object_id": "ap-COYDV8rYsfVaBCDAu1vtuM",
+    "description": "toolworlds-hub",
+    "environment": "main",
+    "interval_start": "2026-12-08T11:00:00",
+    "resource": "Network Egress",
+    "cost": "0.00000571"
+  },
+  {
+    "object_id": "ap-COYDV8rYsfVaBCDAu1vtuM",
+    "description": "toolworlds-hub",
+    "environment": "main",
+    "interval_start": "2026-12-08T11:00:00",
+    "resource": "Memory",
+    "cost": "0.00010712"
+  },
+  {
+    "object_id": "ap-COYDV8rYsfVaBCDAu1vtuM",
+    "description": "toolworlds-hub",
+    "environment": "main",
+    "interval_start": "2026-12-08T11:00:00",
+    "resource": "CPU",
+    "cost": "0.00031667"
+  },
+  {
+    "object_id": "ap-F6ufhLk3eAkylIvjhSlC4r",
+    "description": "toolworlds-hub",
+    "environment": "main",
+    "interval_start": "2026-12-08T11:00:00",
+    "resource": "Network Egress",
+    "cost": "6.7E-7"
+  },
+  {
+    "object_id": "ap-F6ufhLk3eAkylIvjhSlC4r",
+    "description": "toolworlds-hub",
+    "environment": "main",
+    "interval_start": "2026-12-08T11:00:00",
+    "resource": "Memory",
+    "cost": "0.00024890"
+  },
+  {
+    "object_id": "ap-F6ufhLk3eAkylIvjhSlC4r",
+    "description": "toolworlds-hub",
+    "environment": "main",
+    "interval_start": "2026-12-08T11:00:00",
+    "resource": "CPU",
+    "cost": "0.00073580"
+  },
+  {
+    "object_id": "ap-Gt4oLlUV9Lxsl1KKTtaLVt",
+    "description": "toolworlds-hub",
+    "environment": "main",
+    "interval_start": "2026-12-08T11:00:00",
+    "resource": "Network Egress",
+    "cost": "0.00000426"
+  },
+  {
+    "object_id": "ap-Gt4oLlUV9Lxsl1KKTtaLVt",
+    "description": "toolworlds-hub",
+    "environment": "main",
+    "interval_start": "2026-12-08T11:00:00",
+    "resource": "Memory",
+    "cost": "0.00007659"
+  },
+  {
+    "object_id": "ap-Gt4oLlUV9Lxsl1KKTtaLVt",
+    "description": "toolworlds-hub",
+    "environment": "main",
+    "interval_start": "2026-12-08T11:00:00",
+    "resource": "CPU",
+    "cost": "0.00022643"
+  },
+  {
+    "object_id": "ap-KNO3ijLcTLNuc3MuqXtdoy",
+    "description": "toolworlds-preflight",
+    "environment": "main",
+    "interval_start": "2026-12-08T11:00:00",
+    "resource": "Network Egress",
+    "cost": "0.00000452"
+  },
+  {
+    "object_id": "ap-KNO3ijLcTLNuc3MuqXtdoy",
+    "description": "toolworlds-preflight",
+    "environment": "main",
+    "interval_start": "2026-12-08T11:00:00",
+    "resource": "Memory",
+    "cost": "0.00071112"
+  },
+  {
+    "object_id": "ap-KNO3ijLcTLNuc3MuqXtdoy",
+    "description": "toolworlds-preflight",
+    "environment": "main",
+    "interval_start": "2026-12-08T11:00:00",
+    "resource": "CPU",
+    "cost": "0.00210224"
+  },
+  {
+    "object_id": "ap-StsoGrDPkUeNgzI864mlyP",
+    "description": "toolworlds-hub",
+    "environment": "main",
+    "interval_start": "2026-12-08T11:00:00",
+    "resource": "Network Egress",
+    "cost": "6.0E-7"
+  },
+  {
+    "object_id": "ap-StsoGrDPkUeNgzI864mlyP",
+    "description": "toolworlds-hub",
+    "environment": "main",
+    "interval_start": "2026-12-08T11:00:00",
+    "resource": "Memory",
+    "cost": "0.00005865"
+  },
+  {
+    "object_id": "ap-StsoGrDPkUeNgzI864mlyP",
+    "description": "toolworlds-hub",
+    "environment": "main",
+    "interval_start": "2026-12-08T11:00:00",
+    "resource": "CPU",
+    "cost": "0.00017339"
+  },
+  {
+    "object_id": "ap-T8Ui6JRe57gb6rRFsSwJMQ",
+    "description": "toolworlds-hub",
+    "environment": "main",
+    "interval_start": "2026-12-08T11:00:00",
+    "resource": "Memory",
+    "cost": "0.00007113"
+  },
+  {
+    "object_id": "ap-T8Ui6JRe57gb6rRFsSwJMQ",
+    "description": "toolworlds-hub",
+    "environment": "main",
+    "interval_start": "2026-12-08T11:00:00",
+    "resource": "CPU",
+    "cost": "0.00010515"
+  },
+  {
+    "object_id": "ap-UcKSP9htbXWuHWTo10Eq9x",
+    "description": "toolworlds-hub",
+    "environment": "main",
+    "interval_start": "2026-12-08T11:00:00",
+    "resource": "Network Egress",
+    "cost": "0.00146755"
+  },
+  {
+    "object_id": "ap-UcKSP9htbXWuHWTo10Eq9x",
+    "description": "toolworlds-hub",
+    "environment": "main",
+    "interval_start": "2026-12-08T11:00:00",
+    "resource": "Memory",
+    "cost": "0.00020477"
+  },
+  {
+    "object_id": "ap-UcKSP9htbXWuHWTo10Eq9x",
+    "description": "toolworlds-hub",
+    "environment": "main",
+    "interval_start": "2026-12-08T11:00:00",
+    "resource": "CPU",
+    "cost": "0.00060535"
+  },
+  {
+    "object_id": "ap-UtgitPLhd6zC6tBFWQaBua",
+    "description": "toolworlds-hub",
+    "environment": "main",
+    "interval_start": "2026-12-08T11:00:00",
+    "resource": "Memory",
+    "cost": "0.00014222"
+  },
+  {
+    "object_id": "ap-UtgitPLhd6zC6tBFWQaBua",
+    "description": "toolworlds-hub",
+    "environment": "main",
+    "interval_start": "2026-12-08T11:00:00",
+    "resource": "CPU",
+    "cost": "0.00021022"
+  },
+  {
+    "object_id": "ap-WqLivoj5BrXxPyyZLg5kQm",
+    "description": "toolworlds-preflight",
+    "environment": "main",
+    "interval_start": "2026-12-08T11:00:00",
+    "resource": "Network Egress",
+    "cost": "0.00000460"
+  },
+  {
+    "object_id": "ap-WqLivoj5BrXxPyyZLg5kQm",
+    "description": "toolworlds-preflight",
+    "environment": "main",
+    "interval_start": "2026-12-08T11:00:00",
+    "resource": "Memory",
+    "cost": "0.00074667"
+  },
+  {
+    "object_id": "ap-WqLivoj5BrXxPyyZLg5kQm",
+    "description": "toolworlds-preflight",
+    "environment": "main",
+    "interval_start": "2026-12-08T11:00:00",
+    "resource": "CPU",
+    "cost": "0.00220734"
+  },
+  {
+    "object_id": "ap-YRbRFXfTsDWRl6REo6wcut",
+    "description": "toolworlds-hub",
+    "environment": "main",
+    "interval_start": "2026-12-08T11:00:00",
+    "resource": "Network Egress",
+    "cost": "0.00000849"
+  },
+  {
+    "object_id": "ap-YRbRFXfTsDWRl6REo6wcut",
+    "description": "toolworlds-hub",
+    "environment": "main",
+    "interval_start": "2026-12-08T11:00:00",
+    "resource": "Memory",
+    "cost": "0.00042667"
+  },
+  {
+    "object_id": "ap-YRbRFXfTsDWRl6REo6wcut",
+    "description": "toolworlds-hub",
+    "environment": "main",
+    "interval_start": "2026-12-08T11:00:00",
+    "resource": "CPU",
+    "cost": "0.00126134"
+  },
+  {
+    "object_id": "ap-Ymuiz5rcMSS1MfJ0elRaVu",
+    "description": "toolworlds-hub",
+    "environment": "main",
+    "interval_start": "2026-12-08T11:00:00",
+    "resource": "Network Egress",
+    "cost": "0.00000282"
+  },
+  {
+    "object_id": "ap-Ymuiz5rcMSS1MfJ0elRaVu",
+    "description": "toolworlds-hub",
+    "environment": "main",
+    "interval_start": "2026-12-08T11:00:00",
+    "resource": "Memory",
+    "cost": "0.00030738"
+  },
+  {
+    "object_id": "ap-Ymuiz5rcMSS1MfJ0elRaVu",
+    "description": "toolworlds-hub",
+    "environment": "main",
+    "interval_start": "2026-12-08T11:00:00",
+    "resource": "CPU",
+    "cost": "0.00090870"
+  },
+  {
+    "object_id": "ap-couYdXZHuiSsp77gznKFvv",
+    "description": "toolworlds-hub",
+    "environment": "main",
+    "interval_start": "2026-12-08T11:00:00",
+    "resource": "Memory",
+    "cost": "0.00027763"
+  },
+  {
+    "object_id": "ap-couYdXZHuiSsp77gznKFvv",
+    "description": "toolworlds-hub",
+    "environment": "main",
+    "interval_start": "2026-12-08T11:00:00",
+    "resource": "CPU",
+    "cost": "0.00041037"
+  },
+  {
+    "object_id": "ap-guKhCOKzXmIEutc9WtlD7S",
+    "description": "toolworlds-preflight",
+    "environment": "main",
+    "interval_start": "2026-12-08T11:00:00",
+    "resource": "Network Egress",
+    "cost": "0.00000463"
+  },
+  {
+    "object_id": "ap-guKhCOKzXmIEutc9WtlD7S",
+    "description": "toolworlds-preflight",
+    "environment": "main",
+    "interval_start": "2026-12-08T11:00:00",
+    "resource": "Memory",
+    "cost": "0.00080001"
+  },
+  {
+    "object_id": "ap-guKhCOKzXmIEutc9WtlD7S",
+    "description": "toolworlds-preflight",
+    "environment": "main",
+    "interval_start": "2026-12-08T11:00:00",
+    "resource": "CPU",
+    "cost": "0.00236501"
+  },
+  {
+    "object_id": "ap-h484sXzUs2hV4hR66VdTce",
+    "description": "toolworlds-hub",
+    "environment": "main",
+    "interval_start": "2026-12-08T11:00:00",
+    "resource": "Memory",
+    "cost": "0.00023548"
+  },
+  {
+    "object_id": "ap-h484sXzUs2hV4hR66VdTce",
+    "description": "toolworlds-hub",
+    "environment": "main",
+    "interval_start": "2026-12-08T11:00:00",
+    "resource": "CPU",
+    "cost": "0.00034807"
+  },
+  {
+    "object_id": "ap-iLmH8YyPJOy9X28TyW51vL",
+    "description": "toolworlds-hub",
+    "environment": "main",
+    "interval_start": "2026-12-08T11:00:00",
+    "resource": "Network Egress",
+    "cost": "9.3E-7"
+  },
+  {
+    "object_id": "ap-iLmH8YyPJOy9X28TyW51vL",
+    "description": "toolworlds-hub",
+    "environment": "main",
+    "interval_start": "2026-12-08T11:00:00",
+    "resource": "Memory",
+    "cost": "0.00019556"
+  },
+  {
+    "object_id": "ap-iLmH8YyPJOy9X28TyW51vL",
+    "description": "toolworlds-hub",
+    "environment": "main",
+    "interval_start": "2026-12-08T11:00:00",
+    "resource": "CPU",
+    "cost": "0.00057812"
+  },
+  {
+    "object_id": "ap-mxnrYZKnj7nQFuZtukmPFV",
+    "description": "toolworlds-hub",
+    "environment": "main",
+    "interval_start": "2026-12-08T11:00:00",
+    "resource": "Network Egress",
+    "cost": "0.00000390"
+  },
+  {
+    "object_id": "ap-mxnrYZKnj7nQFuZtukmPFV",
+    "description": "toolworlds-hub",
+    "environment": "main",
+    "interval_start": "2026-12-08T11:00:00",
+    "resource": "Memory",
+    "cost": "0.00001778"
+  },
+  {
+    "object_id": "ap-mxnrYZKnj7nQFuZtukmPFV",
+    "description": "toolworlds-hub",
+    "environment": "main",
+    "interval_start": "2026-12-08T11:00:00",
+    "resource": "CPU",
+    "cost": "0.00005256"
+  },
+  {
+    "object_id": "ap-lXZYFCmhIgluJOW3LpKqOq",
+    "description": "toolworlds-docker-sandbox",
+    "environment": "main",
+    "interval_start": "2026-12-08T12:00:00",
+    "resource": "Network Egress",
+    "cost": "0.01502945"
+  },
+  {
+    "object_id": "ap-lXZYFCmhIgluJOW3LpKqOq",
+    "description": "toolworlds-docker-sandbox",
+    "environment": "main",
+    "interval_start": "2026-12-08T12:00:00",
+    "resource": "Memory",
+    "cost": "0.08787635"
+  },
+  {
+    "object_id": "ap-lXZYFCmhIgluJOW3LpKqOq",
+    "description": "toolworlds-docker-sandbox",
+    "environment": "main",
+    "interval_start": "2026-12-08T12:00:00",
+    "resource": "CPU",
+    "cost": "0.03952286"
+  },
+  {
+    "object_id": "ap-lXZYFCmhIgluJOW3LpKqOq",
+    "description": "toolworlds-docker-sandbox",
+    "environment": "main",
+    "interval_start": "2026-12-08T12:00:00",
+    "resource": "H200",
+    "cost": "1.76313531"
+  },
+  {
+    "object_id": "ap-lXZYFCmhIgluJOW3LpKqOq",
+    "description": "toolworlds-docker-sandbox",
+    "environment": "main",
+    "interval_start": "2026-12-08T13:00:00",
+    "resource": "Network Egress",
+    "cost": "0.00100657"
+  },
+  {
+    "object_id": "ap-lXZYFCmhIgluJOW3LpKqOq",
+    "description": "toolworlds-docker-sandbox",
+    "environment": "main",
+    "interval_start": "2026-12-08T13:00:00",
+    "resource": "Memory",
+    "cost": "0.93066272"
+  },
+  {
+    "object_id": "ap-lXZYFCmhIgluJOW3LpKqOq",
+    "description": "toolworlds-docker-sandbox",
+    "environment": "main",
+    "interval_start": "2026-12-08T13:00:00",
+    "resource": "CPU",
+    "cost": "0.19166418"
+  },
+  {
+    "object_id": "ap-lXZYFCmhIgluJOW3LpKqOq",
+    "description": "toolworlds-docker-sandbox",
+    "environment": "main",
+    "interval_start": "2026-12-08T13:00:00",
+    "resource": "H200",
+    "cost": "9.97999874"
+  },
+  {
+    "object_id": "ap-lXZYFCmhIgluJOW3LpKqOq",
+    "description": "toolworlds-docker-sandbox",
+    "environment": "main",
+    "interval_start": "2026-12-08T14:00:00",
+    "resource": "Network Egress",
+    "cost": "0.00105013"
+  },
+  {
+    "object_id": "ap-lXZYFCmhIgluJOW3LpKqOq",
+    "description": "toolworlds-docker-sandbox",
+    "environment": "main",
+    "interval_start": "2026-12-08T14:00:00",
+    "resource": "Memory",
+    "cost": "0.91485736"
+  },
+  {
+    "object_id": "ap-lXZYFCmhIgluJOW3LpKqOq",
+    "description": "toolworlds-docker-sandbox",
+    "environment": "main",
+    "interval_start": "2026-12-08T14:00:00",
+    "resource": "CPU",
+    "cost": "0.19043926"
+  },
+  {
+    "object_id": "ap-lXZYFCmhIgluJOW3LpKqOq",
+    "description": "toolworlds-docker-sandbox",
+    "environment": "main",
+    "interval_start": "2026-12-08T14:00:00",
+    "resource": "H200",
+    "cost": "9.98000207"
+  },
+  {
+    "object_id": "ap-15ptffmrITDdc6XxwVq0Ne",
+    "description": "toolworlds-hub",
+    "environment": "main",
+    "interval_start": "2026-12-08T15:00:00",
+    "resource": "Network Egress",
+    "cost": "0.00000869"
+  },
+  {
+    "object_id": "ap-15ptffmrITDdc6XxwVq0Ne",
+    "description": "toolworlds-hub",
+    "environment": "main",
+    "interval_start": "2026-12-08T15:00:00",
+    "resource": "Memory",
+    "cost": "0.00016318"
+  },
+  {
+    "object_id": "ap-15ptffmrITDdc6XxwVq0Ne",
+    "description": "toolworlds-hub",
+    "environment": "main",
+    "interval_start": "2026-12-08T15:00:00",
+    "resource": "CPU",
+    "cost": "0.00048239"
+  },
+  {
+    "object_id": "ap-2RnZIWPzI5n8CHamxCO2s8",
+    "description": "toolworlds-hub",
+    "environment": "main",
+    "interval_start": "2026-12-08T15:00:00",
+    "resource": "Network Egress",
+    "cost": "0.00001736"
+  },
+  {
+    "object_id": "ap-2RnZIWPzI5n8CHamxCO2s8",
+    "description": "toolworlds-hub",
+    "environment": "main",
+    "interval_start": "2026-12-08T15:00:00",
+    "resource": "Memory",
+    "cost": "0.00010556"
+  },
+  {
+    "object_id": "ap-2RnZIWPzI5n8CHamxCO2s8",
+    "description": "toolworlds-hub",
+    "environment": "main",
+    "interval_start": "2026-12-08T15:00:00",
+    "resource": "CPU",
+    "cost": "0.00031205"
+  },
+  {
+    "object_id": "ap-5whVsJ4BkDTdxKejuppN7A",
+    "description": "toolworlds-hub",
+    "environment": "main",
+    "interval_start": "2026-12-08T15:00:00",
+    "resource": "Network Egress",
+    "cost": "0.02587913"
+  },
+  {
+    "object_id": "ap-5whVsJ4BkDTdxKejuppN7A",
+    "description": "toolworlds-hub",
+    "environment": "main",
+    "interval_start": "2026-12-08T15:00:00",
+    "resource": "Memory",
+    "cost": "0.00017531"
+  },
+  {
+    "object_id": "ap-5whVsJ4BkDTdxKejuppN7A",
+    "description": "toolworlds-hub",
+    "environment": "main",
+    "interval_start": "2026-12-08T15:00:00",
+    "resource": "CPU",
+    "cost": "0.00051825"
+  },
+  {
+    "object_id": "ap-6MAfMzTiJ0zssGzPEw0aSD",
+    "description": "toolworlds-hub",
+    "environment": "main",
+    "interval_start": "2026-12-08T15:00:00",
+    "resource": "Network Egress",
+    "cost": "0.00000572"
+  },
+  {
+    "object_id": "ap-6MAfMzTiJ0zssGzPEw0aSD",
+    "description": "toolworlds-hub",
+    "environment": "main",
+    "interval_start": "2026-12-08T15:00:00",
+    "resource": "Memory",
+    "cost": "0.00007374"
+  },
+  {
+    "object_id": "ap-6MAfMzTiJ0zssGzPEw0aSD",
+    "description": "toolworlds-hub",
+    "environment": "main",
+    "interval_start": "2026-12-08T15:00:00",
+    "resource": "CPU",
+    "cost": "0.00021799"
+  },
+  {
+    "object_id": "ap-BgfL2OD1znHqA6lEHkxFXE",
+    "description": "toolworlds-hub",
+    "environment": "main",
+    "interval_start": "2026-12-08T15:00:00",
+    "resource": "Network Egress",
+    "cost": "0.00000866"
+  },
+  {
+    "object_id": "ap-BgfL2OD1znHqA6lEHkxFXE",
+    "description": "toolworlds-hub",
+    "environment": "main",
+    "interval_start": "2026-12-08T15:00:00",
+    "resource": "Memory",
+    "cost": "0.00016000"
+  },
+  {
+    "object_id": "ap-BgfL2OD1znHqA6lEHkxFXE",
+    "description": "toolworlds-hub",
+    "environment": "main",
+    "interval_start": "2026-12-08T15:00:00",
+    "resource": "CPU",
+    "cost": "0.00047300"
+  },
+  {
+    "object_id": "ap-CsmnJC6JokD8XgCah4FBSp",
+    "description": "toolworlds-hub",
+    "environment": "main",
+    "interval_start": "2026-12-08T15:00:00",
+    "resource": "Memory",
+    "cost": "0.00010299"
+  },
+  {
+    "object_id": "ap-CsmnJC6JokD8XgCah4FBSp",
+    "description": "toolworlds-hub",
+    "environment": "main",
+    "interval_start": "2026-12-08T15:00:00",
+    "resource": "CPU",
+    "cost": "0.00030446"
+  },
+  {
+    "object_id": "ap-Jed0ZtxHRjNrhSKhwDlT8D",
+    "description": "toolworlds-hub",
+    "environment": "main",
+    "interval_start": "2026-12-08T15:00:00",
+    "resource": "Network Egress",
+    "cost": "0.00000248"
+  },
+  {
+    "object_id": "ap-Jed0ZtxHRjNrhSKhwDlT8D",
+    "description": "toolworlds-hub",
+    "environment": "main",
+    "interval_start": "2026-12-08T15:00:00",
+    "resource": "Memory",
+    "cost": "0.00092442"
+  },
+  {
+    "object_id": "ap-Jed0ZtxHRjNrhSKhwDlT8D",
+    "description": "toolworlds-hub",
+    "environment": "main",
+    "interval_start": "2026-12-08T15:00:00",
+    "resource": "CPU",
+    "cost": "0.00136641"
+  },
+  {
+    "object_id": "ap-JflcjWjxrIQy0aZgTxAFCS",
+    "description": "toolworlds-preflight",
+    "environment": "main",
+    "interval_start": "2026-12-08T15:00:00",
+    "resource": "Network Egress",
+    "cost": "0.00000464"
+  },
+  {
+    "object_id": "ap-JflcjWjxrIQy0aZgTxAFCS",
+    "description": "toolworlds-preflight",
+    "environment": "main",
+    "interval_start": "2026-12-08T15:00:00",
+    "resource": "Memory",
+    "cost": "0.00103111"
+  },
+  {
+    "object_id": "ap-JflcjWjxrIQy0aZgTxAFCS",
+    "description": "toolworlds-preflight",
+    "environment": "main",
+    "interval_start": "2026-12-08T15:00:00",
+    "resource": "CPU",
+    "cost": "0.00304822"
+  },
+  {
+    "object_id": "ap-P7EUuTAWr2u9OyurCf2nsd",
+    "description": "toolworlds-preflight",
+    "environment": "main",
+    "interval_start": "2026-12-08T15:00:00",
+    "resource": "Network Egress",
+    "cost": "0.00000466"
+  },
+  {
+    "object_id": "ap-P7EUuTAWr2u9OyurCf2nsd",
+    "description": "toolworlds-preflight",
+    "environment": "main",
+    "interval_start": "2026-12-08T15:00:00",
+    "resource": "Memory",
+    "cost": "0.00078222"
+  },
+  {
+    "object_id": "ap-P7EUuTAWr2u9OyurCf2nsd",
+    "description": "toolworlds-preflight",
+    "environment": "main",
+    "interval_start": "2026-12-08T15:00:00",
+    "resource": "CPU",
+    "cost": "0.00231244"
+  },
+  {
+    "object_id": "ap-lXZYFCmhIgluJOW3LpKqOq",
+    "description": "toolworlds-docker-sandbox",
+    "environment": "main",
+    "interval_start": "2026-12-08T15:00:00",
+    "resource": "Network Egress",
+    "cost": "5E-8"
+  },
+  {
+    "object_id": "ap-lXZYFCmhIgluJOW3LpKqOq",
+    "description": "toolworlds-docker-sandbox",
+    "environment": "main",
+    "interval_start": "2026-12-08T15:00:00",
+    "resource": "Memory",
+    "cost": "0.04660828"
+  },
+  {
+    "object_id": "ap-lXZYFCmhIgluJOW3LpKqOq",
+    "description": "toolworlds-docker-sandbox",
+    "environment": "main",
+    "interval_start": "2026-12-08T15:00:00",
+    "resource": "CPU",
+    "cost": "0.01389136"
+  },
+  {
+    "object_id": "ap-lXZYFCmhIgluJOW3LpKqOq",
+    "description": "toolworlds-docker-sandbox",
+    "environment": "main",
+    "interval_start": "2026-12-08T15:00:00",
+    "resource": "H200",
+    "cost": "0.73274708"
+  },
+  {
+    "object_id": "ap-tOTAoxdTfTzjDjp6EaOpfk",
+    "description": "toolworlds-hub",
+    "environment": "main",
+    "interval_start": "2026-12-08T15:00:00",
+    "resource": "Network Egress",
+    "cost": "0.00000247"
+  },
+  {
+    "object_id": "ap-tOTAoxdTfTzjDjp6EaOpfk",
+    "description": "toolworlds-hub",
+    "environment": "main",
+    "interval_start": "2026-12-08T15:00:00",
+    "resource": "Memory",
+    "cost": "0.00009478"
+  },
+  {
+    "object_id": "ap-tOTAoxdTfTzjDjp6EaOpfk",
+    "description": "toolworlds-hub",
+    "environment": "main",
+    "interval_start": "2026-12-08T15:00:00",
+    "resource": "CPU",
+    "cost": "0.00028020"
+  },
+  {
+    "object_id": "ap-DATTOfe6X95VoLTBT9wDHF",
+    "description": "toolworlds-hub",
+    "environment": "main",
+    "interval_start": "2026-12-08T16:00:00",
+    "resource": "Network Egress",
+    "cost": "0.00000886"
+  },
+  {
+    "object_id": "ap-DATTOfe6X95VoLTBT9wDHF",
+    "description": "toolworlds-hub",
+    "environment": "main",
+    "interval_start": "2026-12-08T16:00:00",
+    "resource": "Memory",
+    "cost": "0.00024000"
+  },
+  {
+    "object_id": "ap-DATTOfe6X95VoLTBT9wDHF",
+    "description": "toolworlds-hub",
+    "environment": "main",
+    "interval_start": "2026-12-08T16:00:00",
+    "resource": "CPU",
+    "cost": "0.00070951"
+  },
+  {
+    "object_id": "ap-KTOWBhOU5ppX8pW36l7BtF",
+    "description": "toolworlds-preflight",
+    "environment": "main",
+    "interval_start": "2026-12-08T16:00:00",
+    "resource": "Network Egress",
+    "cost": "0.00000470"
+  },
+  {
+    "object_id": "ap-KTOWBhOU5ppX8pW36l7BtF",
+    "description": "toolworlds-preflight",
+    "environment": "main",
+    "interval_start": "2026-12-08T16:00:00",
+    "resource": "Memory",
+    "cost": "0.00081778"
+  },
+  {
+    "object_id": "ap-KTOWBhOU5ppX8pW36l7BtF",
+    "description": "toolworlds-preflight",
+    "environment": "main",
+    "interval_start": "2026-12-08T16:00:00",
+    "resource": "CPU",
+    "cost": "0.00241755"
+  },
+  {
+    "object_id": "ap-RT724E1Z5lrTtXt0oyDwVY",
+    "description": "toolworlds-whitecircle",
+    "environment": "main",
+    "interval_start": "2026-12-08T16:00:00",
+    "resource": "Network Egress",
+    "cost": "0.00000357"
+  },
+  {
+    "object_id": "ap-RT724E1Z5lrTtXt0oyDwVY",
+    "description": "toolworlds-whitecircle",
+    "environment": "main",
+    "interval_start": "2026-12-08T16:00:00",
+    "resource": "Memory",
+    "cost": "0.00037958"
+  },
+  {
+    "object_id": "ap-RT724E1Z5lrTtXt0oyDwVY",
+    "description": "toolworlds-whitecircle",
+    "environment": "main",
+    "interval_start": "2026-12-08T16:00:00",
+    "resource": "CPU",
+    "cost": "0.00129091"
+  },
+  {
+    "object_id": "ap-Up7L50eDIsU2LgDUq65DIA",
+    "description": "toolworlds-hub",
+    "environment": "main",
+    "interval_start": "2026-12-08T16:00:00",
+    "resource": "Memory",
+    "cost": "0.00048245"
+  },
+  {
+    "object_id": "ap-Up7L50eDIsU2LgDUq65DIA",
+    "description": "toolworlds-hub",
+    "environment": "main",
+    "interval_start": "2026-12-08T16:00:00",
+    "resource": "CPU",
+    "cost": "0.00071312"
+  },
+  {
+    "object_id": "ap-jvOrFpScaDyy5Coo2859Nf",
+    "description": "toolworlds-whitecircle",
+    "environment": "main",
+    "interval_start": "2026-12-08T16:00:00",
+    "resource": "Network Egress",
+    "cost": "0.00001859"
+  },
+  {
+    "object_id": "ap-jvOrFpScaDyy5Coo2859Nf",
+    "description": "toolworlds-whitecircle",
+    "environment": "main",
+    "interval_start": "2026-12-08T16:00:00",
+    "resource": "Memory",
+    "cost": "0.00431083"
+  },
+  {
+    "object_id": "ap-jvOrFpScaDyy5Coo2859Nf",
+    "description": "toolworlds-whitecircle",
+    "environment": "main",
+    "interval_start": "2026-12-08T16:00:00",
+    "resource": "CPU",
+    "cost": "0.01319752"
+  },
+  {
+    "object_id": "ap-lF9dGMrwEtShoF6INCFgr7",
+    "description": "toolworlds-whitecircle",
+    "environment": "main",
+    "interval_start": "2026-12-08T16:00:00",
+    "resource": "Network Egress",
+    "cost": "0.00060658"
+  },
+  {
+    "object_id": "ap-lF9dGMrwEtShoF6INCFgr7",
+    "description": "toolworlds-whitecircle",
+    "environment": "main",
+    "interval_start": "2026-12-08T16:00:00",
+    "resource": "Memory",
+    "cost": "0.00442406"
+  },
+  {
+    "object_id": "ap-lF9dGMrwEtShoF6INCFgr7",
+    "description": "toolworlds-whitecircle",
+    "environment": "main",
+    "interval_start": "2026-12-08T16:00:00",
+    "resource": "CPU",
+    "cost": "0.04330232"
+  },
+  {
+    "object_id": "ap-nzNaxXMZ4w4n44WTOW5pLR",
+    "description": "toolworlds-whitecircle",
+    "environment": "main",
+    "interval_start": "2026-12-08T16:00:00",
+    "resource": "Network Egress",
+    "cost": "0.00004177"
+  },
+  {
+    "object_id": "ap-nzNaxXMZ4w4n44WTOW5pLR",
+    "description": "toolworlds-whitecircle",
+    "environment": "main",
+    "interval_start": "2026-12-08T16:00:00",
+    "resource": "Memory",
+    "cost": "0.00183611"
+  },
+  {
+    "object_id": "ap-nzNaxXMZ4w4n44WTOW5pLR",
+    "description": "toolworlds-whitecircle",
+    "environment": "main",
+    "interval_start": "2026-12-08T16:00:00",
+    "resource": "CPU",
+    "cost": "0.00882690"
+  },
+  {
+    "object_id": "ap-oCKNUktboWhuzyDgV6XnJF",
+    "description": "toolworlds-hub",
+    "environment": "main",
+    "interval_start": "2026-12-08T16:00:00",
+    "resource": "Network Egress",
+    "cost": "0.00000641"
+  },
+  {
+    "object_id": "ap-oCKNUktboWhuzyDgV6XnJF",
+    "description": "toolworlds-hub",
+    "environment": "main",
+    "interval_start": "2026-12-08T16:00:00",
+    "resource": "Memory",
+    "cost": "0.00009842"
+  },
+  {
+    "object_id": "ap-oCKNUktboWhuzyDgV6XnJF",
+    "description": "toolworlds-hub",
+    "environment": "main",
+    "interval_start": "2026-12-08T16:00:00",
+    "resource": "CPU",
+    "cost": "0.00029094"
+  },
+  {
+    "object_id": "ap-p6Ve5AnloIYrcbhTrRLYJw",
+    "description": "toolworlds-tau2",
+    "environment": "main",
+    "interval_start": "2026-12-08T16:00:00",
+    "resource": "Network Egress",
+    "cost": "1.8E-7"
+  },
+  {
+    "object_id": "ap-p6Ve5AnloIYrcbhTrRLYJw",
+    "description": "toolworlds-tau2",
+    "environment": "main",
+    "interval_start": "2026-12-08T16:00:00",
+    "resource": "Memory",
+    "cost": "0.00451436"
+  },
+  {
+    "object_id": "ap-p6Ve5AnloIYrcbhTrRLYJw",
+    "description": "toolworlds-tau2",
+    "environment": "main",
+    "interval_start": "2026-12-08T16:00:00",
+    "resource": "H100",
+    "cost": "0.60210344"
+  },
+  {
+    "object_id": "ap-p6Ve5AnloIYrcbhTrRLYJw",
+    "description": "toolworlds-tau2",
+    "environment": "main",
+    "interval_start": "2026-12-08T16:00:00",
+    "resource": "CPU",
+    "cost": "0.00439187"
+  },
+  {
+    "object_id": "ap-xpG07OwFKEAJfaoBmJbcM3",
+    "description": "toolworlds-whitecircle",
+    "environment": "main",
+    "interval_start": "2026-12-08T16:00:00",
+    "resource": "Memory",
+    "cost": "0.00029549"
+  },
+  {
+    "object_id": "ap-xpG07OwFKEAJfaoBmJbcM3",
+    "description": "toolworlds-whitecircle",
+    "environment": "main",
+    "interval_start": "2026-12-08T16:00:00",
+    "resource": "CPU",
+    "cost": "0.00088362"
+  },
+  {
+    "object_id": "ap-HB0ytS71jkhGICfHkOBRWQ",
+    "description": "toolworlds-docker-sandbox",
+    "environment": "main",
+    "interval_start": "2026-12-08T17:00:00",
+    "resource": "Network Egress",
+    "cost": "0.02978475"
+  },
+  {
+    "object_id": "ap-HB0ytS71jkhGICfHkOBRWQ",
+    "description": "toolworlds-docker-sandbox",
+    "environment": "main",
+    "interval_start": "2026-12-08T17:00:00",
+    "resource": "B200",
+    "cost": "2.33854568"
+  },
+  {
+    "object_id": "ap-HB0ytS71jkhGICfHkOBRWQ",
+    "description": "toolworlds-docker-sandbox",
+    "environment": "main",
+    "interval_start": "2026-12-08T17:00:00",
+    "resource": "Memory",
+    "cost": "0.06978524"
+  },
+  {
+    "object_id": "ap-HB0ytS71jkhGICfHkOBRWQ",
+    "description": "toolworlds-docker-sandbox",
+    "environment": "main",
+    "interval_start": "2026-12-08T17:00:00",
+    "resource": "CPU",
+    "cost": "0.03463453"
+  },
+  {
+    "object_id": "ap-xpG07OwFKEAJfaoBmJbcM3",
+    "description": "toolworlds-whitecircle",
+    "environment": "main",
+    "interval_start": "2026-12-08T17:00:00",
+    "resource": "Network Egress",
+    "cost": "3.9E-7"
+  },
+  {
+    "object_id": "ap-xpG07OwFKEAJfaoBmJbcM3",
+    "description": "toolworlds-whitecircle",
+    "environment": "main",
+    "interval_start": "2026-12-08T17:00:00",
+    "resource": "Memory",
+    "cost": "0.00013847"
+  },
+  {
+    "object_id": "ap-xpG07OwFKEAJfaoBmJbcM3",
+    "description": "toolworlds-whitecircle",
+    "environment": "main",
+    "interval_start": "2026-12-08T17:00:00",
+    "resource": "CPU",
+    "cost": "0.00040934"
+  },
+  {
+    "object_id": "ap-0TIBXMzBEz5gZAsiU1SUAo",
+    "description": "toolworlds-hub",
+    "environment": "main",
+    "interval_start": "2026-12-08T18:00:00",
+    "resource": "Network Egress",
+    "cost": "0.00000161"
+  },
+  {
+    "object_id": "ap-0TIBXMzBEz5gZAsiU1SUAo",
+    "description": "toolworlds-hub",
+    "environment": "main",
+    "interval_start": "2026-12-08T18:00:00",
+    "resource": "Memory",
+    "cost": "0.00270757"
+  },
+  {
+    "object_id": "ap-0TIBXMzBEz5gZAsiU1SUAo",
+    "description": "toolworlds-hub",
+    "environment": "main",
+    "interval_start": "2026-12-08T18:00:00",
+    "resource": "CPU",
+    "cost": "0.00400213"
+  },
+  {
+    "object_id": "ap-0c75pOHrdAeBXCkKk4CGxd",
+    "description": "toolworlds-hub",
+    "environment": "main",
+    "interval_start": "2026-12-08T18:00:00",
+    "resource": "Network Egress",
+    "cost": "0.00000358"
+  },
+  {
+    "object_id": "ap-0c75pOHrdAeBXCkKk4CGxd",
+    "description": "toolworlds-hub",
+    "environment": "main",
+    "interval_start": "2026-12-08T18:00:00",
+    "resource": "Memory",
+    "cost": "0.00007111"
+  },
+  {
+    "object_id": "ap-0c75pOHrdAeBXCkKk4CGxd",
+    "description": "toolworlds-hub",
+    "environment": "main",
+    "interval_start": "2026-12-08T18:00:00",
+    "resource": "CPU",
+    "cost": "0.00021023"
+  },
+  {
+    "object_id": "ap-6VnEgJJtEopR1viQbifZVv",
+    "description": "toolworlds-hub",
+    "environment": "main",
+    "interval_start": "2026-12-08T18:00:00",
+    "resource": "Network Egress",
+    "cost": "0.00025443"
+  },
+  {
+    "object_id": "ap-6VnEgJJtEopR1viQbifZVv",
+    "description": "toolworlds-hub",
+    "environment": "main",
+    "interval_start": "2026-12-08T18:00:00",
+    "resource": "Memory",
+    "cost": "0.00007111"
+  },
+  {
+    "object_id": "ap-6VnEgJJtEopR1viQbifZVv",
+    "description": "toolworlds-hub",
+    "environment": "main",
+    "interval_start": "2026-12-08T18:00:00",
+    "resource": "CPU",
+    "cost": "0.00021021"
+  },
+  {
+    "object_id": "ap-ESmb5Il7UC2fkA4y9UQo2N",
+    "description": "toolworlds-hub",
+    "environment": "main",
+    "interval_start": "2026-12-08T18:00:00",
+    "resource": "Memory",
+    "cost": "0.00035556"
+  },
+  {
+    "object_id": "ap-ESmb5Il7UC2fkA4y9UQo2N",
+    "description": "toolworlds-hub",
+    "environment": "main",
+    "interval_start": "2026-12-08T18:00:00",
+    "resource": "CPU",
+    "cost": "0.00052556"
+  },
+  {
+    "object_id": "ap-FUXB6DbirykbBcJoM5hIsi",
+    "description": "toolworlds-preflight",
+    "environment": "main",
+    "interval_start": "2026-12-08T18:00:00",
+    "resource": "Network Egress",
+    "cost": "0.00000466"
+  },
+  {
+    "object_id": "ap-FUXB6DbirykbBcJoM5hIsi",
+    "description": "toolworlds-preflight",
+    "environment": "main",
+    "interval_start": "2026-12-08T18:00:00",
+    "resource": "Memory",
+    "cost": "0.00104212"
+  },
+  {
+    "object_id": "ap-FUXB6DbirykbBcJoM5hIsi",
+    "description": "toolworlds-preflight",
+    "environment": "main",
+    "interval_start": "2026-12-08T18:00:00",
+    "resource": "CPU",
+    "cost": "0.00308077"
+  },
+  {
+    "object_id": "ap-GQRywYuHtdlwvDZKj8Npd5",
+    "description": "toolworlds-hub",
+    "environment": "main",
+    "interval_start": "2026-12-08T18:00:00",
+    "resource": "Memory",
+    "cost": "0.00001100"
+  },
+  {
+    "object_id": "ap-GQRywYuHtdlwvDZKj8Npd5",
+    "description": "toolworlds-hub",
+    "environment": "main",
+    "interval_start": "2026-12-08T18:00:00",
+    "resource": "CPU",
+    "cost": "0.00003875"
+  },
+  {
+    "object_id": "ap-Ge1gN71ri88qKK87zGyHET",
+    "description": "toolworlds-hub",
+    "environment": "main",
+    "interval_start": "2026-12-08T18:00:00",
+    "resource": "Network Egress",
+    "cost": "0.00000572"
+  },
+  {
+    "object_id": "ap-Ge1gN71ri88qKK87zGyHET",
+    "description": "toolworlds-hub",
+    "environment": "main",
+    "interval_start": "2026-12-08T18:00:00",
+    "resource": "Memory",
+    "cost": "0.00010674"
+  },
+  {
+    "object_id": "ap-Ge1gN71ri88qKK87zGyHET",
+    "description": "toolworlds-hub",
+    "environment": "main",
+    "interval_start": "2026-12-08T18:00:00",
+    "resource": "CPU",
+    "cost": "0.00031556"
+  },
+  {
+    "object_id": "ap-HB0ytS71jkhGICfHkOBRWQ",
+    "description": "toolworlds-docker-sandbox",
+    "environment": "main",
+    "interval_start": "2026-12-08T18:00:00",
+    "resource": "Network Egress",
+    "cost": "0.00012228"
+  },
+  {
+    "object_id": "ap-HB0ytS71jkhGICfHkOBRWQ",
+    "description": "toolworlds-docker-sandbox",
+    "environment": "main",
+    "interval_start": "2026-12-08T18:00:00",
+    "resource": "B200",
+    "cost": "2.85452417"
+  },
+  {
+    "object_id": "ap-HB0ytS71jkhGICfHkOBRWQ",
+    "description": "toolworlds-docker-sandbox",
+    "environment": "main",
+    "interval_start": "2026-12-08T18:00:00",
+    "resource": "Memory",
+    "cost": "0.14818479"
+  },
+  {
+    "object_id": "ap-HB0ytS71jkhGICfHkOBRWQ",
+    "description": "toolworlds-docker-sandbox",
+    "environment": "main",
+    "interval_start": "2026-12-08T18:00:00",
+    "resource": "CPU",
+    "cost": "0.04233078"
+  },
+  {
+    "object_id": "ap-SEX2tZ3E1TJLOtnpx30H8r",
+    "description": "toolworlds-preflight",
+    "environment": "main",
+    "interval_start": "2026-12-08T18:00:00",
+    "resource": "Network Egress",
+    "cost": "0.00000459"
+  },
+  {
+    "object_id": "ap-SEX2tZ3E1TJLOtnpx30H8r",
+    "description": "toolworlds-preflight",
+    "environment": "main",
+    "interval_start": "2026-12-08T18:00:00",
+    "resource": "Memory",
+    "cost": "0.00079999"
+  },
+  {
+    "object_id": "ap-SEX2tZ3E1TJLOtnpx30H8r",
+    "description": "toolworlds-preflight",
+    "environment": "main",
+    "interval_start": "2026-12-08T18:00:00",
+    "resource": "CPU",
+    "cost": "0.00236498"
+  },
+  {
+    "object_id": "ap-aNgw36WI18LLDveMHfS4GZ",
+    "description": "toolworlds-hub",
+    "environment": "main",
+    "interval_start": "2026-12-08T18:00:00",
+    "resource": "Network Egress",
+    "cost": "6.7E-7"
+  },
+  {
+    "object_id": "ap-aNgw36WI18LLDveMHfS4GZ",
+    "description": "toolworlds-hub",
+    "environment": "main",
+    "interval_start": "2026-12-08T18:00:00",
+    "resource": "Memory",
+    "cost": "0.00013126"
+  },
+  {
+    "object_id": "ap-aNgw36WI18LLDveMHfS4GZ",
+    "description": "toolworlds-hub",
+    "environment": "main",
+    "interval_start": "2026-12-08T18:00:00",
+    "resource": "CPU",
+    "cost": "0.00038804"
+  },
+  {
+    "object_id": "ap-hZvNznGte1XriaDpWku3NU",
+    "description": "toolworlds",
+    "environment": "main",
+    "interval_start": "2026-12-08T18:00:00",
+    "resource": "Network Egress",
+    "cost": "5.0E-7"
+  },
+  {
+    "object_id": "ap-hZvNznGte1XriaDpWku3NU",
+    "description": "toolworlds",
+    "environment": "main",
+    "interval_start": "2026-12-08T18:00:00",
+    "resource": "Memory",
+    "cost": "0.00011018"
+  },
+  {
+    "object_id": "ap-hZvNznGte1XriaDpWku3NU",
+    "description": "toolworlds",
+    "environment": "main",
+    "interval_start": "2026-12-08T18:00:00",
+    "resource": "CPU",
+    "cost": "0.00032571"
+  },
+  {
+    "object_id": "ap-irwx0FrLARlhFauguzE8FK",
+    "description": "toolworlds-hub",
+    "environment": "main",
+    "interval_start": "2026-12-08T18:00:00",
+    "resource": "Network Egress",
+    "cost": "0.00000652"
+  },
+  {
+    "object_id": "ap-irwx0FrLARlhFauguzE8FK",
+    "description": "toolworlds-hub",
+    "environment": "main",
+    "interval_start": "2026-12-08T18:00:00",
+    "resource": "Memory",
+    "cost": "0.00004444"
+  },
+  {
+    "object_id": "ap-irwx0FrLARlhFauguzE8FK",
+    "description": "toolworlds-hub",
+    "environment": "main",
+    "interval_start": "2026-12-08T18:00:00",
+    "resource": "CPU",
+    "cost": "0.00013139"
+  },
+  {
+    "object_id": "ap-k3IJzY9JVvLr4oMOm4xkfM",
+    "description": "toolworlds-hub",
+    "environment": "main",
+    "interval_start": "2026-12-08T18:00:00",
+    "resource": "Memory",
+    "cost": "0.00027114"
+  },
+  {
+    "object_id": "ap-k3IJzY9JVvLr4oMOm4xkfM",
+    "description": "toolworlds-hub",
+    "environment": "main",
+    "interval_start": "2026-12-08T18:00:00",
+    "resource": "CPU",
+    "cost": "0.00040078"
+  },
+  {
+    "object_id": "ap-vMhJubfcbXHtnGtuSIioLe",
+    "description": "toolworlds-hub",
+    "environment": "main",
+    "interval_start": "2026-12-08T18:00:00",
+    "resource": "Network Egress",
+    "cost": "0.00000776"
+  },
+  {
+    "object_id": "ap-vMhJubfcbXHtnGtuSIioLe",
+    "description": "toolworlds-hub",
+    "environment": "main",
+    "interval_start": "2026-12-08T18:00:00",
+    "resource": "Memory",
+    "cost": "0.00019555"
+  },
+  {
+    "object_id": "ap-vMhJubfcbXHtnGtuSIioLe",
+    "description": "toolworlds-hub",
+    "environment": "main",
+    "interval_start": "2026-12-08T18:00:00",
+    "resource": "CPU",
+    "cost": "0.00057811"
+  },
+  {
+    "object_id": "ap-x2tEtbxtee1SafyoOBVX7k",
+    "description": "toolworlds-hub",
+    "environment": "main",
+    "interval_start": "2026-12-08T18:00:00",
+    "resource": "Network Egress",
+    "cost": "0.00000776"
+  },
+  {
+    "object_id": "ap-x2tEtbxtee1SafyoOBVX7k",
+    "description": "toolworlds-hub",
+    "environment": "main",
+    "interval_start": "2026-12-08T18:00:00",
+    "resource": "Memory",
+    "cost": "0.00013114"
+  },
+  {
+    "object_id": "ap-x2tEtbxtee1SafyoOBVX7k",
+    "description": "toolworlds-hub",
+    "environment": "main",
+    "interval_start": "2026-12-08T18:00:00",
+    "resource": "CPU",
+    "cost": "0.00038767"
+  },
+  {
+    "object_id": "ap-0MD8NUIJzLa7xex4bgdy4d",
+    "description": "toolworlds-hub",
+    "environment": "main",
+    "interval_start": "2026-12-09T01:00:00",
+    "resource": "Network Egress",
+    "cost": "0.00001526"
+  },
+  {
+    "object_id": "ap-0MD8NUIJzLa7xex4bgdy4d",
+    "description": "toolworlds-hub",
+    "environment": "main",
+    "interval_start": "2026-12-09T01:00:00",
+    "resource": "Memory",
+    "cost": "0.00003555"
+  },
+  {
+    "object_id": "ap-0MD8NUIJzLa7xex4bgdy4d",
+    "description": "toolworlds-hub",
+    "environment": "main",
+    "interval_start": "2026-12-09T01:00:00",
+    "resource": "CPU",
+    "cost": "0.00010511"
+  },
+  {
+    "object_id": "ap-Bnq1HGKVnZc9iCB3y9lZCO",
+    "description": "toolworlds-hub",
+    "environment": "main",
+    "interval_start": "2026-12-09T01:00:00",
+    "resource": "Memory",
+    "cost": "0.00017479"
+  },
+  {
+    "object_id": "ap-Bnq1HGKVnZc9iCB3y9lZCO",
+    "description": "toolworlds-hub",
+    "environment": "main",
+    "interval_start": "2026-12-09T01:00:00",
+    "resource": "CPU",
+    "cost": "0.00025835"
+  },
+  {
+    "object_id": "ap-GuuXeVrgDw6IAnvan4mrIo",
+    "description": "toolworlds-preflight",
+    "environment": "main",
+    "interval_start": "2026-12-09T01:00:00",
+    "resource": "Network Egress",
+    "cost": "0.00003066"
+  },
+  {
+    "object_id": "ap-GuuXeVrgDw6IAnvan4mrIo",
+    "description": "toolworlds-preflight",
+    "environment": "main",
+    "interval_start": "2026-12-09T01:00:00",
+    "resource": "Memory",
+    "cost": "0.00097777"
+  },
+  {
+    "object_id": "ap-GuuXeVrgDw6IAnvan4mrIo",
+    "description": "toolworlds-preflight",
+    "environment": "main",
+    "interval_start": "2026-12-09T01:00:00",
+    "resource": "CPU",
+    "cost": "0.00289054"
+  },
+  {
+    "object_id": "ap-LwPsghk7FgH1XmVkQql5P0",
+    "description": "toolworlds-hub",
+    "environment": "main",
+    "interval_start": "2026-12-09T01:00:00",
+    "resource": "Network Egress",
+    "cost": "0.00000201"
+  },
+  {
+    "object_id": "ap-LwPsghk7FgH1XmVkQql5P0",
+    "description": "toolworlds-hub",
+    "environment": "main",
+    "interval_start": "2026-12-09T01:00:00",
+    "resource": "Memory",
+    "cost": "0.00345642"
+  },
+  {
+    "object_id": "ap-LwPsghk7FgH1XmVkQql5P0",
+    "description": "toolworlds-hub",
+    "environment": "main",
+    "interval_start": "2026-12-09T01:00:00",
+    "resource": "CPU",
+    "cost": "0.00510902"
+  },
+  {
+    "object_id": "ap-Mur9WYNuV15EjIqhrgIrto",
+    "description": "toolworlds-demo",
+    "environment": "main",
+    "interval_start": "2026-12-09T01:00:00",
+    "resource": "L4",
+    "cost": "0.07502084"
+  },
+  {
+    "object_id": "ap-Mur9WYNuV15EjIqhrgIrto",
+    "description": "toolworlds-demo",
+    "environment": "main",
+    "interval_start": "2026-12-09T01:00:00",
+    "resource": "Network Egress",
+    "cost": "1.8E-7"
+  },
+  {
+    "object_id": "ap-Mur9WYNuV15EjIqhrgIrto",
+    "description": "toolworlds-demo",
+    "environment": "main",
+    "interval_start": "2026-12-09T01:00:00",
+    "resource": "Memory",
+    "cost": "0.00249643"
+  },
+  {
+    "object_id": "ap-Mur9WYNuV15EjIqhrgIrto",
+    "description": "toolworlds-demo",
+    "environment": "main",
+    "interval_start": "2026-12-09T01:00:00",
+    "resource": "CPU",
+    "cost": "0.00246212"
+  },
+  {
+    "object_id": "ap-NFWbScAEzKQ1UkxHjBtsYQ",
+    "description": "toolworlds-hub",
+    "environment": "main",
+    "interval_start": "2026-12-09T01:00:00",
+    "resource": "Network Egress",
+    "cost": "8.1E-7"
+  },
+  {
+    "object_id": "ap-NFWbScAEzKQ1UkxHjBtsYQ",
+    "description": "toolworlds-hub",
+    "environment": "main",
+    "interval_start": "2026-12-09T01:00:00",
+    "resource": "Memory",
+    "cost": "0.00391111"
+  },
+  {
+    "object_id": "ap-NFWbScAEzKQ1UkxHjBtsYQ",
+    "description": "toolworlds-hub",
+    "environment": "main",
+    "interval_start": "2026-12-09T01:00:00",
+    "resource": "CPU",
+    "cost": "0.00578111"
+  },
+  {
+    "object_id": "ap-NrQt1eqIQWFAr6m1uaJte6",
+    "description": "toolworlds-hub",
+    "environment": "main",
+    "interval_start": "2026-12-09T01:00:00",
+    "resource": "Network Egress",
+    "cost": "0.00000864"
+  },
+  {
+    "object_id": "ap-NrQt1eqIQWFAr6m1uaJte6",
+    "description": "toolworlds-hub",
+    "environment": "main",
+    "interval_start": "2026-12-09T01:00:00",
+    "resource": "Memory",
+    "cost": "0.00013333"
+  },
+  {
+    "object_id": "ap-NrQt1eqIQWFAr6m1uaJte6",
+    "description": "toolworlds-hub",
+    "environment": "main",
+    "interval_start": "2026-12-09T01:00:00",
+    "resource": "CPU",
+    "cost": "0.00039416"
+  },
+  {
+    "object_id": "ap-Qih2fcK4rfPSEdxPvc9hWn",
+    "description": "toolworlds",
+    "environment": "main",
+    "interval_start": "2026-12-09T01:00:00",
+    "resource": "Memory",
+    "cost": "0.00471518"
+  },
+  {
+    "object_id": "ap-Qih2fcK4rfPSEdxPvc9hWn",
+    "description": "toolworlds",
+    "environment": "main",
+    "interval_start": "2026-12-09T01:00:00",
+    "resource": "CPU",
+    "cost": "0.01401833"
+  },
+  {
+    "object_id": "ap-cWoMbiUBgPy311c9APdYu0",
+    "description": "toolworlds-hub",
+    "environment": "main",
+    "interval_start": "2026-12-09T01:00:00",
+    "resource": "Network Egress",
+    "cost": "0.00000576"
+  },
+  {
+    "object_id": "ap-cWoMbiUBgPy311c9APdYu0",
+    "description": "toolworlds-hub",
+    "environment": "main",
+    "interval_start": "2026-12-09T01:00:00",
+    "resource": "Memory",
+    "cost": "0.00007111"
+  },
+  {
+    "object_id": "ap-cWoMbiUBgPy311c9APdYu0",
+    "description": "toolworlds-hub",
+    "environment": "main",
+    "interval_start": "2026-12-09T01:00:00",
+    "resource": "CPU",
+    "cost": "0.00021023"
+  },
+  {
+    "object_id": "ap-dYGqAzdPH0XshcX8n0a5J2",
+    "description": "toolworlds-hub",
+    "environment": "main",
+    "interval_start": "2026-12-09T01:00:00",
+    "resource": "Network Egress",
+    "cost": "0.00000783"
+  },
+  {
+    "object_id": "ap-dYGqAzdPH0XshcX8n0a5J2",
+    "description": "toolworlds-hub",
+    "environment": "main",
+    "interval_start": "2026-12-09T01:00:00",
+    "resource": "Memory",
+    "cost": "0.00007111"
+  },
+  {
+    "object_id": "ap-dYGqAzdPH0XshcX8n0a5J2",
+    "description": "toolworlds-hub",
+    "environment": "main",
+    "interval_start": "2026-12-09T01:00:00",
+    "resource": "CPU",
+    "cost": "0.00021023"
+  },
+  {
+    "object_id": "ap-hDvae1hvcL5L9R4gStwcpY",
+    "description": "toolworlds-preflight",
+    "environment": "main",
+    "interval_start": "2026-12-09T01:00:00",
+    "resource": "Network Egress",
+    "cost": "0.00000459"
+  },
+  {
+    "object_id": "ap-hDvae1hvcL5L9R4gStwcpY",
+    "description": "toolworlds-preflight",
+    "environment": "main",
+    "interval_start": "2026-12-09T01:00:00",
+    "resource": "Memory",
+    "cost": "0.00083555"
+  },
+  {
+    "object_id": "ap-hDvae1hvcL5L9R4gStwcpY",
+    "description": "toolworlds-preflight",
+    "environment": "main",
+    "interval_start": "2026-12-09T01:00:00",
+    "resource": "CPU",
+    "cost": "0.00247011"
+  },
+  {
+    "object_id": "ap-kffnn7LIjtnv9u7O8v5wbd",
+    "description": "toolworlds-hub",
+    "environment": "main",
+    "interval_start": "2026-12-09T01:00:00",
+    "resource": "Network Egress",
+    "cost": "0.00000141"
+  },
+  {
+    "object_id": "ap-kffnn7LIjtnv9u7O8v5wbd",
+    "description": "toolworlds-hub",
+    "environment": "main",
+    "interval_start": "2026-12-09T01:00:00",
+    "resource": "Memory",
+    "cost": "0.00468080"
+  },
+  {
+    "object_id": "ap-kffnn7LIjtnv9u7O8v5wbd",
+    "description": "toolworlds-hub",
+    "environment": "main",
+    "interval_start": "2026-12-09T01:00:00",
+    "resource": "CPU",
+    "cost": "0.00691880"
+  },
+  {
+    "object_id": "ap-pyAy8fX6vMep2Lc4yffnha",
+    "description": "toolworlds-hub",
+    "environment": "main",
+    "interval_start": "2026-12-09T01:00:00",
+    "resource": "Network Egress",
+    "cost": "0.00000133"
+  },
+  {
+    "object_id": "ap-pyAy8fX6vMep2Lc4yffnha",
+    "description": "toolworlds-hub",
+    "environment": "main",
+    "interval_start": "2026-12-09T01:00:00",
+    "resource": "Memory",
+    "cost": "0.00138936"
+  },
+  {
+    "object_id": "ap-pyAy8fX6vMep2Lc4yffnha",
+    "description": "toolworlds-hub",
+    "environment": "main",
+    "interval_start": "2026-12-09T01:00:00",
+    "resource": "CPU",
+    "cost": "0.00205365"
+  },
+  {
+    "object_id": "ap-v4U1cbYFPRs5wtyvFI02dp",
+    "description": "toolworlds-hub",
+    "environment": "main",
+    "interval_start": "2026-12-09T01:00:00",
+    "resource": "Network Egress",
+    "cost": "0.00158206"
+  },
+  {
+    "object_id": "ap-v4U1cbYFPRs5wtyvFI02dp",
+    "description": "toolworlds-hub",
+    "environment": "main",
+    "interval_start": "2026-12-09T01:00:00",
+    "resource": "Memory",
+    "cost": "0.00007433"
+  },
+  {
+    "object_id": "ap-v4U1cbYFPRs5wtyvFI02dp",
+    "description": "toolworlds-hub",
+    "environment": "main",
+    "interval_start": "2026-12-09T01:00:00",
+    "resource": "CPU",
+    "cost": "0.00021974"
+  },
+  {
+    "object_id": "ap-vXt2bbGk14pW0jnHh6eMhG",
+    "description": "toolworlds-hub",
+    "environment": "main",
+    "interval_start": "2026-12-09T01:00:00",
+    "resource": "Network Egress",
+    "cost": "0.00535633"
+  },
+  {
+    "object_id": "ap-vXt2bbGk14pW0jnHh6eMhG",
+    "description": "toolworlds-hub",
+    "environment": "main",
+    "interval_start": "2026-12-09T01:00:00",
+    "resource": "Memory",
+    "cost": "0.00060445"
+  },
+  {
+    "object_id": "ap-vXt2bbGk14pW0jnHh6eMhG",
+    "description": "toolworlds-hub",
+    "environment": "main",
+    "interval_start": "2026-12-09T01:00:00",
+    "resource": "CPU",
+    "cost": "0.00178690"
+  },
+  {
+    "object_id": "ap-yKhMkICZhiIB7vX2x6aeG9",
+    "description": "toolworlds-hub",
+    "environment": "main",
+    "interval_start": "2026-12-09T01:00:00",
+    "resource": "Memory",
+    "cost": "0.00000889"
+  },
+  {
+    "object_id": "ap-yKhMkICZhiIB7vX2x6aeG9",
+    "description": "toolworlds-hub",
+    "environment": "main",
+    "interval_start": "2026-12-09T01:00:00",
+    "resource": "CPU",
+    "cost": "0.00002628"
+  },
+  {
+    "object_id": "ap-6CNifQysbGeCr0ufqiYg9G",
+    "description": "toolworlds-hub",
+    "environment": "main",
+    "interval_start": "2026-12-09T02:00:00",
+    "resource": "Network Egress",
+    "cost": "0.00002626"
+  },
+  {
+    "object_id": "ap-6CNifQysbGeCr0ufqiYg9G",
+    "description": "toolworlds-hub",
+    "environment": "main",
+    "interval_start": "2026-12-09T02:00:00",
+    "resource": "Memory",
+    "cost": "0.00023111"
+  },
+  {
+    "object_id": "ap-6CNifQysbGeCr0ufqiYg9G",
+    "description": "toolworlds-hub",
+    "environment": "main",
+    "interval_start": "2026-12-09T02:00:00",
+    "resource": "CPU",
+    "cost": "0.00068321"
+  },
+  {
+    "object_id": "ap-Af9SiS8FGnRXVrguCqXQqn",
+    "description": "toolworlds-hub",
+    "environment": "main",
+    "interval_start": "2026-12-09T02:00:00",
+    "resource": "Network Egress",
+    "cost": "3.8E-7"
+  },
+  {
+    "object_id": "ap-Af9SiS8FGnRXVrguCqXQqn",
+    "description": "toolworlds-hub",
+    "environment": "main",
+    "interval_start": "2026-12-09T02:00:00",
+    "resource": "Memory",
+    "cost": "0.00004783"
+  },
+  {
+    "object_id": "ap-Af9SiS8FGnRXVrguCqXQqn",
+    "description": "toolworlds-hub",
+    "environment": "main",
+    "interval_start": "2026-12-09T02:00:00",
+    "resource": "CPU",
+    "cost": "0.00014141"
+  },
+  {
+    "object_id": "ap-Mur9WYNuV15EjIqhrgIrto",
+    "description": "toolworlds-demo",
+    "environment": "main",
+    "interval_start": "2026-12-09T02:00:00",
+    "resource": "L4",
+    "cost": "0.08766083"
+  },
+  {
+    "object_id": "ap-Mur9WYNuV15EjIqhrgIrto",
+    "description": "toolworlds-demo",
+    "environment": "main",
+    "interval_start": "2026-12-09T02:00:00",
+    "resource": "Network Egress",
+    "cost": "1.8E-7"
+  },
+  {
+    "object_id": "ap-Mur9WYNuV15EjIqhrgIrto",
+    "description": "toolworlds-demo",
+    "environment": "main",
+    "interval_start": "2026-12-09T02:00:00",
+    "resource": "Memory",
+    "cost": "0.00295166"
+  },
+  {
+    "object_id": "ap-Mur9WYNuV15EjIqhrgIrto",
+    "description": "toolworlds-demo",
+    "environment": "main",
+    "interval_start": "2026-12-09T02:00:00",
+    "resource": "CPU",
+    "cost": "0.00256164"
+  },
+  {
+    "object_id": "ap-UEjDsfJ8q246giQfjgN8kc",
+    "description": "toolworlds-hub",
+    "environment": "main",
+    "interval_start": "2026-12-09T02:00:00",
+    "resource": "Network Egress",
+    "cost": "0.00000202"
+  },
+  {
+    "object_id": "ap-UEjDsfJ8q246giQfjgN8kc",
+    "description": "toolworlds-hub",
+    "environment": "main",
+    "interval_start": "2026-12-09T02:00:00",
+    "resource": "Memory",
+    "cost": "0.00016409"
+  },
+  {
+    "object_id": "ap-UEjDsfJ8q246giQfjgN8kc",
+    "description": "toolworlds-hub",
+    "environment": "main",
+    "interval_start": "2026-12-09T02:00:00",
+    "resource": "CPU",
+    "cost": "0.00048509"
+  },
+  {
+    "object_id": "ap-Ugcm36AAD9XWWNdNHMkYnD",
+    "description": "toolworlds-hub",
+    "environment": "main",
+    "interval_start": "2026-12-09T02:00:00",
+    "resource": "Network Egress",
+    "cost": "1.1E-7"
+  },
+  {
+    "object_id": "ap-Ugcm36AAD9XWWNdNHMkYnD",
+    "description": "toolworlds-hub",
+    "environment": "main",
+    "interval_start": "2026-12-09T02:00:00",
+    "resource": "Memory",
+    "cost": "0.00001778"
+  },
+  {
+    "object_id": "ap-Ugcm36AAD9XWWNdNHMkYnD",
+    "description": "toolworlds-hub",
+    "environment": "main",
+    "interval_start": "2026-12-09T02:00:00",
+    "resource": "CPU",
+    "cost": "0.00005257"
+  },
+  {
+    "object_id": "ap-W91RdD0RSt7i9FRiVQmkkB",
+    "description": "toolworlds-hub",
+    "environment": "main",
+    "interval_start": "2026-12-09T02:00:00",
+    "resource": "Network Egress",
+    "cost": "3.1E-7"
+  },
+  {
+    "object_id": "ap-W91RdD0RSt7i9FRiVQmkkB",
+    "description": "toolworlds-hub",
+    "environment": "main",
+    "interval_start": "2026-12-09T02:00:00",
+    "resource": "Memory",
+    "cost": "0.00003555"
+  },
+  {
+    "object_id": "ap-W91RdD0RSt7i9FRiVQmkkB",
+    "description": "toolworlds-hub",
+    "environment": "main",
+    "interval_start": "2026-12-09T02:00:00",
+    "resource": "CPU",
+    "cost": "0.00010510"
+  },
+  {
+    "object_id": "ap-gxOJL0ByZqRdADVXXouSSU",
+    "description": "toolworlds-preflight",
+    "environment": "main",
+    "interval_start": "2026-12-09T02:00:00",
+    "resource": "Network Egress",
+    "cost": "0.00003099"
+  },
+  {
+    "object_id": "ap-gxOJL0ByZqRdADVXXouSSU",
+    "description": "toolworlds-preflight",
+    "environment": "main",
+    "interval_start": "2026-12-09T02:00:00",
+    "resource": "Memory",
+    "cost": "0.00092444"
+  },
+  {
+    "object_id": "ap-gxOJL0ByZqRdADVXXouSSU",
+    "description": "toolworlds-preflight",
+    "environment": "main",
+    "interval_start": "2026-12-09T02:00:00",
+    "resource": "CPU",
+    "cost": "0.00273289"
+  },
+  {
+    "object_id": "ap-rBUmwCf1aFNGyivfFBlUiE",
+    "description": "toolworlds-hub",
+    "environment": "main",
+    "interval_start": "2026-12-09T02:00:00",
+    "resource": "Network Egress",
+    "cost": "1E-8"
+  },
+  {
+    "object_id": "ap-rBUmwCf1aFNGyivfFBlUiE",
+    "description": "toolworlds-hub",
+    "environment": "main",
+    "interval_start": "2026-12-09T02:00:00",
+    "resource": "Memory",
+    "cost": "0.00001778"
+  },
+  {
+    "object_id": "ap-rBUmwCf1aFNGyivfFBlUiE",
+    "description": "toolworlds-hub",
+    "environment": "main",
+    "interval_start": "2026-12-09T02:00:00",
+    "resource": "CPU",
+    "cost": "0.00005258"
+  },
+  {
+    "object_id": "ap-RpMr4QO9SQvqkMEEN8wYl6",
+    "description": "toolworlds-preflight",
+    "environment": "main",
+    "interval_start": "2026-12-09T04:00:00",
+    "resource": "Network Egress",
+    "cost": "0.00005016"
+  },
+  {
+    "object_id": "ap-RpMr4QO9SQvqkMEEN8wYl6",
+    "description": "toolworlds-preflight",
+    "environment": "main",
+    "interval_start": "2026-12-09T04:00:00",
+    "resource": "Memory",
+    "cost": "0.00097778"
+  },
+  {
+    "object_id": "ap-RpMr4QO9SQvqkMEEN8wYl6",
+    "description": "toolworlds-preflight",
+    "environment": "main",
+    "interval_start": "2026-12-09T04:00:00",
+    "resource": "CPU",
+    "cost": "0.00289056"
+  },
+  {
+    "object_id": "ap-AJXmgq7ElZdqU3JQ1jIKli",
+    "description": "toolworlds-hub",
+    "environment": "main",
+    "interval_start": "2026-12-09T05:00:00",
+    "resource": "Memory",
+    "cost": "0.00025472"
+  },
+  {
+    "object_id": "ap-AJXmgq7ElZdqU3JQ1jIKli",
+    "description": "toolworlds-hub",
+    "environment": "main",
+    "interval_start": "2026-12-09T05:00:00",
+    "resource": "CPU",
+    "cost": "0.00037651"
+  },
+  {
+    "object_id": "ap-qE07Qh41Jl73pgA7lBhFsf",
+    "description": "toolworlds-hub",
+    "environment": "main",
+    "interval_start": "2026-12-09T05:00:00",
+    "resource": "Network Egress",
+    "cost": "0.00162677"
+  },
+  {
+    "object_id": "ap-qE07Qh41Jl73pgA7lBhFsf",
+    "description": "toolworlds-hub",
+    "environment": "main",
+    "interval_start": "2026-12-09T05:00:00",
+    "resource": "Memory",
+    "cost": "0.00007111"
+  },
+  {
+    "object_id": "ap-qE07Qh41Jl73pgA7lBhFsf",
+    "description": "toolworlds-hub",
+    "environment": "main",
+    "interval_start": "2026-12-09T05:00:00",
+    "resource": "CPU",
+    "cost": "0.00021022"
+  }
+]

@@ -27,6 +27,15 @@ RUNS = ROOT / "competition" / "runs"
 # Modal's hourly export spans at most 7 days, so the month is two exports; where they overlap, the later one's row
 # for an app, hour and resource is used.
 BILLING = (HERE / "modal-billing-20261201-20261208.json", HERE / "modal-billing-20261208-20261209.json")
+# The same exports read again on 2026-12-09 at 06:06 UTC, to hour 05 UTC of that day, for the comparison with Modal's
+# usage page (modal-usage-page-20261209.md), which prices network egress at $0.04 a GiB above 1.0 TiB a month.
+BILLING_READ_AGAIN = (
+    HERE / "modal-billing-20261201-20261208-read-20261209.json",
+    HERE / "modal-billing-20261208-20261209-read-20261209.json",
+)
+USAGE_PAGE = "modal-usage-page-20261209.md"
+EGRESS_USD_PER_GIB = 0.04
+EGRESS_INCLUDED_GIB = 1024
 # Modal's list price per GPU hour (https://modal.com/pricing, read 2026-12-08 14:05 KST: H200 $0.001386/s, H100
 # $0.001192/s, L4 $0.000206/s; B200 $0.002081/s, read 2026-12-09). The export holds dollars only, so GPU hours are
 # billed dollars over these.
@@ -120,9 +129,9 @@ def _json(path: Path) -> dict:
     return json.loads(path.read_text(encoding="utf-8"))
 
 
-def _billing() -> list[dict]:
+def _billing(paths: tuple[Path, ...] = BILLING) -> list[dict]:
     rows = {}
-    for path in BILLING:
+    for path in paths:
         for row in _json(path):
             rows[(row["object_id"], row["description"], row["interval_start"], row["resource"])] = row
     return list(rows.values())
@@ -513,8 +522,63 @@ def platforms() -> None:
     ]
     out += [f"| `{r}` | {t:.0f} | {s:.0f} | {(t + s) / 3600:.2f} |" for r, t, s in pairs]
     out.append(f"| all | | | {sum(t + s for _, t, s in pairs) / 3600:.2f} |")
+    out += _usage_page_section(billing)
     (HERE / "platforms-computed.md").write_text("\n".join(out) + "\n", encoding="utf-8", newline="\n")
     sys.stdout.write(f"platforms-computed.md written: HF ${total_hf:.2f}, Modal ${sum(by_resource.values()):.2f}\n")
+
+
+def _usage_page_section(billing: list[dict]) -> list[str]:
+    """The exports read again on 2026-12-09 against the committed ones, by resource, and their egress in GiB."""
+
+    def key(row: dict) -> tuple:
+        return row["object_id"], row["description"], row["interval_start"], row["resource"]
+
+    again = _billing(BILLING_READ_AGAIN)
+    before, after = {key(r): r["cost"] for r in billing}, {key(r): r["cost"] for r in again}
+    same = sum(1 for k, cost in before.items() if after.get(k) == cost)
+    differ = sum(1 for k, cost in before.items() if k in after and after[k] != cost)
+    missing = sum(1 for k in before if k not in after)
+    last = max(r["interval_start"] for r in billing)
+    new = [k for k in after if k not in before]
+    by_resource, egress = defaultdict(float), defaultdict(float)
+    for row in again:
+        by_resource[row["resource"]] += float(row["cost"])
+        if row["resource"] == "Network Egress":
+            egress[(row["description"], row["object_id"])] += float(row["cost"])
+    total_egress = sum(egress.values())
+    pairs = sum(v for (app, _), v in egress.items() if app.startswith("toolworlds-pair"))
+    above = total_egress / EGRESS_USD_PER_GIB - EGRESS_INCLUDED_GIB
+    out = [
+        "",
+        "## Modal, the exports read again on 2026-12-09, against the usage page",
+        "",
+        f"{' and '.join(f'`{path.name}`' for path in BILLING_READ_AGAIN)}, read 2026-12-09 at 06:06 UTC, to hour "
+        f"{max(r['interval_start'] for r in again)} UTC. Of the {len(before)} rows of the exports above, {same} are the "
+        f"same in these, {differ} differ and {missing} are missing; {len(new)} rows are new, "
+        f"{sum(1 for k in new if k[2] > last)} of them after hour {last}. Modal's usage page, read at 15:16 KST "
+        f"(`{USAGE_PAGE}`), lists the same dollars per resource but network egress.",
+        "",
+        "| Resource | Dollars |",
+        "|---|---|",
+    ]
+    out += [f"| {k} | {v:.2f} |" for k, v in sorted(by_resource.items(), key=lambda x: -x[1])]
+    out += [
+        f"| total | {sum(by_resource.values()):.2f} |",
+        f"| total without network egress | {sum(by_resource.values()) - total_egress:.2f} |",
+        "",
+        f"Network egress in GiB at ${EGRESS_USD_PER_GIB:.2f} a GiB, the price on the usage page (the export holds "
+        f"dollars only): {total_egress / EGRESS_USD_PER_GIB:.2f} GiB in all, {above:.2f} GiB above the "
+        f"{EGRESS_INCLUDED_GIB} GiB the plan includes each month, ${above * EGRESS_USD_PER_GIB:.2f} at that price. "
+        f"The pair apps (`toolworlds-pair-*`): ${pairs:.2f}, {pairs / EGRESS_USD_PER_GIB:.2f} GiB.",
+        "",
+        "| App | Object | Dollars | GiB at the page's price |",
+        "|---|---|---|---|",
+    ]
+    ranked = sorted(egress.items(), key=lambda x: -x[1])
+    out += [f"| `{app}` | `{obj}` | {v:.2f} | {v / EGRESS_USD_PER_GIB:.2f} |" for (app, obj), v in ranked if v >= 0.5]
+    rest = [v for _, v in ranked if v < 0.5]
+    out.append(f"| {len(rest)} others | | {sum(rest):.2f} | {sum(rest) / EGRESS_USD_PER_GIB:.2f} |")
+    return out
 
 
 def page() -> None:

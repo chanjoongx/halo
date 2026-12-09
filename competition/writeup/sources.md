@@ -64,6 +64,7 @@ Eval runs used below. `heldout`, step 40, three eval seeds: base `08-base-202612
 | 362, 356, 669 | completion tokens per task, M, Mr2, M43 | `competition/runs/09b-analysis/table-heldout.txt` | M, Mr2, M43 |
 | 0, 1, 2 | eval seeds | `competition/PREREGISTRATION.md` | |
 | $245.12, $127.22, $41.07, $40.72, $16.16, $13.87, $5.19, $0.90, 16.65, 18 | Modal billing to hour 18 UTC of 2026-12-08, and pair hours | `competition/writeup/platforms-computed.md` | billing exports `competition/writeup/modal-billing-20261201-20261208.json` and `competition/writeup/modal-billing-20261208-20261209.json` |
+| $204.41, $245.37, $0.12, $41.08, $0.04, 1.0, 332.71, 305.82, 332.22, 15, 16 | Modal's usage page against the billing exports read again, to hour 05 UTC of 2026-12-09; network egress in GiB | `competition/writeup/modal-usage-page-20261209.md`, `competition/writeup/platforms-computed.md` | CJ's reading of the usage page at 15:16 KST; billing exports `competition/writeup/modal-billing-20261201-20261208-read-20261209.json` and `competition/writeup/modal-billing-20261208-20261209-read-20261209.json` |
 | $141.81, 28.36, 30 | Hugging Face Jobs | `competition/writeup/platforms-computed.md` | `runs.jsonl` end records |
 | $2.85, 7.2 | stage 09's cancelled first attempt (estimate); ZeroGPU minutes | `competition/writeup/report-extracts.md` | `09-check-20261205T032121Z`; stage 11b |
 | $29.12, $18.08, $17.1 | OpenAI judge, estimates | `competition/writeup/report-extracts.md` | stages 08, 09b, 10b |
