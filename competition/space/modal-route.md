@@ -60,7 +60,7 @@ From Modal's billing report by app and resource (`competition/writeup/modal-bill
 | M rerun (`09b-m-r2-20261206T131927Z`) | $27.881 | $1.605 | $2.146 | $13.309 | $44.941 |
 | MP (`10b-mp-20261207T015528Z`) | $25.645 | $1.478 | $1.976 | $13.289 | $42.388 |
 
-Egress is close to a third of each pair's cost, and it did not appear in the plan made from the price list; it was found in the billing report during the runs. A route that keeps both GPUs in one container, like stage 13b's one-node command, pushes over the node and has no egress.
+Egress is close to a third of each pair's cost, and it did not appear in the plan made from the price list; it was found in the billing report during the runs. A route that keeps both GPUs in one container, like stage 13b's one-node command, pushes over the node and has no egress. These are the export's dollars: Modal's usage page charged less, because the plan includes 1.0 TiB of network egress a month and the export prices every GiB at $0.04 without it, so of the $41.08 of egress the export lists for the month the page charged $0.12 (the Modal row of the writeup's Platforms used section; `platforms-computed.md`).
 
 ## The M rerun
 
