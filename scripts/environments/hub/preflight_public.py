@@ -33,25 +33,14 @@ import urllib.request
 
 import modal
 import yaml
-from huggingface_hub import HfApi, hf_hub_download
+from huggingface_hub import HfApi
 from huggingface_hub.errors import EntryNotFoundError, RepositoryNotFoundError
 
+from scripts.environments.hub.hub_repos import HUB_REPOS, compare_repo, expected_hub
 from scripts.environments.hub.modal_hub_toolworlds import hub_image
 from scripts.environments.inference.modal_toolworlds import hf_secret
 
 BRANCH = "origin/work"
-OWNER = "chanjoongx"
-# Each Hub repo and where its expected files are recorded.
-HUB_REPOS = {
-    "toolworlds-qwen3-4b-lora": "model",
-    "toolworlds-train": "dataset",
-    "toolworlds-eval": "dataset",
-    "toolworlds-evidence": "dataset",
-    "toolworlds-trajectories": "dataset",
-    "toolworlds-demo": "space",
-}
-# The record of the trajectory archive on the Hub: its bytes and sha256.
-TRAJECTORIES_SUMMARY = "competition/runs/14-trajectories/summary.json"
 CARDS = [f"competition/hub/{name}/README.md" for name in HUB_REPOS if name != "toolworlds-demo"]
 SPACE_TEXT = ["competition/space/README.md", "competition/space/page.md", "competition/space/sources.md"]
 WRITEUP = ["competition/writeup/WRITEUP.md", "competition/writeup/details.md", "competition/writeup/sources.md"]
@@ -116,36 +105,7 @@ def hub_report(expected: dict[str, dict], links: list[str]) -> dict:
     """Read-only: each repo's files against ``expected`` (repo id to type and {path: [bytes, sha256]}), and whether
     each Hub link resolves, with the token and without it."""
     api = HfApi()
-    repos = {}
-    for repo_id, spec in expected.items():
-        try:
-            info = api.repo_info(repo_id, repo_type=spec["type"], files_metadata=True)
-        except RepositoryNotFoundError:
-            repos[repo_id] = {"exists": False}
-            continue
-        found, problems = {}, []
-        for sibling in info.siblings:
-            if sibling.rfilename == ".gitattributes":
-                continue
-            if sibling.lfs:
-                found[sibling.rfilename] = [sibling.size, sibling.lfs.sha256]
-            else:
-                path = hf_hub_download(repo_id, sibling.rfilename, repo_type=spec["type"], revision=info.sha)
-                found[sibling.rfilename] = [os.path.getsize(path), _sha256(path)]
-        for path in sorted(set(spec["files"]) | set(found)):
-            if path not in found:
-                problems.append(f"missing on the Hub: {path}")
-            elif path not in spec["files"]:
-                problems.append(f"not in the manifest: {path}")
-            elif found[path] != spec["files"][path]:
-                problems.append(f"differs: {path} (Hub {found[path][0]} bytes, manifest {spec['files'][path][0]})")
-        repos[repo_id] = {
-            "exists": True,
-            "private": info.private,
-            "sha": info.sha,
-            "files": len(found),
-            "problems": problems,
-        }
+    repos = {repo_id: compare_repo(api, repo_id, spec) for repo_id, spec in expected.items()}
     checked = {}
     for link in links:
         match = re.match(
@@ -234,24 +194,6 @@ def check_manifest() -> dict:
     summary = _git("show", "HEAD:competition/SUBMISSION.md")
     problems += [f"SUBMISSION.md number not in the manifest: {t}" for t in numbers(summary) if _norm(t) not in held]
     return {"ok": not problems, "paths_checked": len(_named_paths(manifest)), "problems": problems}
-
-
-def _expected_hub() -> dict[str, dict]:
-    expected = {}
-    for name, kind in HUB_REPOS.items():
-        folder = f"competition/hub/{name}"
-        if name == "toolworlds-trajectories":
-            summary = json.loads(_git("show", f"HEAD:{TRAJECTORIES_SUMMARY}"))["archive"]
-            card = _git("show", f"HEAD:{folder}/README.md").encode("utf-8")
-            files = {
-                "trajectories.tar.gz": [summary["bytes"], summary["sha256"]],
-                "README.md": [len(card), hashlib.sha256(card).hexdigest()],
-            }
-        else:
-            spec = json.loads(_git("show", f"HEAD:{folder}/manifest.json"))
-            files = {path: [entry["bytes"], entry["sha256"]] for path, entry in spec["files"].items()}
-        expected[f"{OWNER}/{name}"] = {"type": kind, "files": files}
-    return expected
 
 
 # Hub pages that are not repos: checked as plain web pages.
@@ -514,7 +456,7 @@ def main(trufflehog: str, out: str, user_name: str = "", after_public_push: bool
     }
     report["manifest"] = check_manifest()
     links = _links()
-    hub = hub_report.remote(_expected_hub(), [u for u in links if _hub_repo_link(u)])
+    hub = hub_report.remote(expected_hub(), [u for u in links if _hub_repo_link(u)])
     report["hub_files"] = {
         "ok": all(r.get("exists") and not r["problems"] for r in hub["repos"].values()),
         "repos": hub["repos"],

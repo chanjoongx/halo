@@ -14,6 +14,7 @@ a repo that exists and is public.
     DEMO_PROXY_TOKEN_FILE=<token json> MODAL_PROFILE=halo TZ=KST-9 \\
         modal run -m ...::space_secret --repo <owner/space> --variables '{"DEMO_ENDPOINT_URL": "<url>"}' --stage 11
     MODAL_PROFILE=halo TZ=KST-9 modal run -m ...::moved_check --stage 14
+    MODAL_PROFILE=halo TZ=KST-9 modal run -m ...::make_public --repo <owner/name> --stage 14
     MODAL_PROFILE=halo TZ=KST-9 modal run -m ...::publish_trajectories --repo <owner/name> \\
         --folder /mnt/halo/hub/staged/<folder> --summary competition/runs/<run>/summary.json --stage 14
     MODAL_PROFILE=halo TZ=KST-9 modal run -m ...::space_check --repo <owner/space> --runs '[["hotel", "open", 1]]' \\
@@ -36,6 +37,7 @@ from huggingface_hub import HfApi, snapshot_download
 from huggingface_hub.errors import HfHubHTTPError
 
 from scripts.environments.hub.build_public_branch import EVIDENCE, RUNS, moved_rows
+from scripts.environments.hub.hub_repos import HUB_REPOS, OWNER, compare_repo, expected_hub
 from scripts.environments.inference.modal_toolworlds import (
     _ARCHIVE,
     CHECKOUT_ARCHIVE,
@@ -559,6 +561,42 @@ def publish_trajectories(repo: str, folder: str, summary: str, stage: str) -> No
     message = f"Stage {stage}: {repo} from toolworlds commit {COMMIT[:8]}"
     result = upload_folder.remote(repo, "dataset", folder, {"files": files}, message)
     _record("hub-publish-trajectories", started, {"summary": summary, **result}, stage)
+    print(json.dumps(result, indent=1))
+
+
+@app.function(image=hub_image, secrets=[hf_secret], cpu=2, memory=4096, timeout=1800)
+def make_public_repo(repo_id: str, spec: dict) -> dict:
+    """Make ``repo_id`` public when its files on the Hub equal ``spec`` (``compare_repo``); refuses a repo outside
+    ``HUB_REPOS`` and one whose files differ, and reads the visibility back."""
+    if repo_id not in {f"{OWNER}/{name}" for name in HUB_REPOS}:
+        raise RuntimeError(f"{repo_id} is not one of the entry's six repos: refusing to make it public")
+    api = HfApi()
+    before = compare_repo(api, repo_id, spec)
+    if not before["exists"] or before["problems"]:
+        raise RuntimeError(f"{repo_id} differs from its committed manifest, left as it is: {before.get('problems')}")
+    api.update_repo_settings(repo_id, private=False, repo_type=spec["type"])
+    after = api.repo_info(repo_id, repo_type=spec["type"])
+    return {
+        "repo_id": repo_id,
+        "repo_type": spec["type"],
+        "files": before["files"],
+        "problems": before["problems"],
+        "hub_commit": before["sha"],
+        "private_before": before["private"],
+        "private_after": after.private,
+        "hub_commit_after": after.sha,
+    }
+
+
+@app.local_entrypoint()
+def make_public(repo: str, stage: str) -> None:
+    """Make one of the six repos public (``make_public_repo``) after comparing its files with the committed manifest."""
+    expected = expected_hub()
+    if repo not in expected:
+        raise SystemExit(f"{repo} is not one of {sorted(expected)}")
+    started = datetime.datetime.now(datetime.UTC)
+    result = make_public_repo.remote(repo, expected[repo])
+    _record("hub-make-public", started, result, stage)
     print(json.dumps(result, indent=1))
 
 
