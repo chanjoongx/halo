@@ -13,6 +13,7 @@ a repo that exists and is public.
         --folder /mnt/halo/hub/staged/<name> --manifest competition/hub/<name>/manifest.json --stage 11
     DEMO_PROXY_TOKEN_FILE=<token json> MODAL_PROFILE=halo TZ=KST-9 \\
         modal run -m ...::space_secret --repo <owner/space> --variables '{"DEMO_ENDPOINT_URL": "<url>"}' --stage 11
+    MODAL_PROFILE=halo TZ=KST-9 modal run -m ...::moved_check --stage 14
     MODAL_PROFILE=halo TZ=KST-9 modal run -m ...::space_check --repo <owner/space> --runs '[["hotel", "open", 1]]' \\
         --stage 11
 """
@@ -25,12 +26,14 @@ import shlex
 import subprocess
 import sys
 import tarfile
+import tempfile
 import time
 
 import modal
-from huggingface_hub import HfApi
+from huggingface_hub import HfApi, snapshot_download
 from huggingface_hub.errors import HfHubHTTPError
 
+from scripts.environments.hub.build_public_branch import EVIDENCE, RUNS, moved_rows
 from scripts.environments.inference.modal_toolworlds import (
     _ARCHIVE,
     CHECKOUT_ARCHIVE,
@@ -616,6 +619,41 @@ def viewer_check(datasets: str, stage: str, row_offsets: str = "{}") -> None:
                 f"  {name}: HTTP {config['first_rows_http']}, in /splits {config['in_splits']}, {config['num_rows']} "
                 f"rows, {config['columns']} {(config['error'] or '')[:160]}"
             )
+
+
+@app.function(image=hub_image, secrets=[hf_secret], cpu=2, memory=4096, timeout=1800)
+def moved_files_report(repo_id: str, rows: list[dict]) -> dict:
+    """Download ``runs/`` of the dataset ``repo_id`` at its current commit and compare each row of ``MOVED.md`` with the
+    file at its path below ``runs/``, by bytes and SHA-256."""
+    revision = HfApi().repo_info(repo_id, repo_type="dataset").sha
+    folder = snapshot_download(
+        repo_id, repo_type="dataset", revision=revision, allow_patterns="runs/**", local_dir=tempfile.mkdtemp()
+    )
+    held = _folder_files(os.path.join(folder, "runs"))
+    listed = {row["path"].removeprefix(RUNS): {"bytes": row["bytes"], "sha256": row["sha256"]} for row in rows}
+    return {
+        "repo_id": repo_id,
+        "hub_commit": revision,
+        "rows": len(listed),
+        "files_in_runs": len(held),
+        "bytes_in_runs": sum(f["bytes"] for f in held.values()),
+        "same": sum(held.get(path) == want for path, want in listed.items()),
+        "missing": sorted(path for path in listed if path not in held),
+        "differ": sorted(path for path, want in listed.items() if path in held and held[path] != want),
+        "not_listed": sorted(path for path in held if path not in listed),
+    }
+
+
+@app.local_entrypoint()
+def moved_check(stage: str) -> None:
+    """Every file ``MOVED.md`` lists at ``HEAD`` against its copy in the evidence dataset (``moved_files_report``)."""
+    _, rows = moved_rows("HEAD")
+    started = datetime.datetime.now(datetime.UTC)
+    report = moved_files_report.remote(EVIDENCE, rows)
+    summary = {k: v if isinstance(v, str | int) else len(v) for k, v in report.items()}
+    run_id = _record("hub-moved-check", started, summary, stage)
+    _write(run_id, "moved-check.json", json.dumps(report, indent=1) + "\n")
+    print(json.dumps(summary, indent=1))
 
 
 @app.function(image=hub_image, secrets=[hf_secret], cpu=1, memory=2048, timeout=600)

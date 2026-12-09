@@ -175,7 +175,7 @@ the private branch `{SOURCE_BRANCH}`, which keeps the full history.
 """
 
 
-def _moved_rows(rev: str) -> tuple[str, list[dict]]:
+def moved_rows(rev: str) -> tuple[str, list[dict]]:
     """The source commit and rows of ``MOVED.md`` at ``rev``."""
     text = _git("show", f"{rev}:{MOVED_MD}").decode("utf-8")
     source = re.search(r"in commit `([0-9a-f]{40})`", text).group(1)
@@ -224,7 +224,7 @@ def stage_moved(out: Path) -> dict:
     checking bytes and sha256; refuses a folder that is not empty."""
     if out.exists() and any(out.iterdir()):
         raise SystemExit(f"{out} is not empty")
-    source, rows = _moved_rows("HEAD")
+    source, rows = moved_rows("HEAD")
     tree = _tree(source)
     contents = _contents(sorted({tree[r["path"]][1] for r in rows}))
     for row in rows:
@@ -307,7 +307,7 @@ def build(branch: str, dry_run: bool) -> dict:
     if branch == SOURCE_BRANCH:
         raise SystemExit(f"the public branch cannot be {SOURCE_BRANCH}, which is never rewritten")
     tip = _require_clean_work()
-    _, rows = _moved_rows(tip)
+    _, rows = moved_rows(tip)
     moved = {r["path"] for r in rows}
     commits = int(_git("rev-list", "--count", f"{base_commit()}..{tip}"))
     summary = {"work": tip, "branch": branch, "commits": commits, "moved": len(moved), "squashed": list(SQUASHED)}
@@ -350,7 +350,7 @@ def _fields(rev: str) -> bytes:
 def check(branch: str) -> dict:
     """Read-only: the public branch against ``work`` and the rules above."""
     base, work, public = base_commit(), _rev(SOURCE_BRANCH), _rev(branch)
-    _, rows = _moved_rows(work)
+    _, rows = moved_rows(work)
     moved = {r["path"] for r in rows}
     listed = _git("show", f"{work}:{COMMIT_MAP}").decode()
     mapping = dict(re.findall(r"^\| `([0-9a-f]{40})` \| `([0-9a-f]{40})` \|$", listed, re.M))
