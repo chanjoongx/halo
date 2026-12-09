@@ -10,6 +10,7 @@ counts as a finding only in a field named like an account, an environment, an or
 
 import argparse
 import collections
+import gzip
 import hashlib
 import json
 import os
@@ -39,7 +40,21 @@ ACCOUNT_FIELD = re.compile(r"(?i)account|environment|org|tenant|workspace|api_?k
 RESERVED_EMAIL = re.compile(
     r"(?i)@(?:[a-z0-9\-]+\.)*(?:example\.(?:com|org|net)|[a-z0-9\-]+\.(?:test|example|invalid))$"
 )
-TEXT_SUFFIXES = (".md", ".py", ".txt", ".csv", ".yaml", ".yml", ".jinja", ".json", ".jsonl", ".cfg", ".toml", "")
+TEXT_SUFFIXES = (
+    ".md",
+    ".py",
+    ".txt",
+    ".csv",
+    ".yaml",
+    ".yml",
+    ".jinja",
+    ".json",
+    ".jsonl",
+    ".cfg",
+    ".toml",
+    ".log",
+    "",
+)
 
 
 def _sha256(path: str) -> str:
@@ -139,6 +154,10 @@ def scan_file(scan: Scan, path: str, relative: str) -> str:
             for kind, text in png_text_chunks(handle.read()):
                 scan.text(text, f"{relative}:{kind}")
         return "png text chunks"
+    if relative.endswith(".json.gz"):
+        with gzip.open(path, "rt", encoding="utf-8") as handle:
+            scan.value(json.load(handle), f"{relative}:")
+        return "gzipped json"
     if relative.endswith(".jsonl"):
         with open(path, encoding="utf-8") as handle:
             for line in handle:

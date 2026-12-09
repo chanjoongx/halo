@@ -1,0 +1,5 @@
+$ B=/mnt/halo/hub/staged/b13 && python -m scripts.environments.hub.build_hub_files --src /mnt/halo/hub/src --volume /mnt/halo --out $B > /dev/null && cp -r /mnt/halo/hub/staged/evidence-runs-14/runs $B/toolworlds-evidence/ && echo "runs files $(find $B/toolworlds-evidence/runs -type f | wc -l) bytes $(du -sb $B/toolworlds-evidence/runs | cut -f1)" && python -m scripts.environments.hub.scan_hub_files --folder $B/toolworlds-evidence --manifest /mnt/halo/hub/manifests/b13/toolworlds-evidence.json
+runs files 446 bytes 107933359
+runs/02-smoke-20261202T151631Z/server.log: no scan for this file type
+
+exit 1
