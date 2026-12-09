@@ -1,0 +1,263 @@
+{
+ "env_names_read": [
+  "HF_TOKEN",
+  "NEBIUS_API_KEY",
+  "OPENAI_API_KEY_JOBS",
+  "OPENROUTER_API_KEY",
+  "WHITECIRCLE_API_KEY",
+  "WHITECIRCLE_ENVIRONMENT_ID"
+ ],
+ "env_names_found": {},
+ "account_values": 17,
+ "user_words": 2,
+ "counts": {
+  "modal_token": 27,
+  "token": 0,
+  "user": 6590,
+  "account_id": 11853,
+  "email": 2500,
+  "reserved_email_kept": 202
+ },
+ "files": {
+  "0caa4c0c-9c68-4982-9f62-b39e6eede48e.jsonl": {
+   "units": 1271,
+   "changed": 144,
+   "user": 81,
+   "account_id": 149,
+   "email": 57
+  },
+  "0caa4c0c-9c68-4982-9f62-b39e6eede48e/tool-results/ba5vk61sg.txt": {
+   "units": 1,
+   "changed": 0
+  },
+  "0d3ade59-c3aa-4659-8f55-9010e0ea300f.jsonl": {
+   "units": 1053,
+   "changed": 105,
+   "user": 52,
+   "account_id": 95,
+   "email": 35
+  },
+  "21c568c8-8bf0-4760-83ba-4311607e8fec.jsonl": {
+   "units": 2482,
+   "changed": 469,
+   "user": 118,
+   "account_id": 455,
+   "email": 73
+  },
+  "21c568c8-8bf0-4760-83ba-4311607e8fec/subagents/model-calls/calls.jsonl.record": {
+   "units": 1,
+   "changed": 0
+  },
+  "2847fc0e-dfde-4a01-993a-a5c57df267ea.jsonl": {
+   "units": 5506,
+   "changed": 1225,
+   "modal_token": 19,
+   "user": 483,
+   "account_id": 1016,
+   "email": 315
+  },
+  "2b8c3fd0-cad5-4143-8724-2ad74f6a52c8.jsonl": {
+   "units": 4496,
+   "changed": 936,
+   "user": 288,
+   "account_id": 864,
+   "email": 176,
+   "reserved_email_kept": 6
+  },
+  "2c316394-ea8c-4f5f-a505-710d5bee2568.jsonl": {
+   "units": 1528,
+   "changed": 339,
+   "user": 163,
+   "account_id": 312,
+   "email": 53,
+   "reserved_email_kept": 66
+  },
+  "2c316394-ea8c-4f5f-a505-710d5bee2568/subagents/model-calls/calls.jsonl.record": {
+   "units": 1,
+   "changed": 0
+  },
+  "2c316394-ea8c-4f5f-a505-710d5bee2568/tool-results/bgdybfdwv.txt": {
+   "units": 1,
+   "changed": 0
+  },
+  "2d4a2415-03dc-4416-923a-515a9ccdcbc3.jsonl": {
+   "units": 6070,
+   "changed": 1397,
+   "modal_token": 2,
+   "user": 484,
+   "account_id": 1268,
+   "email": 239
+  },
+  "2d4a2415-03dc-4416-923a-515a9ccdcbc3/tool-results/bjoemnh7r.txt": {
+   "units": 1,
+   "changed": 0
+  },
+  "2e0acc79-fbfb-421f-89bf-722a3832de9f.jsonl": {
+   "units": 2692,
+   "changed": 516,
+   "user": 218,
+   "account_id": 476,
+   "email": 70
+  },
+  "2e0acc79-fbfb-421f-89bf-722a3832de9f/subagents/model-calls/calls.jsonl.record": {
+   "units": 1,
+   "changed": 0
+  },
+  "3e7c85b9-42d2-45bb-889b-3115c24cc041.jsonl": {
+   "units": 2928,
+   "changed": 800,
+   "modal_token": 6,
+   "user": 620,
+   "account_id": 621,
+   "email": 77
+  },
+  "3e7c85b9-42d2-45bb-889b-3115c24cc041/subagents/model-calls/calls.jsonl.record": {
+   "units": 1,
+   "changed": 0
+  },
+  "41606728-9a58-48bf-8d6c-be586180c84f.jsonl": {
+   "units": 1477,
+   "changed": 130,
+   "user": 39,
+   "account_id": 161,
+   "email": 57
+  },
+  "41606728-9a58-48bf-8d6c-be586180c84f/tool-results/bc99e6hms.txt": {
+   "units": 1,
+   "changed": 0
+  },
+  "6a0a0aa1-a6de-4886-81c7-1946cad59806.jsonl": {
+   "units": 4261,
+   "changed": 519,
+   "user": 393,
+   "account_id": 411,
+   "email": 137,
+   "reserved_email_kept": 2
+  },
+  "786aaf3c-15f4-48c4-87ab-4ed0919ac13c.jsonl": {
+   "units": 1258,
+   "changed": 134,
+   "user": 69,
+   "account_id": 149,
+   "email": 42
+  },
+  "786aaf3c-15f4-48c4-87ab-4ed0919ac13c/subagents/agent-aaaa4afd2ab9cf1a5.jsonl": {
+   "units": 60,
+   "changed": 1,
+   "account_id": 1,
+   "reserved_email_kept": 2
+  },
+  "786aaf3c-15f4-48c4-87ab-4ed0919ac13c/subagents/agent-aaaa4afd2ab9cf1a5.meta.json": {
+   "units": 1,
+   "changed": 0
+  },
+  "7d5088ce-d9c2-4222-976f-ee09585ea7f8.jsonl": {
+   "units": 6996,
+   "changed": 1397,
+   "user": 462,
+   "account_id": 1306,
+   "email": 161,
+   "reserved_email_kept": 40
+  },
+  "86e7282e-09dd-43d0-a4fb-638c33099ed0.jsonl": {
+   "units": 1777,
+   "changed": 164,
+   "user": 72,
+   "account_id": 181,
+   "email": 83
+  },
+  "86e7282e-09dd-43d0-a4fb-638c33099ed0/tool-results/bhvjes4v0.txt": {
+   "units": 1,
+   "changed": 0
+  },
+  "a0420d0e-21ab-4b6f-afca-5620634497a9.jsonl": {
+   "units": 2399,
+   "changed": 513,
+   "user": 435,
+   "account_id": 427,
+   "email": 103
+  },
+  "a0420d0e-21ab-4b6f-afca-5620634497a9/subagents/model-calls/calls.jsonl.record": {
+   "units": 1,
+   "changed": 0
+  },
+  "a0420d0e-21ab-4b6f-afca-5620634497a9/tool-results/bjs9yaprh.txt": {
+   "units": 1,
+   "changed": 0
+  },
+  "a629d8a4-6669-4437-b77a-9fe59f6617b3.jsonl": {
+   "units": 1757,
+   "changed": 165,
+   "user": 45,
+   "account_id": 191,
+   "email": 78
+  },
+  "a629d8a4-6669-4437-b77a-9fe59f6617b3/tool-results/b75y0gzxs.txt": {
+   "units": 1,
+   "changed": 0
+  },
+  "ab9eda7d-7ca0-4921-a107-cecd9d07874c.jsonl": {
+   "units": 1728,
+   "changed": 157,
+   "user": 69,
+   "account_id": 213,
+   "email": 51
+  },
+  "b6542b71-d4b6-4c35-a7ae-e464cfb45e57.jsonl": {
+   "units": 11,
+   "changed": 1,
+   "account_id": 2
+  },
+  "ca92cac2-eb78-411e-997f-1183d4eb9c4a.jsonl": {
+   "units": 1333,
+   "changed": 139,
+   "user": 139,
+   "account_id": 127,
+   "email": 62
+  },
+  "d3e2a18e-04a6-4ef9-a065-51833044f8b5.jsonl": {
+   "units": 8529,
+   "changed": 1727,
+   "user": 737,
+   "account_id": 1495,
+   "email": 295,
+   "reserved_email_kept": 86
+  },
+  "d644b512-6b2e-4ffe-a665-f5146b1ae1b9.jsonl": {
+   "units": 3397,
+   "changed": 706,
+   "user": 656,
+   "account_id": 618,
+   "email": 104
+  },
+  "d644b512-6b2e-4ffe-a665-f5146b1ae1b9/tool-results/bosi38kme.txt": {
+   "units": 1,
+   "changed": 0
+  },
+  "eb669695-fea9-4019-a46d-33c73758d720.jsonl": {
+   "units": 2593,
+   "changed": 518,
+   "user": 166,
+   "account_id": 459,
+   "email": 102
+  },
+  "eb669695-fea9-4019-a46d-33c73758d720/subagents/model-calls/calls.jsonl.record": {
+   "units": 1,
+   "changed": 0
+  },
+  "fc0fdcea-8218-437b-b0b3-0bd0193eebe4.jsonl": {
+   "units": 3393,
+   "changed": 406,
+   "user": 407,
+   "account_id": 333,
+   "email": 62
+  },
+  "fc6c3c30-56d5-49f1-85da-176165b4b050.jsonl": {
+   "units": 2877,
+   "changed": 649,
+   "user": 394,
+   "account_id": 523,
+   "email": 68
+  }
+ }
+}

@@ -1,0 +1,61 @@
+{
+ "copied_utc": "2026-12-09T01:44:47Z",
+ "source": "every file of the Claude Code project folder of the work folder, memory/ left out",
+ "archive": {
+  "name": "trajectories.tar.gz",
+  "bytes": 42029902,
+  "sha256": "480592edf348e09ddb4ed6e99bc1650ac3d053f9d3d455224068f1643b6958d5",
+  "command": "tar --sort=name --owner=0 --group=0 --numeric-owner -czf trajectories.tar.gz trajectories/",
+  "entries": 75,
+  "unpacked_identical": true
+ },
+ "files": 40,
+ "session_logs": 24,
+ "session_lines": 71812,
+ "jsonl_lines": 71893,
+ "jsonl_lines_not_parsing": 0,
+ "first_entry_utc": "2026-12-02T10:15:07Z",
+ "last_entry_utc": "2026-12-09T01:44:47Z",
+ "redactor": "scripts/environments/hub/redact_trajectories.py at 9f632be2, --env-file .env --user-name <from the environment> --redact-config-suffix",
+ "residuals": {
+  "user_name_outside_signatures": 0,
+  "user_name_inside_signatures": 2,
+  "config_suffix": 0,
+  "account_values": [
+   0,
+   17
+  ],
+  "non_reserved_addresses": 0,
+  "reserved_addresses_kept": 202,
+  "env_values": [
+   0,
+   6
+  ],
+  "key_shapes": 0,
+  "modal_token_shapes": 0,
+  "other_key_values": {
+   "checked": 15,
+   "found": 0,
+   "what": "the two Modal CLI profiles' token ids and secrets, the tau2 and demo server keys, the three demo proxy tokens (11b, 13b, 14)"
+  }
+ },
+ "trufflehog": {
+  "version": "3.100.1",
+  "command": "trufflehog filesystem trajectories --json --no-update",
+  "chunks": 16996,
+  "bytes": 225867351,
+  "verified_secrets": 0,
+  "unverified_secrets": 147,
+  "by_detector_and_shape": {
+   "Box | 32 chars, base64 or id | signature blob": 14,
+   "Circle | 40 hex | hash": 12,
+   "Dockerhub | UUID | id": 46,
+   "Miro | 27 chars, base64 or id | signature blob": 2,
+   "NexmoApiKey | 8 hex | id": 4,
+   "NpmToken | UUID | id": 53,
+   "Shortcut | UUID | id": 11,
+   "TLy | 60 chars, base64 or id | signature blob": 5
+  },
+  "listing": "competition/runs/14-trajectories/trufflehog-hits.md"
+ }
+}

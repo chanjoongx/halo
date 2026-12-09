@@ -50,6 +50,8 @@ HUB_REPOS = {
     "toolworlds-trajectories": "dataset",
     "toolworlds-demo": "space",
 }
+# The record of the trajectory archive on the Hub: its bytes and sha256.
+TRAJECTORIES_SUMMARY = "competition/runs/14-trajectories/summary.json"
 CARDS = [f"competition/hub/{name}/README.md" for name in HUB_REPOS if name != "toolworlds-demo"]
 SPACE_TEXT = ["competition/space/README.md", "competition/space/page.md", "competition/space/sources.md"]
 WRITEUP = ["competition/writeup/WRITEUP.md", "competition/writeup/details.md", "competition/writeup/sources.md"]
@@ -239,7 +241,7 @@ def _expected_hub() -> dict[str, dict]:
     for name, kind in HUB_REPOS.items():
         folder = f"competition/hub/{name}"
         if name == "toolworlds-trajectories":
-            summary = json.loads(_git("show", "HEAD:competition/runs/13-trajectories/summary.json"))["archive"]
+            summary = json.loads(_git("show", f"HEAD:{TRAJECTORIES_SUMMARY}"))["archive"]
             card = _git("show", f"HEAD:{folder}/README.md").encode("utf-8")
             files = {
                 "trajectories.tar.gz": [summary["bytes"], summary["sha256"]],

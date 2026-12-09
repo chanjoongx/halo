@@ -14,6 +14,8 @@ a repo that exists and is public.
     DEMO_PROXY_TOKEN_FILE=<token json> MODAL_PROFILE=halo TZ=KST-9 \\
         modal run -m ...::space_secret --repo <owner/space> --variables '{"DEMO_ENDPOINT_URL": "<url>"}' --stage 11
     MODAL_PROFILE=halo TZ=KST-9 modal run -m ...::moved_check --stage 14
+    MODAL_PROFILE=halo TZ=KST-9 modal run -m ...::publish_trajectories --repo <owner/name> \\
+        --folder /mnt/halo/hub/staged/<folder> --summary competition/runs/<run>/summary.json --stage 14
     MODAL_PROFILE=halo TZ=KST-9 modal run -m ...::space_check --repo <owner/space> --runs '[["hotel", "open", 1]]' \\
         --stage 11
 """
@@ -538,6 +540,25 @@ def publish(repo: str, repo_type: str, folder: str, manifest: str, stage: str, h
     message = f"Stage {stage}: {repo} from toolworlds commit {COMMIT[:8]}"
     result = upload_folder.remote(repo, repo_type, folder, spec, message, hardware)
     _record("hub-publish", started, {"manifest": manifest, **result}, stage)
+    print(json.dumps(result, indent=1))
+
+
+@app.local_entrypoint()
+def publish_trajectories(repo: str, folder: str, summary: str, stage: str) -> None:
+    """Upload the trajectory archive and its card from ``folder`` in one commit, when the archive matches its committed
+    record ``summary`` and the card matches the committed ``competition/hub/<name>/README.md`` byte for byte."""
+    with open(summary, encoding="utf-8") as handle:
+        archive = json.load(handle)["archive"]
+    with open(f"competition/hub/{repo.split('/')[1]}/README.md", "rb") as handle:
+        card = handle.read()
+    files = {
+        archive["name"]: {"bytes": archive["bytes"], "sha256": archive["sha256"]},
+        "README.md": {"bytes": len(card), "sha256": hashlib.sha256(card).hexdigest()},
+    }
+    started = datetime.datetime.now(datetime.UTC)
+    message = f"Stage {stage}: {repo} from toolworlds commit {COMMIT[:8]}"
+    result = upload_folder.remote(repo, "dataset", folder, {"files": files}, message)
+    _record("hub-publish-trajectories", started, {"summary": summary, **result}, stage)
     print(json.dumps(result, indent=1))
 
 
