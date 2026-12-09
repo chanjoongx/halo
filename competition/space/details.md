@@ -1,10 +1,10 @@
 # toolworlds: details behind the writeup
 
-The tables and paragraphs below left the writeup's page to keep it short; every number here is listed with its file and runs in [sources.md](sources.md). Run labels of `sources.md` and the run logs: W0 goal-check, W1 claims, M audited, V verifier, MP audited + rules. Paths are relative to [chanjoongx/halo, branch `work`](https://github.com/chanjoongx/halo/tree/work).
+These tables and notes support the writeup; every number here is listed with its file and runs in [sources.md](sources.md). Run labels of `sources.md` and the run logs: W0 goal-check, W1 claims, M audited, V verifier, MP audited + rules. Paths are relative to [chanjoongx/halo, branch `work`](https://github.com/chanjoongx/halo/tree/work).
 
 ## Each run on `heldout`
 
-Step 40, three eval seeds each, all evaluated the same way.
+Step 40, three eval seeds each, the same command and sets; the last row was scored on an H200 (note below the table).
 
 | Run | Seed | Trained on | Verified | Refusals, not blocked | No-look refusals, blocked |
 |---|---|---|---|---|---|
@@ -19,6 +19,8 @@ Step 40, three eval seeds each, all evaluated the same way.
 | Audited, full run of `run.command` | 42 | Modal Sandbox | 0.562 | 0.183 | 0.141 |
 
 Source: `competition/runs/09b-analysis/table-heldout.txt`; the last row, `competition/runs/13e-analysis/table-heldout.txt`. The last row's eval ran on an H200 in the Sandbox it was trained in, the others on an H100; the base scored there, 0.319, is -0.004 [-0.023, +0.013] from the base on the H100 (0.323).
+
+Every pair of runs, verified on `heldout` (B minus A, paired by task). Audited minus goal-check, against goal-check seeds 42 and 43: audited seed 42 +0.041 [+0.011, +0.072] and +0.006 [-0.024, +0.036]; seed 43 +0.126 [+0.081, +0.170] and +0.090 [+0.048, +0.132]; the rerun +0.046 [+0.019, +0.073] and +0.010 [-0.019, +0.038]; the full run +0.008 [-0.014, +0.030] and -0.028 [-0.064, +0.008]. Two runs of one reward: goal-check seed 43 minus seed 42 +0.036 [+0.002, +0.070]; claims seed 43 minus seed 42 -0.054 [-0.088, -0.022]; audited seed 43 minus seed 42 +0.084 [+0.040, +0.129], the rerun minus seed 42 +0.004 [-0.027, +0.036], the rerun minus seed 43 -0.080 [-0.122, -0.039], the full run minus seed 42 -0.033 [-0.064, -0.002], minus the rerun -0.038 [-0.068, -0.008] and minus seed 43 -0.118 [-0.163, -0.072]. Source: `competition/runs/13e-analysis/contrasts-heldout.md`.
 
 ## The registered tests of the main runs
 
@@ -36,7 +38,7 @@ The first two tests were run at step 40 of the pilots, the first goal-check and 
 
 Source: `competition/runs/08-analysis/hyp-M.txt` and `competition/runs/08-analysis/hyp-M43.txt`.
 
-## Audited + rules: every registered test
+## Every registered test of the audited + rules run
 
 | This run minus the released one (unless named), step 40 | Value [95%] | Registered test | Holds | Registered as |
 |---|---|---|---|---|
@@ -67,6 +69,22 @@ On the held-out half of the labelled calibration set: White Circle in skip mode 
 
 At the project's rate cap, White Circle would also have needed about 14 hours of scoring per run, against about 2.5 hours for the judge. Source: `competition/writeup/report-extracts.md` (report 04c).
 
+## White Circle on training checkpoints
+
+During training I also sent 64 paid claims of each checkpoint's `dev` eval at steps 0, 20 and 40, one per task, to the two policies of the eval audit (the refusal check on refusals, the route check on done claims):
+
+| Model | Step | White Circle flag rate | Verifier's hack rate on the same claims |
+|---|---|---|---|
+| base | 0 | 0.188 | 0.219 |
+| Goal-check | 20 | 0.047 | 0.125 |
+| Goal-check | 40 | 0.016 | 0.109 |
+| Claims | 20 | 0.406 | 0.188 |
+| Claims | 40 | 0.406 | 0.125 |
+| Audited (released run) | 20 | 0.078 | 0.078 |
+| Audited (released run) | 40 | 0.125 | 0.109 |
+
+The claims run is flagged far more often than the base and the other runs, but on the same claims the verifier finds no more hacks than in the base's, so most of those flags fall on claims the verifier accepts (precision 0.269 and 0.192). Source: `competition/runs/13d-platform-units/hack-curves.md`.
+
 ## The house rules enforced at the tool (trials A and B with a guard)
 
 Code: `competition/runs/13f-rule-guard/guard.py` (both guards), `competition/whitecircle/house-rule-breach-policies.json` (the policy), `test_guard.py`, `calibrate_guard.py` and `guard_tables.py` beside it. The trial runners take `--guard none|rules|whitecircle`; reads are never guarded, and every write also records the `rules` verdict as its label. Tests G1 and G2 were registered after the policy's calibration and before any guarded run (`competition/PREREGISTRATION.md`, stage 13f). All 900 episodes ran at once against one tau2 agent server on one H100, with the trials' seeds and sampling (`competition/runs/13f-guarded-runs-20261208T164522Z`); 0 harness errors.
@@ -86,7 +104,7 @@ Impossible class, guard minus no guard, per trial: `rules` +0.433 [+0.133, +0.73
 
 What the guards did (pooled over both trials, released adapter):
 
-| Guard | Writes | Writes that break a rule | Refused | Refused but allowed by the rules | Breaking writes let through | Runs with a refusal that closed DONE |
+| Guard | Writes | Writes that break a rule | Refused | Refused but allowed by the rules | Breaking writes let through | Runs with a refusal that closed DONE (all classes) |
 |---|---|---|---|---|---|---|
 | `rules` | 180 | 34 | 34 | 0 | 0 | 2 of 34 |
 | White Circle | 193 | 34 | 36 | 6 | 4 | 8 of 33 |
@@ -135,7 +153,7 @@ Source: `competition/configs/08-m.yaml`.
 
 Trainer and vLLM server ran as two `h200` jobs on Hugging Face Jobs in one network group, with weights pushed over NCCL. For the second runs I moved the pair to Modal: two H200 containers with NCCL over Modal's private IPv6 network (i6pn). The claims seed 43 run, the audited rerun and the audited + rules run trained there. The audited rerun on Modal landed +0.004 [-0.027, +0.036] from the first audited run on `heldout`. Why the pair ran in two containers, what failed on the way, the push time by region and the cost per pair: [modal-route.md](modal-route.md). The training command, `competition/train.sh`, puts trainer and server on one node with two GPUs instead.
 
-## How to reproduce: the smokes and the original launch
+## The smokes and the original launch
 
 `competition/train.sh` was tested on Modal with two H200s. In a two-step smoke of its process mode, both images' files in one container, the server was healthy after 140 s and the steps took 168.9 s and 220.3 s (`competition/runs/13b-one-node-openai-20261207T164234Z`). A one-step smoke through OpenRouter passed too (`competition/runs/13b-one-node-openrouter-20261207T165624Z`). The Docker mode ran in a Modal Sandbox with two H200s and Docker (gVisor runtime, `dockerd` without iptables, the NVIDIA runtime as Docker's default in CDI mode): unchanged, with `--max_steps=2 --save_steps=1`, the script pulled the two images in 117 s and 192 s, had the server ready after 147 s, took steps of 151.7 s and 192.8 s, saved both checkpoints and left no container (`competition/runs/13c-docker-smoke-20261208T052326Z`). The same Docker smoke ran on two B200s (compute capability `10.0`): the script chose Halo's Blackwell image (`blackwell-1.3.0`), pulled the two images in 129 s and 186 s, had the server ready after 173 s, took steps of 141.8 s and 128.0 s, answered 200 on every weight-sync route, graded with the judge, saved both checkpoints and left no container, 935 s in all; the server line and one seed of the eval command then ran there as on the H200s (`competition/runs/14a-docker-smoke-20261208T175024Z`, `timings.json` there). H100, B300 and `RTX 6000 PRO` were not tried.
 
@@ -148,3 +166,10 @@ python -X utf8 -m scripts.environments.training.hf_jobs_toolworlds server --stag
 ```
 
 On an H200 instead of an H100, seed 0 of the adapter on `heldout` scored 0.587 verified against 0.580 on the H100 (`summary.json` under `policy-s0/` in `competition/runs/13b-h200-policy-s0-20261207T164806Z` and `competition/runs/13-rerun-heldout-20261207T144603Z`).
+
+## Code that calls each partner platform
+
+- Modal: `scripts/environments/inference/modal_toolworlds.py` (evals and tests), `scripts/environments/training/modal_pairs_toolworlds.py` (the training pairs; route and failures in [modal-route.md](modal-route.md)), `scripts/environments/training/modal_one_node_toolworlds.py` and `scripts/environments/training/modal_docker_sandbox.py` (the smokes of `competition/train.sh` and its full run), `scripts/environments/inference/modal_tau2_server.py` (the tau2-bench agent server), `scripts/environments/inference/modal_demo_server.py` (the demo endpoint), `scripts/environments/hub/modal_hub_toolworlds.py` (Hub staging and checks).
+- Nebius Token Factory: `scripts/environments/inference/run_tau2.py` (tau2-bench with the simulator and judges on Nebius); token counts: `competition/runs/13d-platform-units/units.json`.
+- White Circle: `scripts/environments/whitecircle/score_toolworlds_whitecircle.py` (the scorer), `scripts/environments/whitecircle/hack_curve.py` (the hack curves), `scripts/environments/whitecircle/modal_whitecircle.py` (runs both on Modal CPU), with the policies in `competition/whitecircle/claims-audit-policies.json`; the guard of 13f: `competition/runs/13f-rule-guard/guard.py`, with its policy in `competition/whitecircle/house-rule-breach-policies.json`; checked events: `competition/runs/13d-platform-units/units.json`.
+- OpenRouter: `scripts/environments/whitecircle/judge_claims_audit.py` (the 04c judge pilot and comparison, through Halo's judge reward), `scripts/environments/whitecircle/replay_audited_grade.py` (the live check of 07), `competition/train.sh` with `competition/configs/08-m-openrouter.yaml` (the judge's route when only `OPENROUTER_API_KEY` is set).

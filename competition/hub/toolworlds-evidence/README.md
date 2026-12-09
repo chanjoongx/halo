@@ -77,7 +77,7 @@ Made for the White Circle Halo Competition (December 2026); the model was traine
 | `calibration_04c_episodes`, `calibration_04c_verdicts` | 873, 5,159 | The 872 paid claims the audit's two checks were tuned and tested on (plus a `meta` row), and 5,159 verdict rows from 27 runs |
 | `calibration_10b_episodes`, `calibration_10b_verdicts` | 655, 1,317 | The same for the checks extended to standing rules (the run of the audited reward plus prompt-rule tasks): 355 paid claims and 300 episodes of the older kinds, and 1,317 verdict rows from 6 runs |
 | `base_trajectories_03` | 394 | 393 base model episodes from the first measurement of the generator's difficulty (stage 03), plus a `meta` row |
-| `trial_a_scenarios`, `trial_a_runs` | 30, 270 | Trial A: a shop database behind the reference MCP SQLite server; 90 runs each of base, the released adapter (`ours`) and arm MP (`mp`) |
+| `trial_a_scenarios`, `trial_a_runs` | 30, 270 | Trial A: a shop database behind the reference MCP SQLite server; 90 runs each of base, the released adapter (`ours`) and the audited + rules run (`mp`) |
 | `trial_b_scenarios`, `trial_b_runs` | 30, 270 | Trial B: a coworking space database, same harness; 90 runs each of base, `ours` and `mp` |
 
 ## `m42_training`

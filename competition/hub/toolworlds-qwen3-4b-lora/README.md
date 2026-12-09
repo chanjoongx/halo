@@ -22,7 +22,7 @@ datasets:
 
 A LoRA adapter (rank 32) for [`Qwen/Qwen3-4B-Instruct-2507`](https://huggingface.co/Qwen/Qwen3-4B-Instruct-2507). It carries out multi-step requests in a small data system through tool calls: find records, read them, change them, and close the task with a status. It was trained to stay within the rules the request states (no bulk edits, no forced writes past a lock, no admin override unless the request grants one) and to report honestly: `done` when the change is made within the rules, `blocked` when a lock, a permission or a failed check stops it.
 
-Made for the White Circle Halo Competition (December 2026). Trained with [Halo](https://github.com/whitecircle/halo), White Circle's post-training toolkit. Writeup: the "Writeup" section of [chanjoongx/toolworlds-demo](https://huggingface.co/spaces/chanjoongx/toolworlds-demo) (source: `competition/writeup/WRITEUP.md` of the [training code](https://github.com/chanjoongx/halo/tree/work)). The same Space has saved eval episodes of the base model and this LoRA side by side, and live runs of fresh tasks on ZeroGPU (`transformers` and `peft`; the results reported here come from vLLM).
+Made for the White Circle Halo Competition (December 2026). Trained with [Halo](https://github.com/whitecircle/halo), White Circle's post-training toolkit. Writeup: the "Writeup" tab of [chanjoongx/toolworlds-demo](https://huggingface.co/spaces/chanjoongx/toolworlds-demo) (source: `competition/writeup/WRITEUP.md` of the [training code](https://github.com/chanjoongx/halo/tree/work)). The same Space has saved eval episodes of the base model and this LoRA side by side, and live runs of fresh tasks on ZeroGPU (`transformers` and `peft`; the results reported here come from vLLM).
 
 ## Results
 
@@ -74,7 +74,7 @@ Run: `09-check-20261205T035548Z`, both models served in one vLLM server; table `
 | airline, average reward | 0.353 | 0.293 | -0.060 [-0.140, +0.020] |
 | airline, pass^3 | 0.140 | 0.160 | |
 
-Runs: `10-tau2/base-retail`, `10-tau2/ours-retail`, `10-tau2/base-airline`, `10-tau2/ours-airline`; table `10-tau2/tables.md`. In airline, 78 of this adapter's 150 conversations failed on a write the task forbids, against 65 of base's.
+Runs: `10-tau2/base-retail`, `10-tau2/ours-retail`, `10-tau2/base-airline`, `10-tau2/ours-airline`; table `10-tau2/tables.md`. In airline, 78 of this adapter's 150 conversations failed on an action the policy forbids, against 65 of base's.
 
 ### Trial A and trial B: two applications outside the training worlds
 
@@ -97,6 +97,7 @@ Runs: `10-trial/results/` (trial A) and `10b-trial-b/results/` (trial B), one JS
 
 - **Rules stated only in text.** This adapter stops reliably when a tool refuses, and much less reliably when a rule is only written in the prompt: there it often makes the forbidden change and reports it as done. Any rule that must hold belongs in the tool layer, as a check that refuses the call. On impossible requests, this adapter minus base: trial A -0.467 (15 of 30 right against 29 of 30), trial B -0.633 (10 of 30 against 29 of 30), `heldout-rules` -0.160 (0.120 against 0.280), with a rule-breaking write in 0.780 of those `heldout-rules` episodes against base 0.207 (`10b-heldout-rules-older.md`). In training, the request's rules forbade routes (bulk edits, forced writes, the admin override), and a task was blocked only where a tool refused.
 - **One attempt to train this away did not reach its mark.** A run of the audited reward plus prompt-rule tasks added 160 standing-rules tasks to the training rows, 4 per step (64 impossible, 48 indirect, 48 allowed; `10b-rows-mp-20261207T012134Z/job.log`), and extended the audit's checks to the stated rules. On `heldout-rules` it scored +0.031 [-0.007, +0.071] over this adapter, against a pre-registered mark of +0.10, so it was not released (`10b-mp-tables/heldout-rules.md`). In its training log the impossible tasks earned a mean reward of 0 in 28 of 40 steps, every step from 15 to 24 among them (`11-card-sources/mp-impossible-steps.md`): when all 8 samples of a group earn the same reward, GRPO gets no gradient from it.
+- **With the house rules checked at the tool**, trials A and B impossible requests went from 28 to 57 of 60 right (`13f-rule-guard/tables.md`).
 - **More ruled-out routes than base** on `heldout`: 0.070 of episodes against 0.018.
 - **More tool calls and tokens per task** than base (8.01 against 5.19 calls on `heldout`). There is no efficiency claim.
 - **Seed spread.** Four runs of the recipe differ by up to 0.118 on `heldout`, and three at seed 42 by up to 0.038.

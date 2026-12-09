@@ -34,7 +34,7 @@ Every number with its run, and the other sets, runs and seeds: the writeup (`com
 
 Training (`finetune.command`):
 
-On one node with two GPUs of one family, Hopper or Blackwell (it ran on two H200s and on two B200s, not on H100, B300 or `RTX 6000 PRO`), and Docker with the NVIDIA runtime; `OPENROUTER_API_KEY` instead reaches the same judge through OpenRouter:
+On one node with two GPUs of one family, Hopper or Blackwell (the full run used two H200s, a two-step smoke passed on two B200s, and H100, B300 and `RTX 6000 PRO` were not tried), and Docker with the NVIDIA runtime; `OPENROUTER_API_KEY` instead reaches the same judge through OpenRouter:
 
 ```bash
 OPENAI_API_KEY=<key> bash competition/train.sh out/toolworlds-08-m
@@ -46,7 +46,7 @@ Eval (`finetune.eval_command`), against a vLLM server in Halo's image that serve
 python -m scripts.environments.inference.eval_toolworlds --base_url "$VLLM_SERVER_URL" --model policy --seed 0 --set heldout --tasks-per-skin 100
 ```
 
-The released model was trained with the same recipe, seed, rows and server flags as one H200 trainer job and one H200 vLLM server job on Hugging Face Jobs; that command is in the writeup's "How to reproduce". `competition/train.sh` was tested on Modal with two H200s: a two-step smoke of its process mode, a two-step smoke of its Docker mode in a Modal Sandbox (`competition/runs/13c-docker-smoke-20261208T052326Z`), and one full run of `run.command` as written in the same kind of Sandbox, which exited 0 after 7611 s, image pulls included, and gives `run.minutes` (127) (`competition/runs/13e-full-run-command-20261208T124912Z`). On two B200s, the same Docker smoke chose Halo's Blackwell image and passed, and the server line and one eval seed ran there (`competition/runs/14a-docker-smoke-20261208T175024Z`). The server command and the eval's settings are in `competition/toolworlds.md`.
+The released model was trained with the same recipe, seed, rows and server flags as one H200 trainer job and one H200 vLLM server job on Hugging Face Jobs; that command is in `competition/writeup/details.md` and in the manifest's notes. `competition/train.sh` was tested on Modal with two H200s: a two-step smoke of its process mode, a two-step smoke of its Docker mode in a Modal Sandbox (`competition/runs/13c-docker-smoke-20261208T052326Z`), and one full run of `run.command` as written in the same kind of Sandbox, which exited 0 after 7611 s, image pulls included, and gives `run.minutes` (127) (`competition/runs/13e-full-run-command-20261208T124912Z`). On two B200s, the same Docker smoke chose Halo's Blackwell image and passed, and the server line and one eval seed ran there (`competition/runs/14a-docker-smoke-20261208T175024Z`). The server command and the eval's settings are in `competition/toolworlds.md`.
 
 This branch's history leaves out the raw run files listed in `competition/runs/MOVED.md`, which are in the evidence dataset, and keeps `competition/runs/runs.jsonl` only in its last commit, so that it fits the guide's 100 MB; the full history is on the branch `work` of the private repository, and `competition/COMMIT-MAP.md` pairs each of its commits with the commit here.
 

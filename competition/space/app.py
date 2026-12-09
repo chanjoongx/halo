@@ -373,7 +373,7 @@ def live(skin: str, kind: str, offset: float):
 
 with gr.Blocks(title="toolworlds demo") as demo:
     gr.Markdown(PAGE)
-    with gr.Tabs() as tabs:
+    with gr.Tabs(selected="writeup" if WRITEUP else "recorded") as tabs:
         with gr.Tab("Recorded episodes", id="recorded"):
             first_group = next(iter(_GROUPS))
             with gr.Row():
