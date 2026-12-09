@@ -1,0 +1,9 @@
+$ B=/mnt/halo/hub/staged/b14 && python -m scripts.environments.hub.build_hub_files --src /mnt/halo/hub/src --volume /mnt/halo --out $B > /dev/null && cp -r /mnt/halo/hub/staged/evidence-runs-14/runs $B/toolworlds-evidence/ && echo "runs files $(find $B/toolworlds-evidence/runs -type f | wc -l) bytes $(du -sb $B/toolworlds-evidence/runs | cut -f1)" && python -m scripts.environments.hub.scan_hub_files --folder $B/toolworlds-evidence --manifest /mnt/halo/hub/manifests/b14/toolworlds-evidence.json
+runs files 446 bytes 107933359
+toolworlds-evidence: 467 files, 114929711 bytes, 8232598 strings, findings 9 {'email': 2, 'modal_token': 2, 'key_assignment': 1, 'local_path': 4}, reserved emails 1039, uuid fields 153
+  email: ['runs/10b-tau2/mp-airline/results.json.gz:.simulations[].messages[].content', 'runs/10b-tau2/mp-airline/results.json.gz:.simulations[].messages[].raw_data.choices[].message.content']
+  modal_token: ['runs/11b-proxy-auth-check/output.log:text']
+  key_assignment: ['runs/11b-proxy-auth-check/output.log:text']
+  local_path: ['runs/13b-train-sh-dry-run/output.log:text', 'runs/13c-train-sh-dry-run/output.log:text']
+
+exit 0

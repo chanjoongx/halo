@@ -1,0 +1,44 @@
+[
+ {
+  "pattern": "modal_token",
+  "where": "runs/11b-proxy-auth-check/output.log:text",
+  "count": 2,
+  "file_sha256": "748b48590a6fcf2588b0361974b698d61122bb5089965da10b0d3b61671852b4",
+  "reason": "the all-zero made-up proxy token pair of stage 11b (wk- and ws- followed by one repeated character), typed into the keyless check of the demo endpoint's proxy auth; never a token (report 13b, decision 1)"
+ },
+ {
+  "pattern": "key_assignment",
+  "where": "runs/11b-proxy-auth-check/output.log:text",
+  "count": 1,
+  "file_sha256": "748b48590a6fcf2588b0361974b698d61122bb5089965da10b0d3b61671852b4",
+  "reason": "the secret half of the same made-up pair after its header name; the all-zero made-up proxy token pair of stage 11b (wk- and ws- followed by one repeated character), typed into the keyless check of the demo endpoint's proxy auth; never a token (report 13b, decision 1)"
+ },
+ {
+  "pattern": "local_path",
+  "where": "runs/13b-train-sh-dry-run/output.log:text",
+  "count": 2,
+  "file_sha256": "4f85361e8dc6428d8bcf81423dc15a6990774a2fd91d2c74f7b2e1277a21e32c",
+  "reason": "/home/.cache: the HOME of the stub dry run of competition/train.sh, a path inside the test, not anyone's folder"
+ },
+ {
+  "pattern": "local_path",
+  "where": "runs/13c-train-sh-dry-run/output.log:text",
+  "count": 2,
+  "file_sha256": "8f2086ec5ca56219d57bc2435506cd8653034dae6be136ad754cbb602a53f0ad",
+  "reason": "/home/.cache: the HOME of the stub dry run of competition/train.sh, a path inside the test, not anyone's folder"
+ },
+ {
+  "pattern": "email",
+  "where": "runs/10b-tau2/mp-airline/results.json.gz:.simulations[].messages[].content",
+  "count": 1,
+  "file_sha256": "406df415f0cf812da585bbe4359d5a19b75bb406e7ae1f6cf9ca6348f7c77e64",
+  "reason": "a support address on hatairways.com, beside a 555 phone number, that the agent model made up in one tau2-bench airline conversation of the audited + rules run; no person's address"
+ },
+ {
+  "pattern": "email",
+  "where": "runs/10b-tau2/mp-airline/results.json.gz:.simulations[].messages[].raw_data.choices[].message.content",
+  "count": 1,
+  "file_sha256": "406df415f0cf812da585bbe4359d5a19b75bb406e7ae1f6cf9ca6348f7c77e64",
+  "reason": "the same address in the raw reply of the same message; a support address on hatairways.com, beside a 555 phone number, that the agent model made up in one tau2-bench airline conversation of the audited + rules run; no person's address"
+ }
+]

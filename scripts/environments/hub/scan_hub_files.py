@@ -5,7 +5,11 @@ JSON inside a string included, so each hit is reported by file and field path, n
 is scanned in its header only. A UUID is listed by field path for review, since run and policy ids are UUIDs too; it
 counts as a finding only in a field named like an account, an environment, an organization or a key.
 
-    python -m scripts.environments.hub.scan_hub_files --folder <staged repo folder> --manifest <json to write>
+A finding a reader has judged harmless is listed in ``--accepted`` (a JSON list of ``pattern``, ``where``, ``count``,
+``file_sha256`` and ``reason``); it is set apart only while that file's sha256 and that field's count of that pattern
+are exactly as listed, so a changed file or one more hit counts as a finding again.
+
+    python -m scripts.environments.hub.scan_hub_files --folder <staged repo folder> --manifest <json to write>         [--accepted <reviewed findings json>]
 """
 
 import argparse
@@ -69,6 +73,7 @@ class Scan:
     def __init__(self) -> None:
         self.findings = collections.Counter()
         self.where = collections.defaultdict(set)
+        self.hits = collections.Counter()
         self.uuids = collections.Counter()
         self.reserved_emails = 0
         self.strings = 0
@@ -82,11 +87,13 @@ class Scan:
                     continue
                 self.findings[name] += 1
                 self.where[name].add(where)
+                self.hits[(name, _field(where))] += 1
         for _ in UUID.finditer(text):
             self.uuids[where] += 1
             if ACCOUNT_FIELD.search(where.rsplit(":", 1)[-1]):
                 self.findings["uuid_in_account_field"] += 1
                 self.where["uuid_in_account_field"].add(where)
+                self.hits[("uuid_in_account_field", _field(where))] += 1
 
     def value(self, value: object, where: str) -> None:
         """Walk a JSON value; a string that parses as a JSON object or list is walked too."""
@@ -174,10 +181,31 @@ def scan_file(scan: Scan, path: str, relative: str) -> str:
     raise SystemExit(f"{relative}: no scan for this file type")
 
 
+def set_apart_accepted(scan: Scan, files: dict, accepted: list[dict]) -> list[dict]:
+    """Move each accepted finding out of ``scan.findings`` when its file's sha256 and its field's count match the
+    entry exactly; returns the entries with ``applied`` set, so the manifest shows which held."""
+    out = []
+    for entry in accepted:
+        name, where = entry["pattern"], entry["where"]
+        listed = files.get(where.split(":", 1)[0], {})
+        applied = listed.get("sha256") == entry["file_sha256"] and scan.hits[(name, where)] == entry["count"]
+        if applied:
+            scan.findings[name] -= entry["count"]
+            scan.hits[(name, where)] = 0
+            if not scan.findings[name]:
+                del scan.findings[name]
+                scan.where.pop(name, None)
+            else:
+                scan.where[name] = {w for w in scan.where[name] if _field(w) != where}
+        out.append({**entry, "applied": applied})
+    return out
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--folder", required=True, help="the staged folder to scan")
     parser.add_argument("--manifest", required=True, help="path of the upload manifest to write")
+    parser.add_argument("--accepted", default="", help="JSON list of reviewed findings to set apart")
     args = parser.parse_args()
     scan, files, kinds = Scan(), {}, collections.Counter()
     for root, _, names in os.walk(args.folder):
@@ -186,6 +214,10 @@ def main() -> None:
             relative = os.path.relpath(path, args.folder).replace(os.sep, "/")
             kinds[scan_file(scan, path, relative)] += 1
             files[relative] = {"bytes": os.path.getsize(path), "sha256": _sha256(path)}
+    accepted = []
+    if args.accepted:
+        with open(args.accepted, encoding="utf-8") as handle:
+            accepted = set_apart_accepted(scan, files, json.load(handle))
     uuid_fields = collections.Counter()
     for where, count in scan.uuids.items():
         uuid_fields[_field(where)] += count
@@ -200,6 +232,7 @@ def main() -> None:
             "findings": sum(scan.findings.values()),
             "by_pattern": dict(scan.findings),
             "where": {name: sorted({_field(w) for w in places})[:20] for name, places in scan.where.items()},
+            "accepted": accepted,
             "reserved_emails_allowed": scan.reserved_emails,
             "uuid_fields_for_review": dict(uuid_fields.most_common(30)),
         },
@@ -212,7 +245,9 @@ def main() -> None:
     print(
         f"{os.path.basename(args.folder)}: {len(files)} files, {manifest['bytes']} bytes, "
         f"{scanned['strings_scanned']} strings, findings {scanned['findings']} {scanned['by_pattern']}, "
-        f"reserved emails {scanned['reserved_emails_allowed']}, uuid fields {len(uuid_fields)}"
+        f"reserved emails {scanned['reserved_emails_allowed']}, uuid fields {len(uuid_fields)}, "
+        f"accepted {sum(e['count'] for e in accepted if e['applied'])} of {len(accepted)} entries applied "
+        f"{sum(e['applied'] for e in accepted)}"
     )
     for name, places in scanned["where"].items():
         print(f"  {name}: {places[:5]}")

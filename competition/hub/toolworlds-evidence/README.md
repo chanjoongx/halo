@@ -94,12 +94,12 @@ The eval, calibration and base trajectory configs have the same columns: `source
 
 ## `runs/`
 
-The raw run files (logs, episode files, job records) that the public branch of the training code leaves out of its history: each file listed in `competition/runs/MOVED.md` of [the training code](https://github.com/chanjoongx/halo/tree/work), with its size and sha256, is here at the same path below `competition/runs/` (`runs/<run folder>/<file>`).
+The raw run files (logs, episode files, job records) that the public branch of the training code leaves out of its history: each file listed in `competition/runs/MOVED.md` of [the training code](https://github.com/chanjoongx/halo/tree/work), with its size and sha256, is here at the same path below `competition/runs/` (`runs/<run folder>/<file>`). The scan before upload found 9 strings shaped like a secret, a local path or an address in these files; each was read and is harmless (an all-zero made-up token pair, a test's home folder, an address a model made up), and each is listed with its reason in `competition/hub/toolworlds-evidence/accepted-findings.json` of the training code.
 
 ## Not here
 
 - The White Circle client's HTTP journal (requests, response headers) of the calibration runs: only the per-episode verdicts and run summaries are kept.
-- tau2-bench conversations, tasks and policies: the runs used [tau2-bench](https://github.com/sierra-research/tau2-bench) at commit `65e418bb7cea9cbf546811ac9ec96e7f4468e6c4` (MIT), and its tables are in the training code (`competition/runs/10-tau2/tables.md`).
+- tau2-bench conversations, tasks and policies, except tau2's own result files of the audited + rules run (`runs/10b-tau2/mp-airline/results.json.gz` and `runs/10b-tau2/mp-retail/results.json.gz`, which hold its conversations with the simulated user): the runs used [tau2-bench](https://github.com/sierra-research/tau2-bench) at commit `65e418bb7cea9cbf546811ac9ec96e7f4468e6c4` (MIT), and its tables are in the training code (`competition/runs/10-tau2/tables.md`).
 
 ## License
 
